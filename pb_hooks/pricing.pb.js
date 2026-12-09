@@ -177,10 +177,10 @@ routerAdd("POST", "/api/fixkaro/bookings/price-snapshot", (e) => {
     throw new BadRequestError("Booking, approved price and assigned mechanic are required.");
   }
   const booking = e.app.findRecordById("bookings", data.bookingId);
-  if (booking.get("customer") !== e.auth.id || booking.get("status") !== "confirmed") {
+  if (booking.get("customer") !== e.auth.id || booking.get("status") !== "confirmed" || booking.get("mechanic") !== data.mechanicId) {
     throw new ForbiddenError("Only the owner of a confirmed booking can freeze its price.");
   }
-  const price = e.app.findRecordById("price_records", data.priceRecordId);
+  const price = e.app.findRecordById("price_records", data.priceRecordId);\n  if (booking.get("categoryId") !== price.get("categoryId") || booking.get("serviceId") !== price.get("serviceId")) {\n    throw new BadRequestError("The approved price does not match the confirmed booking service.");\n  }
   if (price.get("status") !== "approved" || !Number.isFinite(Date.parse(price.get("effectiveAt") || "")) || Date.parse(price.get("effectiveAt") || "") > Date.now()) {
     throw new BadRequestError("The selected price is not currently approved and effective.");
   }
