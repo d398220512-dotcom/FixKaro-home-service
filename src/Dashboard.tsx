@@ -1,17 +1,9 @@
 import { useMemo, useState } from 'react'
+import { serviceCatalog } from './data/serviceCatalog'
 import { LayoutDashboard, CalendarDays, Wrench, Users, IndianRupee, Settings, Search, Bell, Plus, Pencil, X } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
-const initialServices = [
-  {name:'AC Repair & Service', price:299, active:true},
-  {name:'Electrician', price:149, active:true},
-  {name:'Plumbing', price:199, active:true},
-  {name:'Refrigerator Repair', price:249, active:true},
-  {name:'Washing Machine', price:249, active:true},
-  {name:'Home Cleaning', price:399, active:true},
-  {name:'Painting', price:499, active:true},
-  {name:'Carpenter', price:199, active:true},
-]
+const initialServices = serviceCatalog.map(s=>({name:s.name,price:s.startingPrice,active:true}))
 const roleLabels: Record<Role,string> = {customer:'Customer',mechanic:'Mechanic',owner:'Owner',employee:'Employee'}
 export default function Dashboard({role,onClose}:{role:Role,onClose:()=>void}) {
   const [services,setServices] = useState(initialServices)
