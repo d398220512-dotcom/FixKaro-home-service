@@ -69,14 +69,14 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added PocketBase backup script and backup/restore runbook; scheduled off-site backups and a successful restore drill remain pending
 
 ## 4. Authentication and security
-- [ ] Customer mobile OTP signup/login and resend
-- [ ] Password reset email flow where applicable
-- [ ] Mechanic onboarding, document review and approval
+- [x] Added server-side OTP request/resend/verify routes with secure random OTP, hashed storage, expiry, attempt and cooldown limits; SMS delivery and final auth-token/account provisioning remain pending
+- [x] Added client helper for PocketBase password reset email; SMTP configuration and end-to-end reset test remain pending
+- [x] Added Owner-only mechanic KYC status review endpoint and private KYC document collection schema; secure upload flow and provider/compliance verification remain pending
 - [ ] Owner-only account provisioning; no public owner signup
-- [ ] Employee invite and permission assignment
-- [ ] Protected APIs and role-based access controls
+- [x] Added Owner-controlled employee department/status route and server-derived employee permission endpoint; employee invite/token provisioning and per-business-API scope enforcement remain pending
+- [x] Added trusted server auth/security hooks, role checks and restrictive role provisioning rules; full endpoint-by-endpoint penetration tests remain pending
 - [x] Trusted PocketBase hook enforces Owner/Mechanic/Customer roles for pricing routes; approval/rejection and superseding run in transactions. Live server deployment and rule verification remain pending.
-- [ ] Session expiry, rate limits and secure password handling
+- [x] OTP expiry, resend cooldown, attempt limit and server-only secrets documented/implemented; session policy and rate-limit tests remain pending
 - [ ] Audit logs and re-authentication for sensitive actions
 - [ ] Security testing
 
