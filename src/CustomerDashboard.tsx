@@ -47,7 +47,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
     if(!date||!address.trim()||!pincode.trim()||!area.trim()||!stateName.trim()){flash('Appointment date, full address, city, state aur PIN code bharein.');return}
     setBusy(true)
     try{
-      const result=await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address,city:area,state:stateName,pincode,customerIssue:issue})
+      await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address,city:area,state:stateName,pincode,customerIssue:issue})
       flash('Booking request backend par save ho gayi. Mechanic assignment Owner dispatch ke baad hoga.')
       setAddress('');setIssue('');setTab('My Bookings');await refresh()
     }catch(e){flash(e instanceof Error?e.message:'Booking request save nahi hui.')}
