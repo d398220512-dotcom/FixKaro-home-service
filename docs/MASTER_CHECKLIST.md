@@ -81,15 +81,16 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added centralized role-based security, privacy and launch-test policy in docs/SECURITY_RULES.md; live enforcement and adversarial testing remain pending.
 
 ## 5. Booking and job lifecycle
-- [ ] Service/problem/address/time booking flow
-- [ ] Mechanic availability and service-area matching
-- [ ] Accept/reject job requests
-- [ ] Customer receives assigned mechanic details
-- [ ] First arrival OTP verified on backend before work starts
+- [x] Added trusted Customer booking-create and own-bookings API routes; customer form now creates a saved address and submits the booking to PocketBase (live server/schema test pending)
+- [ ] Mechanic availability and service-area matching; Owner assignment endpoint currently requires explicit approved/available mechanic selection
+- [x] Added Owner-only mechanic assignment endpoint and Mechanic job inbox/accept/reject endpoints; Owner dispatch UI and live runtime test pending
+- [x] Added first arrival OTP issue/verify endpoints; work-start is blocked until arrival OTP passes. SMS secret and live OTP test pending
+- [x] Added second OTP after Customer cash-payment confirmation; mechanic completion is blocked until the second OTP passes. Online gateway payment remains pending
+- [x] Added invoice record creation after second OTP and scoped invoice read API; PDF/GST invoice format remains pending
+- [x] Added one-rating-per-completed-booking endpoint and Customer rating form
+- [x] Added booking-participant complaint creation endpoint and Customer complaint form; Owner investigation/resolution dashboard pending
 - [ ] Extra-work request and customer approval
-- [ ] Second completion OTP verified on backend
-- [ ] Completion invoice, payment record and rating
-- [ ] Cancellation, complaints and dispute handling
+- [ ] Cancellation, refunds and dispute handling
 
 ## 6. Finance and payment
 - [ ] 20% company / 80% mechanic calculations
@@ -164,3 +165,17 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Wire the real booking confirmation transaction to create the immutable price snapshot.
 - [ ] Run live integration tests with separate Owner, Mechanic and Customer accounts, including direct API permission-denial tests.
 - [ ] Verify all workflow paths against the actual production PocketBase auth/booking relation schema before launch.
+
+## Booking workflow implementation status (code-level)
+- [x] Added PocketBase migration for booking OTP challenges, invoice, rating and complaint collections and payment/assignment fields.
+- [x] Added server-side customer booking creation with saved-address ownership checks and current Owner-approved price lookup.
+- [x] Added Owner dispatch route restricted to approved and available mechanics.
+- [x] Added mechanic-only job inbox and assigned-job accept/reject routes.
+- [x] Added first OTP arrival checkpoint and second OTP completion checkpoint; both use server-only SMS adapter, hashed codes, 5-minute expiry and attempt limits.
+- [x] Added Customer cash-payment confirmation gate; digital payment is explicitly blocked until signed provider webhooks are integrated.
+- [x] Added completion invoice record, scoped invoice read, one-time rating and booking-participant complaint routes.
+- [x] Connected Customer booking form and booking/rating/complaint/payment-confirmation actions to the API client.
+- [x] Connected Mechanic job list and accept/reject/arrival/work/completion actions to the API client.
+- [ ] Owner dispatch UI, customer booking address history/detail view, invoice PDF/GST, complaint investigation, extra-work approval and cancellation workflows.
+- [ ] Apply migration and deploy hooks on the actual PocketBase server; configure verified customer phone and SMS secrets.
+- [ ] Run frontend build, PocketBase migration, SMS OTP, authorization, concurrency and full Customer→Owner→Mechanic→Customer end-to-end tests.
