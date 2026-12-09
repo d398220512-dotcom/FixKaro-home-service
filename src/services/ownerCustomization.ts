@@ -56,3 +56,10 @@ export async function replaceMechanicPhoto(id:string,file:File) {
   form.set('profilePhotoApproved', 'false')
   return pb.collection('mechanic_profiles').update(id, form)
 }
+
+export async function replaceWebsiteMedia(id:string,file:File) {
+  const pb = requireOwnerSession()
+  const form = new FormData()
+  form.set('image', file)
+  return pb.collection('website_media').update<WebsiteMedia>(id, form)
+}
