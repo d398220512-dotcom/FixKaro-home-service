@@ -138,6 +138,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Not yet verified
 - [x] GitHub Actions ran npm install and npm run build successfully on commit 05d4000255e78c1ebffe2c2f22fdc0a12b795709.
 - [ ] Browser/device testing and manual interaction verification.
+- [x] GitHub Actions frontend TypeScript/Vite build passed after pricing client integration (workflow run 48392662250).
 - [x] Mechanic proposals submit to trusted API; Owner dashboard loads pending proposals and can approve/reject through transactional routes. Persistent operation requires the documented PocketBase collections and deployed hook.
 - [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
@@ -159,7 +160,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Confirmed booking price snapshot endpoint freezes the selected approved price and rejects duplicate snapshots and later update/delete attempts.
 - [x] Price change, proposal review and booking snapshot events append internal audit records; Owner dashboard loads price audit history.
 - [ ] Create the live PocketBase collections, fields, indexes and restrictive API rules described in docs/POCKETBASE_OWNER_SETUP.md.
-- [ ] Deploy pb_hooks/pricing.pb.js beside the PocketBase executable and confirm hooks load without errors.
+- [ ] Deploy pb_hooks/pricing.pb.js beside the PocketBase executable and confirm hooks load without errors (server hook code has not yet been executed against the live PocketBase runtime).
 - [ ] Wire the real booking confirmation transaction to create the immutable price snapshot.
 - [ ] Run live integration tests with separate Owner, Mechanic and Customer accounts, including direct API permission-denial tests.
 - [ ] Verify all workflow paths against the actual production PocketBase auth/booking relation schema before launch.
