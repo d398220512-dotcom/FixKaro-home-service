@@ -21,12 +21,12 @@ function fkValidatePrice(data) {
   }
 }
 
-function fkCreateAudit(txApp, actor, action, entityId, summary) {
+function fkCreateAudit(txApp, actor, action, entityId, summary, entityName) {
   const collection = txApp.findCollectionByNameOrId("audit_logs");
   const record = new Record(collection);
   record.set("actor", actor);
   record.set("action", action);
-  record.set("entity", "price_records");
+  record.set("entity", entityName || "price_records");
   record.set("entityId", entityId);
   record.set("summary", summary);
   txApp.save(record);
@@ -205,7 +205,7 @@ routerAdd("POST", "/api/fixkaro/bookings/price-snapshot", (e) => {
     txApp.save(snapshot);
     snapshotId = snapshot.id;
     fkCreateAudit(txApp, e.auth.id, "booking.price_frozen", snapshot.id,
-      JSON.stringify({ bookingId: data.bookingId, priceRecordId: price.id, amountPaise: price.get("amountPaise") }));
+      JSON.stringify({ bookingId: data.bookingId, priceRecordId: price.id, amountPaise: price.get("amountPaise"), outcome: "frozen" }), "booking_price_snapshots");
   });
   return e.json(200, { id: snapshotId, amountPaise: price.get("amountPaise") });
 }, $apis.requireAuth());
