@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   LayoutDashboard, CalendarDays, Users, Wrench, IndianRupee, Wallet,
   ShieldCheck, Settings, Palette, Image, PanelsTopLeft, MapPin, Bell,
@@ -8,6 +8,7 @@ import {
   Building2, Menu
 } from 'lucide-react'
 import { serviceCatalog } from './data/serviceCatalog'
+import { loadOwnerSettings, saveOwnerSettings } from './services/ownerSettings'
 import './OwnerDashboard.css'
 
 type Tab = { label:string; group:string; icon:any }
@@ -106,12 +107,15 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [config,setConfig]=useState<Record<string,any>>(initialConfig)
  const [saved,setSaved]=useState<Record<string,any>>(initialConfig)
  const [search,setSearch]=useState('')
- const [notice,setNotice]=useState('This is the Owner dashboard frontend preview. Settings are currently held in page memory only.')
+ const [notice,setNotice]=useState('PocketBase connection and Owner sign-in are required to load or save persistent settings.')
  const [preview,setPreview]=useState(false)
  const [rows,setRows]=useState(sampleRows)
  const [category,setCategory]=useState(serviceCatalog[0].name)
  const [newItem,setNewItem]=useState('')
  const [showMobileNav,setShowMobileNav]=useState(false)
+ const [settingsRevision,setSettingsRevision]=useState(0)
+ const [backendLoading,setBackendLoading]=useState(true)
+ useEffect(()=>{let active=true;loadOwnerSettings().then(record=>{if(!active)return;if(record){setConfig({...initialConfig,...record.config});setSaved({...initialConfig,...record.config});setSettingsRevision(record.revision)}}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load Owner settings.')}).finally(()=>{if(active)setBackendLoading(false)});return()=>{active=false}},[])
  const [sectionOrder,setSectionOrder]=useState(['Hero banner','Service categories','How it works','Why choose FixKaro','Customer reviews','Offers and promotions'])
  const [hiddenSections,setHiddenSections]=useState<string[]>([])
  const groups=[...new Set(tabs.map(t=>t.group))]
@@ -119,7 +123,7 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const filteredServices=useMemo(()=>serviceCatalog.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())),[search])
  const setField=(key:string,value:any)=>setConfig(c=>({...c,[key]:value}))
  const flash=(message:string)=>setNotice(message)
- const save=()=>{if(Number(config.companyShare)+Number(config.mechanicShare)!==100){flash('Save blocked: company and mechanic commission must total exactly 100%.');return}setSaved({...config});flash('Preview only: settings are not yet stored in a secure backend.')}
+ const save=async()=>{if(Number(config.companyShare)+Number(config.mechanicShare)!==100){flash('Save blocked: company and mechanic commission must total exactly 100%.');return}try{const record=await saveOwnerSettings(config,settingsRevision);setSettingsRevision(record.revision);setSaved({...config});flash('Owner settings saved to PocketBase and audit entry created.')}catch(error){flash(error instanceof Error?error.message:'Unable to save Owner settings. No success was reported.')}}
  const restore=()=>{setConfig({...saved});flash('Restored the last in-session saved preview values.')}
  const addRow=()=>{if(!newItem.trim()){flash('Enter a name first.');return}setRows(r=>({...r,[tab]:[[newItem.trim(),'New record','Draft'],...(r[tab]||[])]}));setNewItem('');flash('Preview row added in this session only.')}
  const Field=({field}:{field:{key:string;label:string;type?:string}})=> <label className="owner-field">{field.label}{field.type==='checkbox'?<input type="checkbox" checked={!!config[field.key]} onChange={e=>setField(field.key,e.target.checked)}/>:<input type={field.type||'text'} value={config[field.key]??''} onChange={e=>setField(field.key,field.type==='number'?Number(e.target.value):e.target.value)}/>}</label>
@@ -130,7 +134,7 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
    <button className="owner-exit" onClick={onClose}><X size={16}/> Back to website</button>
   </aside>
   <main className="owner-main">
-   <header className="owner-header"><button className="owner-menu" onClick={()=>setShowMobileNav(v=>!v)}><Menu/></button><div><span>FIXKARO / SUPER ADMIN</span><h1>{tab}</h1></div><div className="owner-header-right"><span className="owner-preview-pill">FRONTEND PREVIEW</span><button onClick={()=>setPreview(v=>!v)}><Eye size={16}/> Preview</button><div className="owner-avatar">O</div></div></header>
+   <header className="owner-header"><button className="owner-menu" onClick={()=>setShowMobileNav(v=>!v)}><Menu/></button><div><span>FIXKARO / SUPER ADMIN</span><h1>{tab}</h1></div><div className="owner-header-right"><span className="owner-preview-pill">{backendLoading?'CONNECTING…':'OWNER CONTROL'}</span><button onClick={()=>setPreview(v=>!v)}><Eye size={16}/> Preview</button><div className="owner-avatar">O</div></div></header>
    <div className="owner-content">
     {notice&&<div className="owner-notice"><AlertTriangle size={16}/><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
     {tab==='Overview'&&<><div className="owner-hero"><div><span>YOUR HOME, OUR CARE</span><h2>Good day, Owner.</h2><p>Manage FixKaro operations, finances and customer experience from one place.</p></div><div className="owner-hero-mark">FK</div></div><div className="owner-metric-grid">{[['Total bookings','—','Live data connects with backend'],['Customers','—','Registered customer accounts'],['Mechanics','—','Approved service professionals'],['Employees','—','Team members'],['Gross revenue','₹—','Verified transactions only'],['Company commission','₹—','20% configured share']].map(([l,v,d])=><article key={l}><span>{l}</span><strong>{v}</strong><small>{d}</small></article>)}</div><div className="owner-grid-two"><section className="owner-card"><div className="owner-card-head"><h3>Quick management</h3><span>SHORTCUTS</span></div><div className="owner-shortcuts">{['Services & Categories','Mechanics','Employees & Roles','Theme & Colors','Commission Rules','Reports & Analytics'].map(x=><button key={x} onClick={()=>setTab(x)}><SlidersHorizontal size={16}/>{x}<b>→</b></button>)}</div></section><section className="owner-card"><div className="owner-card-head"><h3>Business configuration</h3><span>CURRENT PREVIEW</span></div><div className="owner-kv"><span>Brand</span><b>{config.brandName}</b></div><div className="owner-kv"><span>Company / mechanic</span><b>{config.companyShare}% / {config.mechanicShare}%</b></div><div className="owner-kv"><span>Refundable mechanic deposit</span><b>₹{Number(config.securityDeposit).toLocaleString('en-IN')}</b></div><div className="owner-kv"><span>Launch location</span><b>{config.defaultCity}, {config.defaultCountry}</b></div></section></div></>}
