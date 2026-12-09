@@ -4,7 +4,7 @@ import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
-  Zap, Home, UserRound, BriefcaseBusiness, LayoutDashboard
+  Home, UserRound, BriefcaseBusiness, LayoutDashboard
 } from 'lucide-react'
 
 const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
