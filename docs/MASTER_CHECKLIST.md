@@ -94,7 +94,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## 6. Finance and payment
 - [ ] 20% company / 80% mechanic calculations
 - [ ] Separate company and mechanic ledgers
-- [ ] Separate refundable ₹2,000 mechanic security deposit ledger
+- [ ] Separate refundable ₹2,000 mechanic security deposit ledger (PocketBase persistence and trusted collection/refund processing pending)
 - [ ] Cash payment reconciliation
 - [ ] Razorpay or Cashfree integration (Owner/provider approval)
 - [ ] Server-side payment verification and webhooks
@@ -129,6 +129,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added the requested 14 AC subcategories.
 - [x] Connected homepage service cards to the central catalog.
 - [x] Connected Owner dashboard service list to the central catalog.
+- [x] Added integer-paise domain calculations and validation for the refundable ₹2,000 mechanic deposit (not yet connected to persisted records or real payments).
 
 - [ ] Owner Control Center frontend screens: code committed; awaiting successful CI build and browser verification.
 - [ ] Owner photo management, service price editing and mechanic custom-price approval: requirements recorded; implementation and verification pending.
@@ -136,7 +137,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Not yet verified
 - [ ] Run npm install and npm run build in a real build environment.
 - [ ] Browser/device testing.
-- [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, payment and GPS integrations.
+- [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
 ## Owner approvals required before external integrations
