@@ -37,15 +37,22 @@ export async function listOwnerPolicies() {
   return pb.collection('legal_policies').getFullList<LegalPolicy>({sort:'category,title'})
 }
 
+export async function listPolicyVersions(policyId:string) {
+  const pb=requireOwnerSession()
+  return pb.collection('legal_policy_versions').getFullList({filter:`policy = "${policyId}"`,sort:'-version'})
+}
+
 export async function saveOwnerPolicy(id:string|null, data:Pick<LegalPolicy,'slug'|'title'|'category'|'audience'|'content'|'status'>) {
   const pb=requireOwnerSession()
   if (!data.title.trim() || !data.content.trim()) throw new Error('Policy title and complete policy text are required.')
   if (data.status==='published' && data.content.trim().length<80) throw new Error('Add the complete policy text before publishing. Very short placeholder text cannot be published.')
   const current=id ? await pb.collection('legal_policies').getOne<LegalPolicy>(id) : null
   const payload={...data,version:(current?.version||0)+1,publishedAt:data.status==='published'?(current?.publishedAt||new Date().toISOString()):''}
-  return current
-    ? pb.collection('legal_policies').update<LegalPolicy>(id,payload)
-    : pb.collection('legal_policies').create<LegalPolicy>(payload)
+  const saved = current
+    ? await pb.collection('legal_policies').update<LegalPolicy>(id,payload)
+    : await pb.collection('legal_policies').create<LegalPolicy>(payload)
+  await pb.collection('legal_policy_versions').create({policy:saved.id,slug:saved.slug,title:saved.title,content:saved.content,status:saved.status,version:saved.version,changedBy:pb.authStore.model?.id??''})
+  return saved
 }
 
 export async function deleteOwnerPolicy(id:string) {
