@@ -183,7 +183,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
 // Mechanic verifies second OTP; server then completes job and creates immutable invoice.
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
  fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{otp:""});const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
- if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash")throw new BadRequestError("Customer must confirm payment before completion OTP.");
+ if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash"&&b.get("paymentStatus")!=="paid")throw new BadRequestError("Customer must confirm cash or verify online payment before completion OTP.");
  fkJobVerifyOtp(e.app,b.id,"completion",String(d.otp||""));
  b.set("status","completed");b.set("completedAt",new Date().toISOString());e.app.save(b);
  const existing=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});
