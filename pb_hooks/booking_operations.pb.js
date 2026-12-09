@@ -1,0 +1,198 @@
+// FixKaro trusted booking, dispatch, OTP, payment confirmation, invoice, rating and complaint APIs.
+// Install alongside pricing.pb.js and auth_security.pb.js. SMS is fail-closed until server secrets exist.
+function fkJobRole(e, roles) {
+  if (!e.auth || roles.indexOf(e.auth.get("role")) < 0) throw new ForbiddenError("Not allowed.");
+}
+function fkJobBody(e, defaults) { const d = new DynamicModel(defaults); e.bindBody(d); return d; }
+function fkJobAudit(app, actor, action, bookingId, summary) {
+  const r = new Record(app.findCollectionByNameOrId("job_events"));
+  r.set("booking",bookingId); r.set("actor",actor); r.set("eventType",action);
+  r.set("occurredAt",new Date().toISOString()); r.set("note",String(summary||"").slice(0,1800)); app.save(r);
+  const a = new Record(app.findCollectionByNameOrId("audit_logs"));
+  a.set("actor",actor); a.set("action",action); a.set("entity","bookings"); a.set("entityId",bookingId); a.set("summary",String(summary||"").slice(0,1800)); app.save(a);
+}
+function fkJobSendOtp(phone, code, purpose) {
+  const url=$os.getenv("FIXKARO_SMS_WEBHOOK_URL"), token=$os.getenv("FIXKARO_SMS_WEBHOOK_TOKEN"), pepper=$os.getenv("FIXKARO_OTP_PEPPER");
+  if(!url||!token||!pepper) throw new InternalServerError("SMS service is not configured.");
+  const res=$http.send({url:url,method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({phone:phone,otp:code,purpose:"booking_"+purpose,brand:"FixKaro"}),timeout:15});
+  if(res.statusCode<200||res.statusCode>=300) throw new InternalServerError("OTP delivery failed.");
+}
+function fkJobOtpHash(booking,purpose,code){return $security.sha256(booking+":"+purpose+":"+code+":"+$os.getenv("FIXKARO_OTP_PEPPER"));}
+function fkJobCode(){const s=$security.sha256($security.randomString(32));return String(parseInt(s.slice(0,8),16)%1000000).padStart(6,"0");}
+function fkJobOtpIssue(app,booking,purpose,phone){
+  const code=fkJobCode(); fkJobSendOtp(phone,code,purpose);
+  app.runInTransaction(tx=>{
+    const old=tx.findRecordsByFilter("booking_otp_challenges","booking = {:b} && purpose = {:p} && consumed = false","-created",1,0,{b:booking.id,p:purpose});
+    if(old.length){old[0].set("consumed",true);tx.save(old[0]);}
+    const r=new Record(tx.findCollectionByNameOrId("booking_otp_challenges"));
+    r.set("booking",booking.id);r.set("purpose",purpose);r.set("codeHash",fkJobOtpHash(booking.id,purpose,code));
+    r.set("expiresAt",new Date(Date.now()+5*60*1000).toISOString());r.set("attempts",0);r.set("consumed",false);tx.save(r);
+  });
+}
+function fkJobVerifyOtp(app,bookingId,purpose,code){
+  const rows=app.findRecordsByFilter("booking_otp_challenges","booking = {:b} && purpose = {:p} && consumed = false","-created",1,0,{b:bookingId,p:purpose});
+  if(!rows.length)throw new BadRequestError("OTP expired or unavailable.");
+  const r=rows[0];
+  if(Date.parse(r.get("expiresAt"))<=Date.now()||r.get("attempts")>=5)throw new BadRequestError("OTP expired. Request a new code.");
+  if(r.get("codeHash")!==fkJobOtpHash(bookingId,purpose,code)){
+    r.set("attempts",r.get("attempts")+1);app.save(r);throw new BadRequestError("Incorrect OTP.");
+  }
+  r.set("consumed",true);app.save(r);
+}
+function fkJobCustomerBooking(e,id){
+  const b=e.app.findRecordById("bookings",id);
+  if(b.get("customer")!==e.auth.id)throw new ForbiddenError("Booking not found.");
+  return b;
+}
+function fkJobMechanicBooking(e,id){
+  const b=e.app.findRecordById("bookings",id);
+  if(b.get("mechanic")!==e.auth.id)throw new ForbiddenError("This job is not assigned to you.");
+  return b;
+}
+
+// Customer booking request: server derives customer, service and address ownership; no client-selected price.
+routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
+  fkJobRole(e,["customer"]);
+  const d=fkJobBody(e,{serviceId:"",addressId:"",scheduledAt:"",customerIssue:""});
+  if(!d.serviceId||!d.addressId||!Number.isFinite(Date.parse(d.scheduledAt))||Date.parse(d.scheduledAt)<Date.now())throw new BadRequestError("Choose a service, saved address and future appointment time.");
+  const serviceRows=e.app.findRecordsByFilter("services",'serviceId = {:sid} && isActive = true',"",1,0,{sid:d.serviceId});
+  if(!serviceRows.length)throw new BadRequestError("Selected service is unavailable.");
+  const addr=e.app.findRecordById("customer_addresses",d.addressId);
+  if(addr.get("customer")!==e.auth.id)throw new ForbiddenError("Select one of your saved addresses.");
+  const category=e.app.findRecordById("service_categories",serviceRows[0].get("category"));
+  const priceRows=e.app.findRecordsByFilter("price_records",'categoryId = {:cat} && serviceId = {:sid} && status = "approved" && mechanic = ""',"-effectiveAt",20,0,{cat:category.get("name"),sid:d.serviceId});
+  const now=Date.now();let applicable=null;
+  for(const p of priceRows)if(Date.parse(p.get("effectiveAt")||"")<=now){applicable=p;break;}
+  if(!applicable)throw new BadRequestError("An Owner-approved active price is not available for this service.");
+  const b=new Record(e.app.findCollectionByNameOrId("bookings"));
+  b.set("customer",e.auth.id);b.set("service",serviceRows[0].id);b.set("address",addr.id);
+  b.set("categoryId",category.get("name"));b.set("serviceId",d.serviceId);b.set("scheduledAt",new Date(d.scheduledAt).toISOString());
+  b.set("status","requested");b.set("quotedAmountPaise",applicable.get("amountPaise"));b.set("agreedAmountPaise",applicable.get("amountPaise"));
+  b.set("customerIssue",String(d.customerIssue||"").slice(0,3000));b.set("paymentStatus","unpaid");b.set("bookingCode","FK-"+Date.now().toString(36).toUpperCase());
+  e.app.save(b);fkJobAudit(e.app,e.auth.id,"booking.requested",b.id,"Customer requested "+d.serviceId);
+  return e.json(200,{id:b.id,bookingCode:b.get("bookingCode"),status:"requested",amountPaise:b.get("agreedAmountPaise")});
+},$apis.requireAuth());
+
+// Customer lists only own bookings; relation expansions expose only minimal assigned mechanic fields.
+routerAdd("GET","/api/fixkaro/bookings/mine",(e)=>{
+ fkJobRole(e,["customer"]);
+ const rows=e.app.findRecordsByFilter("bookings","customer = {:u}","-created",100,0,{u:e.auth.id});
+ return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,paymentStatus:b.get("paymentStatus")||"unpaid"})));
+},$apis.requireAuth());
+
+// Owner dispatches only to approved, available mechanics.
+routerAdd("POST","/api/fixkaro/bookings/{id}/assign",(e)=>{
+ fkJobRole(e,["owner"]);const d=fkJobBody(e,{mechanicId:""});
+ const b=e.app.findRecordById("bookings",e.request.pathValue("id"));
+ if(b.get("status")!=="requested"&&b.get("status")!=="assigned")throw new BadRequestError("Booking is not assignable.");
+ const ps=e.app.findRecordsByFilter("mechanic_profiles","user = {:u} && approvalStatus = 'approved' && isAvailable = true","",1,0,{u:d.mechanicId});
+ if(!ps.length)throw new BadRequestError("Mechanic is not approved or available.");
+ b.set("mechanic",d.mechanicId);b.set("status","assigned");b.set("assignedAt",new Date().toISOString());e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"assigned",b.id,"Assigned to mechanic "+d.mechanicId);
+ return e.json(200,{id:b.id,status:"assigned",mechanicId:d.mechanicId});
+},$apis.requireAuth());
+
+// Mechanic accepts or rejects their assigned job. Rejection returns it to Owner dispatch queue.
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/decision",(e)=>{
+ fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{decision:""});
+ const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="assigned")throw new BadRequestError("This job is no longer awaiting a decision.");
+ if(d.decision==="accept"){b.set("status","accepted");b.set("acceptedAt",new Date().toISOString());}
+ else if(d.decision==="reject"){b.set("mechanic","");b.set("status","requested");}
+ else throw new BadRequestError("Decision must be accept or reject.");
+ e.app.save(b);fkJobAudit(e.app,e.auth.id,d.decision==="accept"?"accepted":"rejected",b.id,"Mechanic "+d.decision+"ed job");
+ return e.json(200,{id:b.id,status:b.get("status")});
+},$apis.requireAuth());
+
+// Mechanic starts travel; server sends first OTP to the booking customer.
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/arrival-otp",(e)=>{
+ fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="accepted"&&b.get("status")!=="on_the_way")throw new BadRequestError("Accept the job before requesting arrival OTP.");
+ const c=e.app.findRecordById("customer_profiles",e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")})[0].id);
+ const phone=String(c.get("phone")||"");if(!phone)throw new BadRequestError("Customer phone is missing from profile.");
+ b.set("status","on_the_way");e.app.save(b);fkJobOtpIssue(e.app,b,"arrival",phone);
+ fkJobAudit(e.app,e.auth.id,"on_the_way",b.id,"Arrival OTP issued to customer");
+ return e.json(200,{ok:true,status:"on_the_way",expiresInSeconds:300});
+},$apis.requireAuth());
+
+// Mechanic enters first OTP at customer's home; work can start only after server verification.
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/arrive",(e)=>{
+ fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{otp:""});const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="on_the_way")throw new BadRequestError("Arrival can only be verified after travel starts.");
+ fkJobVerifyOtp(e.app,b.id,"arrival",String(d.otp||""));
+ b.set("status","arrived");e.app.save(b);fkJobAudit(e.app,e.auth.id,"arrived",b.id,"Customer arrival OTP verified");
+ return e.json(200,{id:b.id,status:"arrived"});
+},$apis.requireAuth());
+
+// Work start and completion request.
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/work-start",(e)=>{
+ fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="arrived")throw new BadRequestError("First arrival OTP must be verified.");
+ b.set("status","work_started");e.app.save(b);fkJobAudit(e.app,e.auth.id,"work_started",b.id,"Work started");
+ return e.json(200,{id:b.id,status:"work_started"});
+},$apis.requireAuth());
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/completion-request",(e)=>{
+ fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="work_started")throw new BadRequestError("Work must be started first.");
+ b.set("status","completion_pending");e.app.save(b);fkJobAudit(e.app,e.auth.id,"completion_requested",b.id,"Mechanic requested completion and payment confirmation");
+ return e.json(200,{id:b.id,status:"completion_pending"});
+},$apis.requireAuth());
+
+// Customer confirms payment method/status; gateway-backed methods must instead be verified by signed provider webhook.
+routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
+ fkJobRole(e,["customer"]);const d=fkJobBody(e,{method:"cash",amountPaise:0});
+ const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="completion_pending")throw new BadRequestError("Mechanic has not requested completion.");
+ const due=b.get("agreedAmountPaise");if(d.amountPaise!==due)throw new BadRequestError("Payment amount does not match the agreed booking price.");
+ if(d.method!=="cash")throw new BadRequestError("Online payment requires verified payment-provider integration.");
+ b.set("paymentStatus","customer_confirmed_cash");b.set("paymentMethod","cash");b.set("paidAmountPaise",due);b.set("paidAt",new Date().toISOString());e.app.save(b);
+ const cp=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:e.auth.id});
+ if(!cp.length||!cp[0].get("phone"))throw new BadRequestError("Customer phone is unavailable.");
+ fkJobOtpIssue(e.app,b,"completion",cp[0].get("phone"));
+ fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; completion OTP issued");
+ return e.json(200,{ok:true,completionOtpSent:true,expiresInSeconds:300,paymentStatus:"customer_confirmed_cash"});
+},$apis.requireAuth());
+
+// Mechanic verifies second OTP; server then completes job and creates immutable invoice.
+routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
+ fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{otp:""});const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash")throw new BadRequestError("Customer must confirm payment before completion OTP.");
+ fkJobVerifyOtp(e.app,b.id,"completion",String(d.otp||""));
+ b.set("status","completed");b.set("completedAt",new Date().toISOString());e.app.save(b);
+ const existing=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});
+ let invoiceId="";
+ if(!existing.length){
+  const service=e.app.findRecordById("services",b.get("service"));const inv=new Record(e.app.findCollectionByNameOrId("booking_invoices"));
+  inv.set("booking",b.id);inv.set("invoiceNumber","FKI-"+Date.now().toString(36).toUpperCase());inv.set("customer",b.get("customer"));inv.set("mechanic",e.auth.id);
+  inv.set("serviceName",service.get("name"));inv.set("amountPaise",b.get("paidAmountPaise"));inv.set("paymentMethod",b.get("paymentMethod"));inv.set("issuedAt",new Date().toISOString());e.app.save(inv);invoiceId=inv.id;
+ }
+ fkJobAudit(e.app,e.auth.id,"completed",b.id,"Completion OTP verified; invoice "+invoiceId+" issued");
+ return e.json(200,{id:b.id,status:"completed",invoiceId:invoiceId});
+},$apis.requireAuth());
+
+// Customer rates a completed booking once.
+routerAdd("POST","/api/fixkaro/bookings/{id}/rating",(e)=>{
+ fkJobRole(e,["customer"]);const d=fkJobBody(e,{score:0,comment:""});const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="completed"||!Number.isInteger(d.score)||d.score<1||d.score>5)throw new BadRequestError("Rate a completed booking from 1 to 5 stars.");
+ const prior=e.app.findRecordsByFilter("booking_ratings","booking = {:b}","",1,0,{b:b.id});if(prior.length)throw new BadRequestError("This booking has already been rated.");
+ const r=new Record(e.app.findCollectionByNameOrId("booking_ratings"));r.set("booking",b.id);r.set("customer",e.auth.id);r.set("mechanic",b.get("mechanic"));r.set("score",d.score);r.set("comment",String(d.comment||"").slice(0,2000));e.app.save(r);
+ fkJobAudit(e.app,e.auth.id,"rated",b.id,"Customer submitted "+d.score+" star rating");return e.json(200,{id:r.id});
+},$apis.requireAuth());
+
+// Customer or assigned mechanic can raise a complaint; Owner-only workflow can investigate via trusted admin tooling.
+routerAdd("POST","/api/fixkaro/bookings/{id}/complaint",(e)=>{
+ fkJobRole(e,["customer","mechanic"]);const d=fkJobBody(e,{category:"other",description:""});const b=e.app.findRecordById("bookings",e.request.pathValue("id"));
+ if(b.get("customer")!==e.auth.id&&b.get("mechanic")!==e.auth.id)throw new ForbiddenError("Only booking participants can raise a complaint.");
+ const cats=["service_quality","payment","mechanic_behavior","customer_behavior","damage","other"];
+ if(cats.indexOf(d.category)<0||!String(d.description||"").trim())throw new BadRequestError("Choose a complaint category and enter details.");
+ const r=new Record(e.app.findCollectionByNameOrId("booking_complaints"));r.set("booking",b.id);r.set("raisedBy",e.auth.id);if(b.get("customer")===e.auth.id&&b.get("mechanic"))r.set("againstUser",b.get("mechanic"));r.set("category",d.category);r.set("description",String(d.description).trim().slice(0,3000));r.set("status","open");e.app.save(r);
+ fkJobAudit(e.app,e.auth.id,"complaint_opened",b.id,"Complaint "+r.id+" opened");return e.json(200,{id:r.id,status:"open"});
+},$apis.requireAuth());
+
+// Customer and mechanic can read their own invoice/rating/complaints via scoped APIs only.
+routerAdd("GET","/api/fixkaro/bookings/{id}/invoice",(e)=>{
+ fkJobRole(e,["customer","mechanic"]);const b=e.app.findRecordById("bookings",e.request.pathValue("id"));
+ if(b.get("customer")!==e.auth.id&&b.get("mechanic")!==e.auth.id)throw new ForbiddenError("Invoice not available.");
+ const rows=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});if(!rows.length)throw new NotFoundError("Invoice not issued.");
+ const r=rows[0];return e.json(200,{invoiceNumber:r.get("invoiceNumber"),serviceName:r.get("serviceName"),amountPaise:r.get("amountPaise"),paymentMethod:r.get("paymentMethod"),issuedAt:r.get("issuedAt")});
+},$apis.requireAuth());
