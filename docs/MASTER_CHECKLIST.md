@@ -38,9 +38,12 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Mechanic profile photo approval and upload/replace/delete manager
 - [ ] Category, subcategory and service manager
 - [ ] Owner can increase, decrease or edit service/subcategory base prices at any time
+- [ ] On a price change, replace the active catalog price: the old price must no longer appear as the current price for new bookings
 - [ ] Mechanic custom-price proposals: review, approve, reject or set a mechanic-specific price
-- [ ] Customer sees only the applicable Owner-approved price before booking
-- [ ] Lock the agreed price on confirmed bookings; later price edits must not alter existing bookings
+- [ ] Owner-approved mechanic-specific price becomes the active applicable price for that mechanic; superseded price is no longer offered for new bookings
+- [ ] Customer sees only the latest applicable Owner-approved price before booking, not superseded prices
+- [ ] Lock the agreed price on confirmed bookings; later price edits must not alter that already-confirmed booking
+- [ ] Retain old/new price in internal audit/history only for accountability; do not show it as an active customer price
 - [ ] Price change history: old/new price, actor, timestamp and approval status
 - [ ] Pricing, fees and tax manager
 - [ ] Commission rules with validation/effective dates
@@ -60,9 +63,9 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Inspect and select/confirm PocketBase architecture
 - [ ] Collections, relations, indexes and validation
 - [ ] Database access rules and server-side authorization
-- [ ] Persist services, pricing, mechanic-specific approved prices, price history, photos and owner settings
+- [ ] Persist services, active pricing, mechanic-specific approved prices, price history, photos and owner settings
 - [ ] Persist users, addresses, bookings and job events
-- [ ] Store booking price snapshots so later catalog edits do not change confirmed bookings
+- [ ] Store a confirmed-booking price snapshot for invoice/settlement records; never use it as the active catalog price for future bookings
 - [ ] Backups and restore procedure
 
 ## 4. Authentication and security
