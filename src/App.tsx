@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Dashboard from './Dashboard'
+import PublicPolicies from './PublicPolicies'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -22,6 +23,7 @@ function App() {
   const [city, setCity] = useState('Hyderabad')
   const [portal, setPortal] = useState('customer')
   const [showPortal, setShowPortal] = useState(false)
+  const [showPolicies, setShowPolicies] = useState(false)
 
   const startBooking = (service = '') => {
     setSelectedService(service)
@@ -84,9 +86,10 @@ function App() {
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
-      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
+      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
       {showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} /></div>}
+      {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
 }
