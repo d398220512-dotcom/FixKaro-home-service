@@ -67,8 +67,8 @@ migrate((app) => {
   ], {
     list: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id) || (approvalStatus = "approved" && profilePhotoApproved = true)',
     view: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id) || (approvalStatus = "approved" && profilePhotoApproved = true)',
-    create: '@request.auth.id != "" && @request.auth.role = "mechanic" && user = @request.auth.id',
-    update: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id && approvalStatus = "pending")',
+    create: '@request.auth.id != "" && @request.auth.role = "mechanic" && user = @request.auth.id && approvalStatus = "pending" && profilePhotoApproved = false',
+    update: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id && approvalStatus = "pending" && @request.body.approvalStatus = "pending" && @request.body.profilePhotoApproved = false)',
     delete: owner
   }, ["CREATE UNIQUE INDEX idx_mechanic_profiles_user ON mechanic_profiles (user)"]);
 
@@ -135,9 +135,7 @@ migrate((app) => {
   ], {
     list: owner + ' || customer = @request.auth.id || mechanic = @request.auth.id',
     view: owner + ' || customer = @request.auth.id || mechanic = @request.auth.id',
-    create: '@request.auth.id != "" && @request.auth.role = "customer" && customer = @request.auth.id && status = "requested"',
-    update: owner,
-    delete: owner
+    create: null, update: null, delete: null
   }, ["CREATE INDEX idx_bookings_customer_status ON bookings (customer, status)", "CREATE INDEX idx_bookings_mechanic_status ON bookings (mechanic, status)", "CREATE INDEX idx_bookings_scheduled_at ON bookings (scheduledAt)"]);
 
   add("job_events", [
@@ -146,8 +144,7 @@ migrate((app) => {
   ], {
     list: owner + ' || booking.customer = @request.auth.id || booking.mechanic = @request.auth.id',
     view: owner + ' || booking.customer = @request.auth.id || booking.mechanic = @request.auth.id',
-    create: owner + ' || (booking.customer = @request.auth.id && actor = @request.auth.id) || (booking.mechanic = @request.auth.id && actor = @request.auth.id)',
-    update: null, delete: null
+    create: null, update: null, delete: null
   }, ["CREATE INDEX idx_job_events_booking_time ON job_events (booking, occurredAt)"]);
 
   add("booking_media", [
