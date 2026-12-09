@@ -63,7 +63,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Inspect and select/confirm PocketBase architecture
 - [ ] Collections, relations, indexes and validation
 - [ ] Database access rules and server-side authorization
-- [ ] Persist services, active pricing, mechanic-specific approved prices, price history, photos and owner settings
+- [ ] Persist services, active pricing, mechanic-specific approved prices, price history, photos and owner settings (pricing service interface added; PocketBase collections/rules and trusted approval endpoint remain pending)
 - [ ] Persist users, addresses, bookings and job events
 - [ ] Store a confirmed-booking price snapshot for invoice/settlement records; never use it as the active catalog price for future bookings
 - [ ] Backups and restore procedure
@@ -75,7 +75,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Owner-only account provisioning; no public owner signup
 - [ ] Employee invite and permission assignment
 - [ ] Protected APIs and role-based access controls
-- [ ] Server-side authorization for price edits, mechanic price proposals/approvals and photo moderation
+- [ ] Server-side authorization for price edits, mechanic price proposals/approvals and photo moderation (client proposal submission/read service coded; trusted approval endpoint pending)
 - [ ] Session expiry, rate limits and secure password handling
 - [ ] Audit logs and re-authentication for sensitive actions
 - [ ] Security testing
@@ -138,7 +138,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Not yet verified
 - [x] GitHub Actions ran npm install and npm run build successfully on commit 05d4000255e78c1ebffe2c2f22fdc0a12b795709.
 - [ ] Browser/device testing and manual interaction verification.
-- [ ] Mechanic proposal-to-Owner shared workflow and persistent pricing writes.
+- [ ] Mechanic proposal-to-Owner shared workflow and persistent pricing writes (client read/submit service committed; PocketBase schema/rules and trusted approval transaction pending).
 - [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
