@@ -5,7 +5,8 @@ import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
 import { createCustomerBooking, loadMyCustomerBookings, confirmCashPayment, submitBookingRating, submitBookingComplaint, type BookingSummary } from './services/bookings'
 import { pocketbase } from './lib/pocketbase'
 import IndiaLocationFields from './IndiaLocationFields'
-import CustomerMechanicTracking from './CustomerMechanicTracking'\nimport './CustomerDashboard.css'
+import CustomerMechanicTracking from './CustomerMechanicTracking'
+import './CustomerDashboard.css'
 
 type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
 export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
@@ -15,7 +16,8 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
   const [date,setDate]=useState('')
   const [address,setAddress]=useState('')
-  const [area,setArea]=useState('Hyderabad')\n  const [locality,setLocality]=useState('')
+  const [area,setArea]=useState('Hyderabad')
+  const [locality,setLocality]=useState('')
   const [stateName,setStateName]=useState('Telangana')
   const [pincode,setPincode]=useState('')
   const [issue,setIssue]=useState('')
