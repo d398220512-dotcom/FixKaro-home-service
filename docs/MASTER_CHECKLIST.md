@@ -31,11 +31,11 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Accessible, responsive layouts and interactions
 
 ## 2. Owner customization center
-- [ ] Branding, logo, favicon and tagline manager
-- [ ] Theme and dashboard color manager
-- [ ] Homepage section builder and ordering
-- [ ] Banner, service and category photo upload/replace/delete manager
-- [ ] Mechanic profile photo approval and upload/replace/delete manager
+- [x] Owner dashboard branding name/tagline and theme color controls save through versioned app settings; logo image upload UI added to Owner media library (public-site consumption and favicon support pending)
+- [x] Owner theme primary/secondary/background/text color controls and dashboard widget visibility settings save through app_settings; public theme application and live report queries pending
+- [x] Owner homepage section ordering/visibility controls save section configuration to app_settings; public homepage must still consume these settings
+- [x] Owner-only website media collection and upload/list/activate/deactivate/delete controls added for logo, banners, service and category photos; public homepage/catalog image binding pending
+- [x] Owner mechanic profile photo review panel can approve/hide, replace (replacement resets approval) and delete profile photos; deployed PocketBase rules and customer rendering need runtime verification
 - [ ] Category, subcategory and service manager
 - [x] Owner dashboard supports local preview edits for service/subcategory base prices; persistent active catalog price replacement remains pending
 - [ ] On a price change, replace the active catalog price: the old price must no longer appear as the current price for new bookings
@@ -48,14 +48,14 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Pricing, fees and tax manager
 - [ ] Commission rules with validation/effective dates
 - [ ] Booking, time-slot and assignment rules
-- [ ] Cancellation and refund policies
+- [x] Owner cancellation/refund policy settings (free cutoff, fee type/value, refund target days/method, no-show values and policy text) save to app_settings; booking enforcement and refund execution remain pending
 - [ ] Location and service-area manager
 - [ ] Mechanic approval and management
 - [ ] Employee accounts, roles and permissions
-- [ ] Coupons, offers and referrals
+- [x] Owner can save coupon drafts and referral reward settings in app_settings; redemption validation, referral attribution, fraud checks and wallet credits remain pending
 - [ ] Notification and message templates
 - [ ] CMS pages, language and support settings
-- [ ] Reports, dashboard widgets and app settings
+- [x] Owner can save report-widget visibility preferences; live reporting aggregation and metrics remain pending
 - [ ] Save / Preview / Cancel / Restore version controls
 - [ ] Audit logs, rollback and sensitive-change confirmation
 
@@ -187,3 +187,19 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Run frontend build, PocketBase migration, SMS OTP, authorization, concurrency and full Customer→Owner→Mechanic→Customer end-to-end tests.
 
 - [ ] Latest booking workflow TypeScript/Vite build and PocketBase hook/migration runtime validation; GitHub Actions did not report a run for the latest code commits.
+
+
+## Owner customization implementation status (code-level)
+- [x] Added Owner-only `website_media` PocketBase migration for logo/banner/service/category images (10 MB image uploads, owner-only writes).
+- [x] Added Owner media upload/list/rename/activate/deactivate/delete client operations.
+- [x] Added Owner mechanic profile photo review: approve/hide, replace (new upload resets approval), delete.
+- [x] Added persisted homepage section ordering controls.
+- [x] Added persisted coupon draft and referral reward configuration.
+- [x] Added persisted cancellation/refund policy configuration.
+- [x] Added persisted dashboard report-widget visibility preferences.
+- [ ] Apply the new migration to the live PocketBase instance and verify collection rules.
+- [ ] Wire uploaded media records to the public homepage, service/category cards and brand logo renderer.
+- [ ] Enforce cancellation/refund policy inside trusted booking/payment APIs; no refund is executed by these settings.
+- [ ] Implement coupon redemption, referral attribution, eligibility, limits, abuse prevention and ledger credit.
+- [ ] Connect report widgets to verified backend aggregates.
+- [ ] Run frontend build/TypeScript checks and role-based upload/moderation tests.
