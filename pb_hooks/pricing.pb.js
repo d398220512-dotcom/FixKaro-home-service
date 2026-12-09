@@ -79,7 +79,7 @@ routerAdd("POST", "/api/fixkaro/prices/owner-change", (e) => {
   });
   fkValidatePrice(data);
   const effectiveAt = data.effectiveAt || new Date().toISOString();
-  if (!Number.isFinite(Date.parse(effectiveAt))) throw new BadRequestError("Invalid effective date.");
+  if (!Number.isFinite(Date.parse(effectiveAt)) || Date.parse(effectiveAt) > Date.now()) throw new BadRequestError("Effective date must be valid and cannot be in the future.");
   let createdId = "";
   e.app.runInTransaction((txApp) => {
     const collection = txApp.findCollectionByNameOrId("price_records");
@@ -181,7 +181,7 @@ routerAdd("POST", "/api/fixkaro/bookings/price-snapshot", (e) => {
     throw new ForbiddenError("Only the owner of a confirmed booking can freeze its price.");
   }
   const price = e.app.findRecordById("price_records", data.priceRecordId);
-  if (price.get("status") !== "approved" || Date.parse(price.get("effectiveAt") || "") > Date.now()) {
+  if (price.get("status") !== "approved" || !Number.isFinite(Date.parse(price.get("effectiveAt") || "")) || Date.parse(price.get("effectiveAt") || "") > Date.now()) {
     throw new BadRequestError("The selected price is not currently approved and effective.");
   }
   const scopedMechanic = price.get("mechanic") || "";
