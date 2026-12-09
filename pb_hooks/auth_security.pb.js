@@ -47,7 +47,7 @@ function fkSendOtp(phone, otp, purpose) {
   }
 }
 function fkMakeOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  const seed = $security.randomString(32);\n  return String(parseInt(seed.slice(0, 8), 16) % 1000000).padStart(6, "0");
 }
 function fkFindChallenge(app, phone, purpose) {
   const rows = app.findRecordsByFilter(
