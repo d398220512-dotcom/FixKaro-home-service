@@ -86,6 +86,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-verify",(e)=>{
     const order=JSON.parse(result.raw||"{}");paid=order.status==="paid"&&order.amount_paid===expected;paymentId=order.id||"";
   }
   if(!paid)return e.json(200,{verified:false,status:"pending_or_unpaid"});
+  const customerPhone=fkPayPhone(e.app,e.auth.id);
   e.app.runInTransaction(tx=>{
     const p=tx.findRecordById("payment_orders",row.id);const booking=tx.findRecordById("bookings",b.id);
     if(p.get("status")==="paid")return;
@@ -93,5 +94,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-verify",(e)=>{
     p.set("status","paid");p.set("providerPaymentId",paymentId);p.set("paidAt",new Date().toISOString());p.set("verifiedAt",new Date().toISOString());tx.save(p);
     booking.set("paymentStatus","paid");booking.set("paymentMethod",provider);booking.set("paidAmountPaise",expected);booking.set("paidAt",new Date().toISOString());tx.save(booking);
   });
-  return e.json(200,{verified:true,status:"paid",amountPaise:expected,provider:provider});
+  // The completion OTP is issued only after the provider API confirms the exact amount.
+  fkJobOtpIssue(e.app,b,"completion",customerPhone);
+  return e.json(200,{verified:true,status:"paid",completionOtpSent:true,amountPaise:expected,provider:provider});
 },$apis.requireAuth());
