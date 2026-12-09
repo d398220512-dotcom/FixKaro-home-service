@@ -8,6 +8,7 @@ import {
   Building2, Menu
 } from 'lucide-react'
 import { serviceCatalog } from './data/serviceCatalog'
+import './OwnerDashboard.css'
 
 type Tab = { label:string; group:string; icon:any }
 const tabs:Tab[] = [
