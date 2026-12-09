@@ -92,6 +92,19 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/assign",(e)=>{
  return e.json(200,{id:b.id,status:"assigned",mechanicId:d.mechanicId});
 },$apis.requireAuth());
 
+
+// Mechanic inbox: only jobs assigned to the authenticated mechanic.
+routerAdd("GET","/api/fixkaro/mechanic/jobs",(e)=>{
+ fkJobRole(e,["mechanic"]);
+ const rows=e.app.findRecordsByFilter("bookings","mechanic = {:u}","-scheduledAt",100,0,{u:e.auth.id});
+ return e.json(200,rows.map(b=>{
+  const service=e.app.findRecordById("services",b.get("service"));
+  const address=e.app.findRecordById("customer_addresses",b.get("address"));
+  const customer=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")});
+  return {id:b.id,bookingCode:b.get("bookingCode"),service:service.get("name"),serviceId:b.get("serviceId"),customer:customer.length?customer[0].get("fullName"):"Customer",area:address.get("city"),address:address.get("line1"),slot:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),paymentStatus:b.get("paymentStatus")||"unpaid"};
+ }));
+},$apis.requireAuth());
+
 // Mechanic accepts or rejects their assigned job. Rejection returns it to Owner dispatch queue.
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/decision",(e)=>{
  fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{decision:""});
