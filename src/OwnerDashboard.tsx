@@ -3,7 +3,7 @@ import {
   LayoutDashboard, CalendarDays, Users, Wrench, IndianRupee, Wallet,
   ShieldCheck, Settings, Palette, Image, PanelsTopLeft, MapPin, Bell,
   FileText, Headset, Languages, BarChart3, Tags, Clock, Percent,
-  Search, Plus, Pencil, Eye, RotateCcw, Save, X,
+  Search, Plus, Eye, RotateCcw, Save, X,
   Upload, SlidersHorizontal, ClipboardList, UserCog, BadgeCheck, AlertTriangle,
   Building2, Menu
 } from 'lucide-react'
