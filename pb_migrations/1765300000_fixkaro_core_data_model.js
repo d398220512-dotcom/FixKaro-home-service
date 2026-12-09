@@ -177,9 +177,7 @@ migrate((app) => {
   // The existing pricing migration/hook owns price_records and booking_price_snapshots.
   // This migration intentionally does not overwrite those collections or their rules.
 }, (app) => {
-  // Safe rollback removes only collections created by this migration.
-  const names = ["booking_media", "job_events", "bookings", "homepage_banners", "services", "service_categories", "customer_addresses", "employee_profiles", "mechanic_profiles", "customer_profiles", "mechanic_deposit_ledger", "audit_logs"];
-  for (const name of names) {
-    try { app.delete(app.findCollectionByNameOrId(name)); } catch (_) {}
-  }
+  // Deliberately no destructive rollback: some collections may have existed before
+  // this migration and contain production data. Restore from a verified backup or
+  // write a reviewed, data-preserving forward migration instead.
 });
