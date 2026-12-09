@@ -32,7 +32,7 @@ function fkCreateAudit(txApp, actor, action, entityId, summary) {
   txApp.save(record);
 }
 
-function fkSupersedePrior(txApp, categoryId, serviceId, mechanicId, exceptId, actor) {
+function fkSupersedePrior(txApp, categoryId, serviceId, mechanicId, exceptId, actor, newAmountPaise) {
   const records = txApp.findRecordsByFilter(
     "price_records",
     'categoryId = {:categoryId} && serviceId = {:serviceId} && status = "approved"',
@@ -47,7 +47,7 @@ function fkSupersedePrior(txApp, categoryId, serviceId, mechanicId, exceptId, ac
     old.set("status", "superseded");
     txApp.save(old);
     fkCreateAudit(txApp, actor, "price.superseded", old.id,
-      JSON.stringify({ categoryId: categoryId, serviceId: serviceId, mechanicId: mechanicId || null }));
+      JSON.stringify({ categoryId: categoryId, serviceId: serviceId, mechanicId: mechanicId || null, oldAmountPaise: old.get("amountPaise"), newAmountPaise: newAmountPaise, outcome: "superseded" }));
   }
 }
 
@@ -94,9 +94,9 @@ routerAdd("POST", "/api/fixkaro/prices/owner-change", (e) => {
     record.set("effectiveAt", effectiveAt);
     txApp.save(record);
     createdId = record.id;
-    fkSupersedePrior(txApp, data.categoryId, data.serviceId, data.mechanicId || "", record.id, e.auth.id);
+    fkSupersedePrior(txApp, data.categoryId, data.serviceId, data.mechanicId || "", record.id, e.auth.id, data.amountPaise);
     fkCreateAudit(txApp, e.auth.id, "price.owner_changed", record.id,
-      JSON.stringify({ categoryId: data.categoryId, serviceId: data.serviceId, mechanicId: data.mechanicId || null, amountPaise: data.amountPaise, effectiveAt: effectiveAt }));
+      JSON.stringify({ categoryId: data.categoryId, serviceId: data.serviceId, mechanicId: data.mechanicId || null, amountPaise: data.amountPaise, oldAmountPaise: null, effectiveAt: effectiveAt, outcome: "approved" }));
   });
   return e.json(200, { id: createdId, status: "approved" });
 }, $apis.requireAuth());
@@ -118,9 +118,9 @@ routerAdd("POST", "/api/fixkaro/prices/{id}/approve", (e) => {
     current.set("approvedBy", e.auth.id);
     current.set("effectiveAt", effectiveAt);
     txApp.save(current);
-    fkSupersedePrior(txApp, current.get("categoryId"), current.get("serviceId"), current.get("mechanic"), current.id, e.auth.id);
+    fkSupersedePrior(txApp, current.get("categoryId"), current.get("serviceId"), current.get("mechanic"), current.id, e.auth.id, current.get("amountPaise"));
     fkCreateAudit(txApp, e.auth.id, "price.mechanic_approved", current.id,
-      JSON.stringify({ mechanicId: current.get("mechanic"), categoryId: current.get("categoryId"), serviceId: current.get("serviceId"), amountPaise: current.get("amountPaise"), effectiveAt: effectiveAt }));
+      JSON.stringify({ mechanicId: current.get("mechanic"), categoryId: current.get("categoryId"), serviceId: current.get("serviceId"), amountPaise: current.get("amountPaise"), oldAmountPaise: null, effectiveAt: effectiveAt, outcome: "approved" }));
   });
   return e.json(200, { id: proposal.id, status: "approved" });
 }, $apis.requireAuth());
