@@ -10,7 +10,7 @@ import {
 import { serviceCatalog } from './data/serviceCatalog'
 import { type DepositEntry, REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR, getDepositSummary, validateDepositCollection, validateDepositRefund } from './domain/finance'
 import { loadOwnerSettings, saveOwnerSettings } from './services/ownerSettings'
-import { approveMechanicPriceProposal, changeOwnerPrice, loadPendingMechanicPriceProposals, rejectMechanicPriceProposal } from './services/pricing'
+import { approveMechanicPriceProposal, changeOwnerPrice, loadPendingMechanicPriceProposals, loadPriceAuditHistory, rejectMechanicPriceProposal } from './services/pricing'
 import './OwnerDashboard.css'
 
 type Tab = { label:string; group:string; icon:any }
@@ -133,6 +133,7 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const depositSummary=getDepositSummary(depositPreviewEntries,depositMechanicId)
  useEffect(()=>{let active=true;loadOwnerSettings().then(record=>{if(!active)return;if(record){setConfig({...initialConfig,...record.config});setSaved({...initialConfig,...record.config});setSettingsRevision(record.revision)}}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load Owner settings.')}).finally(()=>{if(active)setBackendLoading(false)});return()=>{active=false}},[])
  useEffect(()=>{let active=true;loadPendingMechanicPriceProposals().then(records=>{if(!active)return;setMechanicPriceProposals(records.map(p=>({id:p.id,mechanicId:p.mechanic||'',category:p.categoryId,service:p.serviceId,amount:p.amountPaise/100,reason:p.reason||'',status:'pending' as const,createdAt:p.created||''}))) }).catch(()=>{if(active)setNotice('Live mechanic price proposals are unavailable. Check PocketBase connection and collection rules.')});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;loadPriceAuditHistory().then(records=>{if(!active)return;setPriceHistory(records.map(record=>{let summary:Record<string,unknown>={};try{summary=JSON.parse(record.summary||'{}')}catch{};return{id:record.id,service:String(summary.serviceId||summary.categoryId||record.entityId||'Price change'),oldPrice:Number(summary.oldAmountPaise||0)/100,newPrice:Number(summary.newAmountPaise||summary.amountPaise||0)/100,scope:String(summary.mechanicId||'All mechanics · catalog'),actor:record.actor,at:record.created,status:record.action}}))}).catch(()=>{});return()=>{active=false}},[])
  const [sectionOrder,setSectionOrder]=useState(['Hero banner','Service categories','How it works','Why choose FixKaro','Customer reviews','Offers and promotions'])
  const [hiddenSections,setHiddenSections]=useState<string[]>([])
  const groups=[...new Set(tabs.map(t=>t.group))]
