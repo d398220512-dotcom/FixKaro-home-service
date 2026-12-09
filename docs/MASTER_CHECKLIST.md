@@ -61,12 +61,12 @@ Primary color: #F07824 | Currency: INR | Target: All India
 
 ## 3. Backend and database
 - [ ] Inspect and select/confirm PocketBase architecture
-- [ ] Collections, relations, indexes and validation
-- [ ] Database access rules and server-side authorization
+- [x] Drafted versioned PocketBase migration for core collections, relations, indexes and role-scoped API rules; live migration/schema verification remains pending
+- [x] Added restrictive collection API rules for profile/address ownership, Owner-managed catalogue, customer-owned booking creation, booking-party reads and immutable job/deposit/audit records; trusted server hooks and adversarial rule tests remain pending
 - [x] Pricing client calls trusted PocketBase routes for Owner price changes, mechanic proposals, approval/rejection and customer approved-price lookup; server hook and snapshot route coded. Live PocketBase collections, hook deployment and integration tests remain pending.
-- [ ] Persist users, addresses, bookings and job events
+- [x] Added persistent profile, address, booking, job-event and booking-media collection definitions; live PocketBase application and UI/API integration remain pending
 - [x] Trusted route creates one immutable price snapshot for a confirmed booking and blocks snapshot update/delete. Existing demo booking flow is not yet wired to call this route.
-- [ ] Backups and restore procedure
+- [x] Added PocketBase backup script and backup/restore runbook; scheduled off-site backups and a successful restore drill remain pending
 
 ## 4. Authentication and security
 - [ ] Customer mobile OTP signup/login and resend
