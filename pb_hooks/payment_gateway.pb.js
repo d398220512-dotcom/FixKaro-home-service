@@ -69,7 +69,9 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-verify",(e)=>{
   if(b.get("customer")!==e.auth.id)throw new ForbiddenError("Booking not found.");
   const orders=e.app.findRecordsByFilter("payment_orders","booking = {:b} && providerOrderId = {:o} && customer = {:u}","",1,0,{b:b.id,o:d.providerOrderId,u:e.auth.id});
   if(!orders.length)throw new NotFoundError("Payment order not found.");
-  const row=orders[0],provider=row.get("provider"),expected=row.get("amountPaise");let paid=false,paymentId="";
+  const row=orders[0];
+  if(row.get("status")==="paid")return e.json(200,{verified:true,status:"paid",amountPaise:row.get("amountPaise"),provider:row.get("provider")});
+  const provider=row.get("provider"),expected=row.get("amountPaise");let paid=false,paymentId="";
   if(provider==="cashfree"){
     const appId=$os.getenv("FIXKARO_CASHFREE_APP_ID"),secret=$os.getenv("FIXKARO_CASHFREE_SECRET"),env=$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox";
     if(!appId||!secret)throw new InternalServerError("Cashfree server credentials are not configured.");
