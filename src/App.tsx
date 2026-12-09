@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Dashboard from './Dashboard'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
@@ -94,7 +95,7 @@ function App() {
 
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
-      {showPortal && <div className="modal-backdrop" onClick={() => setShowPortal(false)}><div className="portal-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowPortal(false)}><X /></button><span className="eyebrow">PORTAL PREVIEW</span><h2>{portalInfo.find(p => p.id === portal)?.title}</h2><p>{portalInfo.find(p => p.id === portal)?.desc}</p><div className="preview-note"><ShieldCheck /><span><b>Website design phase</b><small>This is a visual preview only. Login, database, OTP, live tracking and payments will be implemented in later phases after the website screens are completed.</small></span></div><button className="btn btn-primary" onClick={() => setShowPortal(false)}>Back to website</button></div></div>}
+      {showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} /></div>}
     </div>
   )
 }
