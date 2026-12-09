@@ -30,7 +30,7 @@ PocketBase runs pending JavaScript migrations automatically on `serve` when auto
 - Mechanics can create their own profile. Owner approves/suspends mechanics and approves profile photos. Public reads are limited to approved mechanic profiles and approved photos.
 - Employees cannot self-register; Owner creates/updates employee profiles and assigns department/status.
 - Owner alone manages categories, services, banners and employee access.
-- Customers create only their own initial `requested` bookings. Booking assignment/status changes are Owner/server controlled.
+- Booking create/update/delete are locked to ordinary clients until the trusted booking API is implemented. This intentionally fails closed; the demo booking UI is not live persistence. Booking assignment/status changes must be Owner/server controlled.
 - Customer and assigned mechanic can read their booking and job event history. Job events are append-only for clients.
 - Deposit ledger and audit log are read-only to clients; only trusted server-side operations write them.
 - Booking photos are visible only to the booking parties and Owner. Owner controls deletion.
@@ -52,7 +52,7 @@ Do not store image bytes in JSON fields or browser local storage. Restrict MIME 
 
 1. Enable PocketBase Dashboard → Settings → Backups. Prefer a separate S3-compatible bucket for off-site copies, with encryption and credentials stored only on the server.
 2. Schedule daily backups and retain at least 14 daily copies plus weekly/monthly recovery points. Keep backups outside `pb_data`; never commit archives to Git.
-3. The included `scripts/pocketbase-backup.sh` invokes PocketBase's built-in backup command and retains 14 local ZIPs. Configure a separate encrypted off-site copy; local-only backup is not disaster recovery.
+3. The included `scripts/pocketbase-backup.sh` stops the PocketBase systemd service, archives the complete `pb_data` directory (database and uploaded files), creates a SHA-256 checksum, restarts the service and retains 14 local archives. Run it with appropriate system permissions and verify the service restarted. Configure a separate encrypted off-site copy; local-only backup is not disaster recovery.
 4. Record backup timestamp, archive size, checksum, server version and result. Alert on failures.
 5. Perform a restore drill at least quarterly in an isolated staging instance. Confirm record counts, file availability, auth login, booking history, price snapshots, deposit ledger and audit logs.
 
