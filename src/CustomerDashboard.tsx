@@ -35,7 +35,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const refresh=async()=>{
     if(!signedIn)return
     const rows=await loadMyCustomerBookings()
-    setBookings(rows.map((b:BookingSummary)=>({id:b.bookingCode||b.id,service:b.serviceId,subcategory:b.serviceId,date:new Date(b.scheduledAt).toLocaleString('en-IN'),address:'Saved booking address',status:b.status,amountPaise:b.amountPaise,paymentStatus:b.paymentStatus})))
+    setBookings(rows.map((b:BookingSummary)=>({id:b.id,service:b.serviceId,subcategory:b.serviceId,date:new Date(b.scheduledAt).toLocaleString('en-IN'),address:'Saved booking address',status:b.status,amountPaise:b.amountPaise,paymentStatus:b.paymentStatus})))
   }
   useEffect(()=>{let active=true;loadApprovedPrices().then(records=>{if(active)setApprovedPrices(records)}).catch(()=>{if(active)setApprovedPrices([])}).finally(()=>{if(active)setPriceLoading(false)});return()=>{active=false}},[])
   useEffect(()=>{if(signedIn)refresh().catch(e=>flash(e instanceof Error?e.message:'Could not load bookings.'))},[signedIn])
