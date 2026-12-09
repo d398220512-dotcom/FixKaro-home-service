@@ -116,6 +116,8 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Connected homepage service cards to the central catalog.
 - [x] Connected Owner dashboard service list to the central catalog.
 
+- [ ] Owner Control Center frontend screens: code committed; awaiting successful CI build and browser verification.
+
 ## Not yet verified
 - [ ] Run npm install and npm run build in a real build environment.
 - [ ] Browser/device testing.
