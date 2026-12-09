@@ -106,3 +106,23 @@ export async function createConfirmedBookingPriceSnapshot(input: {
     body: input,
   })
 }
+
+
+export type PriceAuditRecord = RecordModel & {
+  actor: string
+  action: string
+  entity: string
+  entityId?: string
+  summary: string
+  created: string
+}
+
+export async function loadPriceAuditHistory() {
+  requireOwnerSession()
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.collection('audit_logs').getFullList<PriceAuditRecord>({
+    filter: 'entity = "price_records" || entity = "booking_price_snapshots"',
+    sort: '-created',
+    perPage: 200,
+  })
+}
