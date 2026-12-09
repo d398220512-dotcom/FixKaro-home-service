@@ -106,12 +106,16 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Apply finance migration, deploy hooks, run PocketBase runtime, authorization, concurrency and payment sandbox tests.
 
 ## 7. Location, notifications and operations
-- [ ] All-India geography and pincode coverage
-- [ ] GPS permission and mechanic live tracking
-- [ ] Maps/navigation integration
-- [ ] Booking and status notifications
-- [ ] SMS/email/WhatsApp providers as approved
-- [ ] Support, complaints, ratings and feedback
+- [x] Added State/UT selector for all 28 States and 8 Union Territories, city suggestions/free entry, locality and six-digit PIN validation; full authoritative nationwide city/PIN directory remains pending.
+- [x] Added mechanic GPS start/stop sharing for active bookings and a trusted server location endpoint.
+- [x] Added customer-only latest mechanic location endpoint with freshness check and 15-second customer refresh.
+- [x] Added Google Maps link to open the mechanic's current coordinates; embedded routing, ETA and turn-by-turn navigation remain pending.
+- [x] Added booking lifecycle notification outbox for SMS, WhatsApp and email with server webhook adapters and delivery status recording; provider credentials/templates and live tests remain pending.
+- [ ] Official India PIN-code validation and serviceability coverage by PIN.
+- [ ] SMS/WhatsApp/email provider setup, approved templates, consent and delivery verification.
+- [ ] Notification retries, in-app notification center, user preferences and push notifications.
+- [ ] Background GPS reliability, map routing/ETA, geocoding and full privacy/security testing.
+- [ ] Support, complaints, ratings and feedback.
 - [ ] Offers, coupons and referral system
 
 ## 8. Quality, deployment and release
