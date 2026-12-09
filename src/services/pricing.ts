@@ -126,3 +126,13 @@ export async function loadPriceAuditHistory() {
     perPage: 200,
   })
 }
+
+
+export async function loadMyPriceProposals() {
+  const user = requireSignedInRole('mechanic')
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.collection('price_records').getFullList<PersistedPrice>({
+    filter: `source = "mechanic" && mechanic = "${user.id}"`,
+    sort: '-created',
+  })
+}
