@@ -94,6 +94,19 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/assign",(e)=>{
 },$apis.requireAuth());
 
 
+
+// Owner dispatch queue and eligible mechanic directory.
+routerAdd("GET","/api/fixkaro/owner/dispatch-queue",(e)=>{
+ fkJobRole(e,["owner"]);
+ const rows=e.app.findRecordsByFilter("bookings",'status = "requested" || status = "assigned"',"-created",200,0);
+ return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),customerId:b.get("customer"),amountPaise:b.get("agreedAmountPaise")})));
+},$apis.requireAuth());
+routerAdd("GET","/api/fixkaro/owner/available-mechanics",(e)=>{
+ fkJobRole(e,["owner"]);
+ const rows=e.app.findRecordsByFilter("mechanic_profiles",'approvalStatus = "approved" && isAvailable = true',"fullName",500,0);
+ return e.json(200,rows.map(p=>({id:p.get("user"),profileId:p.id,name:p.get("fullName"),serviceAreas:p.get("serviceAreas")})));
+},$apis.requireAuth());
+
 // Mechanic inbox: only jobs assigned to the authenticated mechanic.
 routerAdd("GET","/api/fixkaro/mechanic/jobs",(e)=>{
  fkJobRole(e,["mechanic"]);
