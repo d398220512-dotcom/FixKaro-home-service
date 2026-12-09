@@ -129,10 +129,10 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added the requested 14 AC subcategories.
 - [x] Connected homepage service cards to the central catalog.
 - [x] Connected Owner dashboard service list to the central catalog.
-- [x] Added integer-paise domain calculations and validation for the refundable ₹2,000 mechanic deposit (not yet connected to persisted records or real payments).
+- [x] Added integer-paise domain calculations and validation for the refundable ₹2,000 mechanic deposit (not yet connected to persisted records or real payments).\n- [x] Added pricing domain rules for Owner-approved active prices, mechanic-specific overrides, proposal approval validation and immutable confirmed-booking price snapshots (backend persistence and automated tests still pending).
 
-- [ ] Owner Control Center frontend screens: code committed; awaiting successful CI build and browser verification.
-- [ ] Owner photo management, service price editing and mechanic custom-price approval: requirements recorded; implementation and verification pending.
+- [ ] Owner Control Center frontend screens: code committed; CI build passed; browser/device verification pending.\n- [ ] Security deposit Owner preview manager and mechanic deposit status card: code committed; CI build passed; still local preview only, no live collection/refund or ledger persistence.
+- [ ] Owner photo management, service price editing UI and mechanic custom-price approval UI: requirements recorded; UI implementation and verification pending. Pricing domain rules are coded but not yet persisted or tested.
 
 ## Not yet verified
 - [ ] Run npm install and npm run build in a real build environment.
