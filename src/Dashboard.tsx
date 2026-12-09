@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { serviceCatalog } from './data/serviceCatalog'
 import OwnerDashboard from './OwnerDashboard'
 import CustomerDashboard from './CustomerDashboard'
+import MechanicDashboard from './MechanicDashboard'
+import EmployeeDashboard from './EmployeeDashboard'
 import { LayoutDashboard, CalendarDays, Wrench, Users, IndianRupee, Settings, Search, Bell, Plus, Pencil, X } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
@@ -27,6 +29,8 @@ export default function Dashboard({role,onClose}:{role:Role,onClose:()=>void}) {
   const savePrice=(i:number)=>{const n=Number(price);if(!Number.isFinite(n)||n<1){flash('Enter a valid price.');return}setServices(services.map((s,j)=>j===i?{...s,price:n}:s));setEditing(null);flash('Starting price updated in this demo.')}
   if(role==='owner') return <OwnerDashboard onClose={onClose}/>
   if(role==='customer') return <CustomerDashboard onClose={onClose}/>
+  if(role==='mechanic') return <MechanicDashboard onClose={onClose}/>
+  if(role==='employee') return <EmployeeDashboard onClose={onClose}/>
   return <div className="dash-shell">
     <aside className="dash-side"><div className="dash-brand"><span>FK</span><b>FixKaro<small>{roleLabels[role]} workspace</small></b></div><div className="dash-nav-label">WORKSPACE</div>{nav.map(n=><button key={n} className={tab===n?'active':''} onClick={()=>setTab(n)}>{n==='Overview'?<LayoutDashboard/>:n.includes('Book')||n==='My Jobs'?<CalendarDays/>:n.includes('Service')?<Wrench/>:n.includes('Mechanic')||n.includes('Employee')?<Users/>:n==='Finance'||n==='Earnings'?<IndianRupee/>:<Settings/>}{n}</button>)}<button className="dash-back" onClick={onClose}><X/> Back to website</button></aside>
     <section className="dash-main"><header className="dash-top"><div><span className="dash-crumb">FIXKARO / {roleLabels[role].toUpperCase()}</span><h2>{tab}</h2></div><div className="dash-user"><button onClick={()=>flash('You are viewing a demo notification centre.')}><Bell/></button><span>{roleLabels[role][0]}</span><b>{roleLabels[role]}<small>Demo account</small></b></div></header>
