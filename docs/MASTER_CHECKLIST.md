@@ -132,11 +132,12 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added integer-paise domain calculations and validation for the refundable ₹2,000 mechanic deposit (not yet connected to persisted records or real payments).\n- [x] Added pricing domain rules for Owner-approved active prices, mechanic-specific overrides, proposal approval validation and immutable confirmed-booking price snapshots (backend persistence and automated tests still pending).
 
 - [ ] Owner Control Center frontend screens: code committed; CI build passed; browser/device verification pending.\n- [ ] Security deposit Owner preview manager and mechanic deposit status card: code committed; CI build passed; still local preview only, no live collection/refund or ledger persistence.
-- [ ] Owner photo management, service price editing UI and mechanic custom-price approval UI: requirements recorded; UI implementation and verification pending. Pricing domain rules are coded but not yet persisted or tested.
+- [x] Owner service catalog now has editable local starting-price preview fields; CI build passed. Values are not yet saved to backend or shown as live customer prices.
+- [ ] Mechanic custom-price proposal review/approve/reject UI and Owner-managed photo moderation/upload flows remain pending. Pricing domain rules are coded; backend persistence and automated tests remain pending.
 
 ## Not yet verified
-- [ ] Run npm install and npm run build in a real build environment.
-- [ ] Browser/device testing.
+- [x] GitHub Actions ran npm install and npm run build successfully on commit 05d4000255e78c1ebffe2c2f22fdc0a12b795709.
+- [ ] Browser/device testing and manual interaction verification.
 - [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
