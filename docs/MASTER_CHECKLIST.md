@@ -43,7 +43,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Owner-approved mechanic-specific price becomes the active applicable price for that mechanic; superseded price is no longer offered for new bookings
 - [ ] Customer sees only the latest applicable Owner-approved price before booking, not superseded prices
 - [ ] Lock the agreed price on confirmed bookings; later price edits must not alter that already-confirmed booking
-- [ ] Retain old/new price in internal audit/history only for accountability; do not show it as an active customer price
+- [x] Trusted price changes and booking snapshots append audit events; Owner dashboard loads internal price audit history. Customer catalogue endpoint excludes pending/rejected/superseded prices.
 - [ ] Price change history: old/new price, actor, timestamp and approval status
 - [ ] Pricing, fees and tax manager
 - [ ] Commission rules with validation/effective dates
@@ -63,9 +63,9 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Inspect and select/confirm PocketBase architecture
 - [ ] Collections, relations, indexes and validation
 - [ ] Database access rules and server-side authorization
-- [ ] Persist services, active pricing, mechanic-specific approved prices, price history, photos and owner settings (pricing service interface added; PocketBase collections/rules and trusted approval endpoint remain pending)
+- [x] Pricing client calls trusted PocketBase routes for Owner price changes, mechanic proposals, approval/rejection and customer approved-price lookup; server hook and snapshot route coded. Live PocketBase collections, hook deployment and integration tests remain pending.
 - [ ] Persist users, addresses, bookings and job events
-- [ ] Store a confirmed-booking price snapshot for invoice/settlement records; never use it as the active catalog price for future bookings
+- [x] Trusted route creates one immutable price snapshot for a confirmed booking and blocks snapshot update/delete. Existing demo booking flow is not yet wired to call this route.
 - [ ] Backups and restore procedure
 
 ## 4. Authentication and security
@@ -75,7 +75,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Owner-only account provisioning; no public owner signup
 - [ ] Employee invite and permission assignment
 - [ ] Protected APIs and role-based access controls
-- [ ] Server-side authorization for price edits, mechanic price proposals/approvals and photo moderation (client proposal submission/read service coded; trusted approval endpoint pending)
+- [x] Trusted PocketBase hook enforces Owner/Mechanic/Customer roles for pricing routes; approval/rejection and superseding run in transactions. Live server deployment and rule verification remain pending.
 - [ ] Session expiry, rate limits and secure password handling
 - [ ] Audit logs and re-authentication for sensitive actions
 - [ ] Security testing
@@ -138,7 +138,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Not yet verified
 - [x] GitHub Actions ran npm install and npm run build successfully on commit 05d4000255e78c1ebffe2c2f22fdc0a12b795709.
 - [ ] Browser/device testing and manual interaction verification.
-- [ ] Mechanic proposal-to-Owner shared workflow and persistent pricing writes (client read/submit service committed; PocketBase schema/rules and trusted approval transaction pending).
+- [x] Mechanic proposals submit to trusted API; Owner dashboard loads pending proposals and can approve/reject through transactional routes. Persistent operation requires the documented PocketBase collections and deployed hook.
 - [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
@@ -147,3 +147,19 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - SMS/WhatsApp/email provider and approved templates/credentials.
 - Maps/GPS provider and applicable billing.
 - Production deployment and public launch.
+
+
+## Pricing workflow implementation status (code-level)
+- [x] Owner global catalog price changes are written as approved price records through a trusted server route.
+- [x] Owner mechanic-specific price overrides are written as approved price records through a trusted server route.
+- [x] Mechanic custom-price proposals are submitted as pending records with mechanic identity derived by the server.
+- [x] Owner proposal queue reads persisted pending mechanic proposals; approval/rejection routes are Owner-only.
+- [x] Approval atomically supersedes the previous approved price for the same service and scope.
+- [x] Customer price endpoint returns effective approved records only; the Customer booking screen no longer falls back to unapproved local catalog prices.
+- [x] Confirmed booking price snapshot endpoint freezes the selected approved price and rejects duplicate snapshots and later update/delete attempts.
+- [x] Price change, proposal review and booking snapshot events append internal audit records; Owner dashboard loads price audit history.
+- [ ] Create the live PocketBase collections, fields, indexes and restrictive API rules described in docs/POCKETBASE_OWNER_SETUP.md.
+- [ ] Deploy pb_hooks/pricing.pb.js beside the PocketBase executable and confirm hooks load without errors.
+- [ ] Wire the real booking confirmation transaction to create the immutable price snapshot.
+- [ ] Run live integration tests with separate Owner, Mechanic and Customer accounts, including direct API permission-denial tests.
+- [ ] Verify all workflow paths against the actual production PocketBase auth/booking relation schema before launch.
