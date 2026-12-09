@@ -3,7 +3,7 @@ import {
   LayoutDashboard, CalendarDays, Users, Wrench, IndianRupee, Wallet,
   ShieldCheck, Settings, Palette, Image, PanelsTopLeft, MapPin, Bell,
   FileText, Headset, Languages, BarChart3, Tags, Clock, Percent,
-  ChevronDown, Search, Plus, Pencil, Eye, RotateCcw, Save, X, Check,
+  Search, Plus, Pencil, Eye, RotateCcw, Save, X,
   Upload, SlidersHorizontal, ClipboardList, UserCog, BadgeCheck, AlertTriangle,
   Building2, Menu
 } from 'lucide-react'
@@ -115,7 +115,6 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [sectionOrder,setSectionOrder]=useState(['Hero banner','Service categories','How it works','Why choose FixKaro','Customer reviews','Offers and promotions'])
  const [hiddenSections,setHiddenSections]=useState<string[]>([])
  const groups=[...new Set(tabs.map(t=>t.group))]
- const selected=tabs.find(t=>t.label===tab)!
  const service=serviceCatalog.find(s=>s.name===category)!
  const filteredServices=useMemo(()=>serviceCatalog.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())),[search])
  const setField=(key:string,value:any)=>setConfig(c=>({...c,[key]:value}))
