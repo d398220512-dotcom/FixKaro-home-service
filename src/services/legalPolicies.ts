@@ -49,7 +49,7 @@ export async function saveOwnerPolicy(id:string|null, data:Pick<LegalPolicy,'slu
   const current=id ? await pb.collection('legal_policies').getOne<LegalPolicy>(id) : null
   const payload={...data,version:(current?.version||0)+1,publishedAt:data.status==='published'?(current?.publishedAt||new Date().toISOString()):''}
   const saved = current
-    ? await pb.collection('legal_policies').update<LegalPolicy>(id,payload)
+    ? await pb.collection('legal_policies').update<LegalPolicy>(current.id,payload)
     : await pb.collection('legal_policies').create<LegalPolicy>(payload)
   await pb.collection('legal_policy_versions').create({policy:saved.id,slug:saved.slug,title:saved.title,content:saved.content,status:saved.status,version:saved.version,changedBy:pb.authStore.model?.id??''})
   return saved
