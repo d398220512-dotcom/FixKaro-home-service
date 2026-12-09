@@ -7,10 +7,12 @@ import { pocketbase } from './lib/pocketbase'
 import IndiaLocationFields from './IndiaLocationFields'
 import CustomerMechanicTracking from './CustomerMechanicTracking'
 import './CustomerDashboard.css'
+import PublicPolicies from './PublicPolicies'
 
 type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
 export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const [tab,setTab]=useState('Overview')
+  const [showPolicies,setShowPolicies]=useState(false)
   const [bookings,setBookings]=useState<Booking[]>([])
   const [service,setService]=useState(serviceCatalog[0].name)
   const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
@@ -63,8 +65,8 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
       {([{name:'Overview',icon:Home},{name:'Book a Service',icon:Plus},{name:'My Bookings',icon:CalendarDays},{name:'Saved Addresses',icon:MapPin},{name:'Profile',icon:UserRound}] as const).map(item=><button key={item.name} className={tab===item.name?'selected':''} onClick={()=>setTab(item.name)}><item.icon size={18}/>{item.name}</button>)}
       <button className="customer-back" onClick={onClose}><X size={18}/>Back to website</button>
     </aside>
-    <main className="customer-main"><header className="customer-top"><div><small>FIXKARO / CUSTOMER</small><h1>{tab}</h1></div><span className="customer-avatar">C</span></header>
-      <div className="customer-demo-note">{signedIn?'Connected to customer account · bookings load from FixKaro backend.':'Login required · live bookings are available only after Customer sign-in.'}</div>
+    <main className="customer-main"><header className="customer-top"><div><small>FIXKARO / CUSTOMER</small><h1>{tab}</h1></div><button className="customer-primary" onClick={()=>setShowPolicies(true)}>Policies</button><span className="customer-avatar">C</span></header>
+      {showPolicies&&<PublicPolicies onClose={()=>setShowPolicies(false)}/>}<div className="customer-demo-note">{signedIn?'Connected to customer account · bookings load from FixKaro backend.':'Login required · live bookings are available only after Customer sign-in.'}</div>
       {notice&&<div className="customer-notice" role="status">{notice}</div>}
       {tab==='Overview'&&<><section className="customer-welcome"><div><small>YOUR HOME, OUR CARE</small><h2>Welcome to FixKaro</h2><p>Book a home service and keep your requests in one place.</p><button onClick={()=>setTab('Book a Service')}>Book a service <Plus size={17}/></button></div><div className="customer-welcome-art"><Home size={54}/></div></section>
         <div className="customer-metrics"><article><span>Total bookings</span><b>{bookings.length}</b></article><article><span>In progress</span><b>{bookings.filter(b=>!['completed','cancelled'].includes(b.status)).length}</b></article><article><span>Completed</span><b>{bookings.filter(b=>b.status==='completed').length}</b></article></div>
