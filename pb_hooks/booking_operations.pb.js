@@ -4,6 +4,29 @@ function fkJobRole(e, roles) {
   if (!e.auth || roles.indexOf(e.auth.get("role")) < 0) throw new ForbiddenError("Not allowed.");
 }
 function fkJobBody(e, defaults) { const d = new DynamicModel(defaults); e.bindBody(d); return d; }
+function fkJobNotificationDispatch(app, booking, action, summary) {
+ try {
+  const recipients=[];
+  if(booking.get("customer"))recipients.push(booking.get("customer"));
+  if(booking.get("mechanic"))recipients.push(booking.get("mechanic"));
+  const message=("FixKaro update: "+String(summary||action)).slice(0,2500);
+  recipients.forEach(userId=>{
+   let user=null;try{user=app.findRecordById("users",userId)}catch(_){return;}
+   let phone=String(user.get("phone")||""),email=String(user.get("email")||"");
+   const role=user.get("role"),collection=role==="customer"?"customer_profiles":role==="mechanic"?"mechanic_profiles":"";
+   if(collection){const p=app.findRecordsByFilter(collection,"user = {:u}","",1,0,{u:userId});if(p.length){phone=String(p[0].get("phone")||phone);email=String(p[0].get("email")||email);}}
+   ["sms","whatsapp","email"].forEach(channel=>{
+    const target=channel==="email"?email:phone;if(!target)return;
+    const row=new Record(app.findCollectionByNameOrId("notification_outbox"));
+    row.set("recipient",userId);row.set("recipientPhone",channel==="email"?"":phone);row.set("recipientEmail",channel==="email"?email:"");
+    row.set("channel",channel);row.set("template","booking_"+action);row.set("subject","FixKaro booking update");
+    row.set("message",message);row.set("referenceType","booking");row.set("referenceId",booking.id);row.set("status","queued");app.save(row);
+    const prefix="FIXKARO_NOTIFY_"+channel.toUpperCase(),url=$os.getenv(prefix+"_WEBHOOK_URL"),token=$os.getenv(prefix+"_WEBHOOK_TOKEN");
+    if(url&&token){try{const response=$http.send({url,method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({to:target,channel:channel,template:"booking_"+action,subject:"FixKaro booking update",message:message,bookingId:booking.id,brand:"FixKaro"}),timeout:15});if(response.statusCode>=200&&response.statusCode<300){row.set("status","sent");row.set("sentAt",new Date().toISOString());}else{row.set("status","failed");row.set("failureReason","Provider returned HTTP "+response.statusCode);}app.save(row);}catch(err){row.set("status","failed");row.set("failureReason",String(err).slice(0,900));app.save(row);}}
+   });
+  });
+ } catch(err) { /* Notifications must never break the booking transaction. */ }
+}
 function fkJobAudit(app, actor, action, bookingId, summary) {
   const r = new Record(app.findCollectionByNameOrId("job_events"));
   r.set("booking",bookingId); r.set("actor",actor); const eventType = ["assigned","accepted","rejected","on_the_way","arrived","work_started","extra_work_requested","extra_work_approved","completion_requested","completed","cancelled","disputed","note"].indexOf(action)>=0 ? action : "note";
@@ -11,6 +34,7 @@ function fkJobAudit(app, actor, action, bookingId, summary) {
   r.set("occurredAt",new Date().toISOString()); r.set("note",String(summary||"").slice(0,1800)); app.save(r);
   const a = new Record(app.findCollectionByNameOrId("audit_logs"));
   a.set("actor",actor); a.set("action",action); a.set("entity","bookings"); a.set("entityId",bookingId); a.set("summary",String(summary||"").slice(0,1800)); app.save(a);
+  try { const booking=app.findRecordById("bookings",bookingId); fkJobNotificationDispatch(app,booking,action,summary); } catch (_) {}
 }
 function fkJobSendOtp(phone, code, purpose) {
   const url=$os.getenv("FIXKARO_SMS_WEBHOOK_URL"), token=$os.getenv("FIXKARO_SMS_WEBHOOK_TOKEN"), pepper=$os.getenv("FIXKARO_OTP_PEPPER");
