@@ -98,6 +98,7 @@ routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
   const phone = fkNormalizePhone(data.phone);
   const purpose = String(data.purpose || "login");
   const otp = String(data.otp || "");
+  if (["login", "signup", "password_reset"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
   if (!/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
   const challenge = fkFindChallenge(e.app, phone, purpose);
   if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
