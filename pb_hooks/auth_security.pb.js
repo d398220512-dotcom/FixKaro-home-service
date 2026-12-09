@@ -69,10 +69,10 @@ routerAdd("POST", "/api/fixkaro/auth/otp/request", (e) => {
     "auth_challenges", "phone = {:phone} && created >= {:since}",
     "-created", 10, 0, { phone: phone, since: new Date(now - 15 * 60 * 1000).toISOString() }
   );
-  if (recent.length >= 5) throw new TooManyRequestsError("Too many OTP requests. Try again after 15 minutes.");
+  if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
   const previous = fkFindChallenge(e.app, phone, purpose);
   if (previous && now - new Date(previous.get("created")).getTime() < 30 * 1000) {
-    throw new TooManyRequestsError("Please wait 30 seconds before requesting another OTP.");
+    throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
   }
   const otp = fkMakeOtp();
   fkSendOtp(phone, otp, purpose);
