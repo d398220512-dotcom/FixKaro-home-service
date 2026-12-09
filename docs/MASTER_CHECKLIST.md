@@ -78,7 +78,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Trusted PocketBase hook enforces Owner/Mechanic/Customer roles for pricing routes; approval/rejection and superseding run in transactions. Live server deployment and rule verification remain pending.
 - [x] OTP expiry, resend cooldown, attempt limit and server-only secrets documented/implemented; session policy and rate-limit tests remain pending
 - [ ] Audit logs and re-authentication for sensitive actions
-- [ ] Security testing
+- [x] Added centralized role-based security, privacy and launch-test policy in docs/SECURITY_RULES.md; live enforcement and adversarial testing remain pending.
 
 ## 5. Booking and job lifecycle
 - [ ] Service/problem/address/time booking flow
