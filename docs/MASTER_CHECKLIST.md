@@ -1,0 +1,129 @@
+# FixKaro 2.0 — Master Development Checklist
+
+Source of truth: Owner-provided COMPLETE DEVELOPMENT MASTER PROMPT, including section 13.
+Repository: d398220512-dotcom/FixKaro-home-service
+Brand: FixKaro — Your Home, Our Care
+Primary color: #F07824 | Currency: INR | Target: All India
+
+## Development rules
+- Inspect existing files before changing them.
+- Build frontend screens first, then backend, auth/security, booking/OTPs, payments/commission, and end-to-end tests.
+- Never label demo/local state as production functionality.
+- No fake OTP, payment, booking confirmation, tracking, or live metrics.
+- Do not publish to production without explicit Owner approval.
+- Keep immutable financial transaction records and separately track the refundable ₹2,000 mechanic deposit.
+- Complete one task at a time; mark complete only after verification.
+- Never expose API secrets in frontend code.
+
+## 1. Frontend and design
+- [ ] Premium responsive homepage and mobile navigation
+- [ ] Photorealistic service media for categories and subcategories
+- [ ] All 10 service categories and detailed subcategories
+- [ ] Service detail and pricing screens
+- [ ] India location selector: state, city, district, area, pincode
+- [ ] Customer portal screens
+- [ ] Mechanic portal screens
+- [ ] Owner / Super Admin portal screens
+- [ ] Employee / Manager portal screens
+- [ ] Accessible, responsive layouts and interactions
+
+## 2. Owner customization center
+- [ ] Branding, logo, favicon and tagline manager
+- [ ] Theme and dashboard color manager
+- [ ] Homepage section builder and ordering
+- [ ] Banner and 3D media manager
+- [ ] Category, subcategory and service manager
+- [ ] Pricing, fees and tax manager
+- [ ] Commission rules with validation/effective dates
+- [ ] Booking, time-slot and assignment rules
+- [ ] Cancellation and refund policies
+- [ ] Location and service-area manager
+- [ ] Mechanic approval and management
+- [ ] Employee accounts, roles and permissions
+- [ ] Coupons, offers and referrals
+- [ ] Notification and message templates
+- [ ] CMS pages, language and support settings
+- [ ] Reports, dashboard widgets and app settings
+- [ ] Save / Preview / Cancel / Restore version controls
+- [ ] Audit logs, rollback and sensitive-change confirmation
+
+## 3. Backend and database
+- [ ] Inspect and select/confirm PocketBase architecture
+- [ ] Collections, relations, indexes and validation
+- [ ] Database access rules and server-side authorization
+- [ ] Persist services, pricing, content and owner settings
+- [ ] Persist users, addresses, bookings and job events
+- [ ] Backups and restore procedure
+
+## 4. Authentication and security
+- [ ] Customer mobile OTP signup/login and resend
+- [ ] Password reset email flow where applicable
+- [ ] Mechanic onboarding, document review and approval
+- [ ] Owner-only account provisioning; no public owner signup
+- [ ] Employee invite and permission assignment
+- [ ] Protected APIs and role-based access controls
+- [ ] Session expiry, rate limits and secure password handling
+- [ ] Audit logs and re-authentication for sensitive actions
+- [ ] Security testing
+
+## 5. Booking and job lifecycle
+- [ ] Service/problem/address/time booking flow
+- [ ] Mechanic availability and service-area matching
+- [ ] Accept/reject job requests
+- [ ] Customer receives assigned mechanic details
+- [ ] First arrival OTP verified on backend before work starts
+- [ ] Extra-work request and customer approval
+- [ ] Second completion OTP verified on backend
+- [ ] Completion invoice, payment record and rating
+- [ ] Cancellation, complaints and dispute handling
+
+## 6. Finance and payment
+- [ ] 20% company / 80% mechanic calculations
+- [ ] Separate company and mechanic ledgers
+- [ ] Separate refundable ₹2,000 mechanic security deposit ledger
+- [ ] Cash payment reconciliation
+- [ ] Razorpay or Cashfree integration (Owner/provider approval)
+- [ ] Server-side payment verification and webhooks
+- [ ] Split settlement where provider supports it
+- [ ] Mechanic payouts, refunds and failed-payment handling
+- [ ] Immutable transaction records and receipts
+
+## 7. Location, notifications and operations
+- [ ] All-India geography and pincode coverage
+- [ ] GPS permission and mechanic live tracking
+- [ ] Maps/navigation integration
+- [ ] Booking and status notifications
+- [ ] SMS/email/WhatsApp providers as approved
+- [ ] Support, complaints, ratings and feedback
+- [ ] Offers, coupons and referral system
+
+## 8. Quality, deployment and release
+- [ ] Frontend build and TypeScript checks
+- [ ] Unit/integration tests for critical flows
+- [ ] Customer-to-mechanic-to-owner end-to-end tests
+- [ ] Authorization and security tests
+- [ ] Payment/OTP provider sandbox tests
+- [ ] Responsive device testing
+- [ ] Hostinger deployment configuration
+- [ ] Domain and SSL verification
+- [ ] Production readiness review
+- [ ] Owner approval before production publish
+
+## Current verified work record
+- [x] Inspected current repository files before continuing changes.
+- [x] Added central service catalog with 10 main categories and subcategories.
+- [x] Added the requested 14 AC subcategories.
+- [x] Connected homepage service cards to the central catalog.
+- [x] Connected Owner dashboard service list to the central catalog.
+
+## Not yet verified
+- [ ] Run npm install and npm run build in a real build environment.
+- [ ] Browser/device testing.
+- [ ] Backend, authentication, OTP, payment and GPS integrations.
+- [ ] Production security and end-to-end testing.
+
+## Owner approvals required before external integrations
+- Payment provider/account and commercial activation.
+- SMS/WhatsApp/email provider and approved templates/credentials.
+- Maps/GPS provider and applicable billing.
+- Production deployment and public launch.
