@@ -1,46 +1,13 @@
-import { useMemo, useState } from 'react'
-import { serviceCatalog } from './data/serviceCatalog'
 import OwnerDashboard from './OwnerDashboard'
 import CustomerDashboard from './CustomerDashboard'
 import MechanicDashboard from './MechanicDashboard'
 import EmployeeDashboard from './EmployeeDashboard'
-import { LayoutDashboard, CalendarDays, Wrench, Users, IndianRupee, Settings, Search, Bell, Plus, Pencil, X } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
-const initialServices = serviceCatalog.map(s=>({name:s.name,price:s.startingPrice,active:true}))
-const roleLabels: Record<Role,string> = {customer:'Customer',mechanic:'Mechanic',owner:'Owner',employee:'Employee'}
+
 export default function Dashboard({role,onClose}:{role:Role,onClose:()=>void}) {
-  const [services,setServices] = useState(initialServices)
-  const [bookings,setBookings] = useState([{id:'FK1024',service:'AC Repair & Service',date:'Today, 4:00 PM',status:'Confirmed',city:'Hyderabad'},{id:'FK1023',service:'Plumbing',date:'Yesterday',status:'Completed',city:'Hyderabad'}])
-  const [tab,setTab] = useState('Overview')
-  const [query,setQuery] = useState('')
-  const [editing,setEditing] = useState<number|null>(null)
-  const [price,setPrice] = useState('')
-  const [newService,setNewService] = useState('')
-  const [notice,setNotice] = useState('')
-  const [bookingService,setBookingService] = useState('AC Repair & Service')
-  const [bookingDate,setBookingDate] = useState('')
-  const [bookingAddress,setBookingAddress] = useState('')
-  const [jobStatus,setJobStatus] = useState('Assigned')
-  const filtered = useMemo(()=>services.filter(s=>s.name.toLowerCase().includes(query.toLowerCase())),[services,query])
-  const nav = role==='customer'?['Overview','Book a Service','My Bookings','Saved Addresses','Profile']:role==='mechanic'?['Overview','My Jobs','Earnings','Availability','Profile'] :['Overview','Bookings','Customers','Mechanics','Support Tasks','Profile']
-  const flash=(s:string)=>{setNotice(s);window.setTimeout(()=>setNotice(''),2600)}
-  const createBooking=()=>{if(!bookingAddress.trim()||!bookingDate){flash('Please enter your address and preferred date.');return}setBookings([{id:'FK'+(1025+bookings.length),service:bookingService,date:bookingDate,status:'Requested',city:'Hyderabad'},...bookings]);setTab('My Bookings');flash('Demo booking request created.')}
-  const savePrice=(i:number)=>{const n=Number(price);if(!Number.isFinite(n)||n<1){flash('Enter a valid price.');return}setServices(services.map((s,j)=>j===i?{...s,price:n}:s));setEditing(null);flash('Starting price updated in this demo.')}
   if(role==='owner') return <OwnerDashboard onClose={onClose}/>
   if(role==='customer') return <CustomerDashboard onClose={onClose}/>
   if(role==='mechanic') return <MechanicDashboard onClose={onClose}/>
-  if(role==='employee') return <EmployeeDashboard onClose={onClose}/>
-  return <div className="dash-shell">
-    <aside className="dash-side"><div className="dash-brand"><span>FK</span><b>FixKaro<small>{roleLabels[role]} workspace</small></b></div><div className="dash-nav-label">WORKSPACE</div>{nav.map(n=><button key={n} className={tab===n?'active':''} onClick={()=>setTab(n)}>{n==='Overview'?<LayoutDashboard/>:n.includes('Book')||n==='My Jobs'?<CalendarDays/>:n.includes('Service')?<Wrench/>:n.includes('Mechanic')||n.includes('Employee')?<Users/>:n==='Finance'||n==='Earnings'?<IndianRupee/>:<Settings/>}{n}</button>)}<button className="dash-back" onClick={onClose}><X/> Back to website</button></aside>
-    <section className="dash-main"><header className="dash-top"><div><span className="dash-crumb">FIXKARO / {roleLabels[role].toUpperCase()}</span><h2>{tab}</h2></div><div className="dash-user"><button onClick={()=>flash('You are viewing a demo notification centre.')}><Bell/></button><span>{roleLabels[role][0]}</span><b>{roleLabels[role]}<small>Demo account</small></b></div></header>
-    {notice&&<div className="dash-notice">{notice}</div>}
-    {tab==='Overview'&&<><div className="dash-welcome"><div><span>YOUR HOME, OUR CARE</span><h3>{role==='customer'?'Welcome back!':role==='mechanic'?'Your workday at a glance' :'Operations overview'}</h3><p>{role==='customer'?'Book a trusted professional for your home.':role==='mechanic'?'Review assigned jobs and update work progress.':'Keep daily service operations moving smoothly.'}</p></div><div className="dash-welcome-icon"><LayoutDashboard/></div></div><div className="dash-stats">{(role==='customer'?[['Total bookings',String(bookings.length)],['Active requests',String(bookings.filter(b=>b.status!=='Completed').length)],['Completed','1']]:role==='mechanic'?[['Assigned jobs','3'],['Completed today','2'],['Wallet balance','₹4,800']]:[['Total bookings',String(bookings.length+18)],['Active services',String(services.filter(s=>s.active).length)],['Mechanics','24']]).map(([l,v])=><article key={l}><span>{l}</span><strong>{v}</strong><small>Demo data · not live</small></article>)}</div><div className="dash-panel"><div className="dash-panel-head"><h3>{role==='customer'?'Recent bookings':role==='mechanic'?'Next assigned job':'Recent activity'}</h3><button onClick={()=>setTab(role==='mechanic'?'My Jobs':role==='customer'?'My Bookings':'Bookings')}>View all →</button></div>{role==='mechanic'?<div className="job-row"><b>AC Repair · FK1024</b><span>Today, 4:00 PM · Hyderabad</span><button onClick={()=>setTab('My Jobs')}>Open job</button></div>:bookings.slice(0,3).map(b=><div className="job-row" key={b.id}><b>{b.service}<small>{b.id} · {b.city}</small></b><span>{b.date}</span><em>{b.status}</em></div>)}</div></>}
-    {tab==='Book a Service'&&<div className="dash-panel dash-form"><h3>Book a home service</h3><p>Submit a demo request. No payment will be collected.</p><label>Choose service<select value={bookingService} onChange={e=>setBookingService(e.target.value)}>{services.map(s=><option key={s.name}>{s.name}</option>)}</select></label><label>Preferred date & time<input type="datetime-local" value={bookingDate} onChange={e=>setBookingDate(e.target.value)}/></label><label>Full service address<textarea value={bookingAddress} onChange={e=>setBookingAddress(e.target.value)} placeholder="House / flat, street, area, city, PIN code"/></label><button className="btn btn-primary" onClick={createBooking}>Submit booking request</button></div>}
-    {(tab==='My Bookings'||tab==='Bookings')&&<div className="dash-panel"><div className="dash-panel-head"><h3>Booking requests</h3><span className="demo-tag">DEMO RECORDS</span></div>{bookings.map(b=><div className="job-row" key={b.id}><b>{b.service}<small>{b.id} · {b.city}</small></b><span>{b.date}</span><em>{b.status}</em></div>)}</div>}
-    {tab==='My Jobs'&&<div className="dash-panel"><h3>Assigned jobs</h3><div className="job-row"><b>AC Repair & Service<small>FK1024 · Customer: Demo Customer · Hyderabad</small></b><span>Today, 4:00 PM</span><em>{jobStatus}</em></div><label className="dash-inline-label">Update job status<select value={jobStatus} onChange={e=>{setJobStatus(e.target.value);flash('Job status updated in demo.')}}><option>Assigned</option><option>On the way</option><option>Arrived — OTP step (demo)</option><option>Work started</option><option>Work completed — OTP step (demo)</option></select></label><p className="dash-hint">Arrival and completion OTP are visual demo states only. No real OTP is sent or verified.</p></div>}
-    {tab==='Services & Prices'&&<div className="dash-panel"><div className="dash-panel-head"><h3>Manage services & starting prices</h3><span className="demo-tag">OWNER CONTROLS</span></div><label className="dash-search"><Search/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search services"/></label>{filtered.map(s=>{const i=services.findIndex(x=>x.name===s.name);return <div className="job-row" key={s.name}><b>{s.name}<small>Starting price</small></b>{editing===i?<><input className="price-edit" value={price} onChange={e=>setPrice(e.target.value)} inputMode="numeric"/><button onClick={()=>savePrice(i)}>Save</button><button onClick={()=>setEditing(null)}>Cancel</button></>:<><strong>₹{s.price}</strong><button onClick={()=>{setEditing(i);setPrice(String(s.price))}}><Pencil size={15}/> Edit</button></>}</div>})}<div className="add-service"><input value={newService} onChange={e=>setNewService(e.target.value)} placeholder="New service name"/><button onClick={()=>{if(!newService.trim()){flash('Enter a service name.');return}setServices([...services,{name:newService.trim(),price:199,active:true}]);setNewService('');flash('Service added at demo price ₹199.')}}><Plus/> Add service</button></div><p className="dash-hint">Changes are stored only in this browser session; connect a secure database before production.</p></div>}
-    {['Saved Addresses','Profile','Availability','Settings','Mechanics','Employees','Customers','Support Tasks','Earnings','Finance'].includes(tab)&&<div className="dash-panel"><h3>{tab}</h3><p className="dash-hint">This screen is scaffolded for the {roleLabels[role]} portal. Live records, permissions and persistence will be connected in the backend phase.</p>{tab==='Earnings'||tab==='Finance'?<div className="dash-stats"><article><span>Mechanic share</span><strong>80%</strong></article><article><span>FixKaro commission</span><strong>20%</strong></article><article><span>Security deposit</span><strong>₹2,000</strong></article></div>:<div className="job-row"><b>{tab} management</b><span>Demo workspace</span><em>Preview</em></div>}</div>}
-    </section>
-  </div>
+  return <EmployeeDashboard onClose={onClose}/>
 }
