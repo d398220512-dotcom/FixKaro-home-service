@@ -35,11 +35,13 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-order",(e)=>{
   if(d.provider==="cashfree"){
     const appId=$os.getenv("FIXKARO_CASHFREE_APP_ID"),secret=$os.getenv("FIXKARO_CASHFREE_SECRET"),env=$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox";
     if(!appId||!secret)throw new InternalServerError("Cashfree server credentials are not configured.");
+    const publicUrl=$os.getenv("FIXKARO_PUBLIC_URL");
+    if(!publicUrl)throw new InternalServerError("FIXKARO_PUBLIC_URL must be configured before creating payment orders.");
     const base=env==="production"?"https://api.cashfree.com/pg":"https://sandbox.cashfree.com/pg";
     const result=fkPayRequest(base+"/orders","POST",{"Content-Type":"application/json","Accept":"application/json","x-api-version":"2025-01-01","x-client-id":appId,"x-client-secret":secret},{
       order_id:orderId,order_amount:amount/100,order_currency:"INR",
       customer_details:{customer_id:e.auth.id,customer_phone:phone},
-      order_meta:{return_url:(($os.getenv("FIXKARO_PUBLIC_URL")||"").replace(/\/$/,""))+"/payment-return?order_id={order_id}"}
+      order_meta:{return_url:(publicUrl.replace(/\/$/,""))+"/payment-return?order_id={order_id}"}
     });
     if(result.statusCode<200||result.statusCode>=300)throw new BadGatewayError("Cashfree could not create the payment order.");
     const response=JSON.parse(result.raw||"{}");providerOrderId=response.order_id||orderId;sessionId=response.payment_session_id||"";
