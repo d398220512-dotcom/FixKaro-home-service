@@ -68,7 +68,7 @@ migrate((app) => {
     list: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id) || (approvalStatus = "approved" && profilePhotoApproved = true)',
     view: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id) || (approvalStatus = "approved" && profilePhotoApproved = true)',
     create: '@request.auth.id != "" && @request.auth.role = "mechanic" && user = @request.auth.id && approvalStatus = "pending" && profilePhotoApproved = false',
-    update: owner + ' || (@request.auth.role = "mechanic" && user = @request.auth.id && approvalStatus = "pending" && @request.body.approvalStatus = "pending" && @request.body.profilePhotoApproved = false)',
+    update: owner,
     delete: owner
   }, ["CREATE UNIQUE INDEX idx_mechanic_profiles_user ON mechanic_profiles (user)"]);
 
