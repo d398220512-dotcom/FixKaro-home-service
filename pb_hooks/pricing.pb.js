@@ -217,3 +217,15 @@ onRecordUpdateRequest((e) => {
 onRecordDeleteRequest((e) => {
   throw new ForbiddenError("Confirmed booking price snapshots cannot be deleted.");
 }, "booking_price_snapshots");
+
+
+// All price mutations must use the custom trusted routes above, never built-in CRUD.
+onRecordCreateRequest((e) => {
+  throw new ForbiddenError("Use the FixKaro pricing API to submit or change prices.");
+}, "price_records");
+onRecordUpdateRequest((e) => {
+  throw new ForbiddenError("Price records can only be changed by trusted pricing routes.");
+}, "price_records");
+onRecordDeleteRequest((e) => {
+  throw new ForbiddenError("Price history is retained and cannot be deleted.");
+}, "price_records");
