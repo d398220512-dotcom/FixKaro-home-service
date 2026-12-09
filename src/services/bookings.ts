@@ -1,7 +1,7 @@
 import { pocketbase } from '../lib/pocketbase'
 
 function requireRole(role: 'customer' | 'mechanic' | 'owner') {
-  const user = pocketbase?.authStore.model as ({ id?: string; role?: string } | null) ?? null
+  const user = pocketbase?.authStore.model as ({ id?: string; role?: string; name?: string; phone?: string } | null) ?? null
   if (!pocketbase || !pocketbase.authStore.isValid || user?.role !== role || !user.id) {
     throw new Error(`Sign in with an authorized ${role} account to continue.`)
   }
