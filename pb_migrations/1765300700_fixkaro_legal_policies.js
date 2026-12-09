@@ -20,6 +20,22 @@ migrate((app) => {
     indexes: ["CREATE UNIQUE INDEX idx_legal_policies_slug ON legal_policies (slug)"]
   });
   app.save(c);
+  try { app.findCollectionByNameOrId('legal_policy_versions'); } catch (_) {
+    const v = new Collection({
+      type:'base', name:'legal_policy_versions',
+      fields:[
+        {name:'policy',type:'relation',required:true,collectionId:c.id,maxSelect:1,cascadeDelete:false},
+        {name:'slug',type:'text',required:true,max:120},
+        {name:'title',type:'text',required:true,max:180},
+        {name:'content',type:'editor',required:true},
+        {name:'status',type:'text',required:true,max:20},
+        {name:'version',type:'number',required:true},
+        {name:'changedBy',type:'text',max:80}
+      ],
+      listRule:owner, viewRule:owner, createRule:owner, updateRule:null, deleteRule:null
+    });
+    app.save(v);
+  }
 }, (app) => {
   // Keep legal policy records during rollback to avoid accidental deletion.
 });
