@@ -1,6 +1,7 @@
+import type { RecordModel } from 'pocketbase'
 import { requireOwnerSession } from '../lib/pocketbase'
 
-export type OwnerSettings = {
+export type OwnerSettings = RecordModel & {
   key: 'global'
   config: Record<string, unknown>
   revision: number
