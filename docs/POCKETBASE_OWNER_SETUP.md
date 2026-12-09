@@ -129,7 +129,7 @@ Lock all built-in create/update/delete rules for this collection. The custom rou
 - `agreedAt`: required date.
 - Index/unique constraint: one row per `booking`.
 
-Lock create/update/delete/list/view built-in API rules. The custom snapshot route is the only writer. The hook rejects all built-in update/delete requests, and a transaction prevents duplicate snapshots. The booking record must expose `customer`, `mechanic` and `status`; the status must be exactly `confirmed` before a snapshot is created. Adapt the hook only if the real booking schema uses different names, and test ownership checks before launch.
+Lock create/update/delete/list/view built-in API rules. The custom snapshot route is the only writer. The hook rejects all built-in update/delete requests, and a transaction prevents duplicate snapshots. The booking record must expose `customer`, `mechanic`, `categoryId`, `serviceId` and `status`; the status must be exactly `confirmed` before a snapshot is created. The route verifies that the authenticated customer owns the booking, the assigned mechanic matches, and the approved price matches the booking category/service. Adapt the hook only if the real booking schema uses different names, and test ownership checks before launch.
 
 ### `audit_logs` additions
 The existing collection must allow the trusted hook to append `actor`, `action`, `entity`, `entityId`, and `summary`. Keep update/delete locked. Owner-only list/view. The `summary` field stores structured JSON text containing the price scope, old/new amount, effective date and outcome. Do not expose this history on the customer catalogue.
