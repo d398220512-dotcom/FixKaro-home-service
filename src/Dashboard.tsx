@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { LayoutDashboard, CalendarDays, Wrench, Users, IndianRupee, Settings, Search, Bell, MapPin, Clock3, CheckCircle2, Plus, Pencil, X, UserRound, BriefcaseBusiness } from 'lucide-react'
+import { LayoutDashboard, CalendarDays, Wrench, Users, IndianRupee, Settings, Search, Bell, Plus, Pencil, X } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 const initialServices = [
