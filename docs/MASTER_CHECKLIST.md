@@ -25,7 +25,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Service detail and pricing screens
 - [ ] India location selector: state, city, district, area, pincode
 - [ ] Customer portal screens
-- [ ] Mechanic portal screens
+- [x] Mechanic portal includes a local custom-price proposal form and proposal history; server submission and Owner notification remain pending
 - [ ] Owner / Super Admin portal screens
 - [ ] Employee / Manager portal screens
 - [ ] Accessible, responsive layouts and interactions
@@ -37,9 +37,9 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Banner, service and category photo upload/replace/delete manager
 - [ ] Mechanic profile photo approval and upload/replace/delete manager
 - [ ] Category, subcategory and service manager
-- [ ] Owner can increase, decrease or edit service/subcategory base prices at any time
+- [x] Owner dashboard supports local preview edits for service/subcategory base prices; persistent active catalog price replacement remains pending
 - [ ] On a price change, replace the active catalog price: the old price must no longer appear as the current price for new bookings
-- [ ] Mechanic custom-price proposals: review, approve, reject or set a mechanic-specific price
+- [x] Owner dashboard preview supports sample mechanic price proposal review/approve/reject and Owner-specific price overrides; live mechanic-to-Owner proposal sync remains pending
 - [ ] Owner-approved mechanic-specific price becomes the active applicable price for that mechanic; superseded price is no longer offered for new bookings
 - [ ] Customer sees only the latest applicable Owner-approved price before booking, not superseded prices
 - [ ] Lock the agreed price on confirmed bookings; later price edits must not alter that already-confirmed booking
@@ -138,6 +138,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Not yet verified
 - [x] GitHub Actions ran npm install and npm run build successfully on commit 05d4000255e78c1ebffe2c2f22fdc0a12b795709.
 - [ ] Browser/device testing and manual interaction verification.
+- [ ] Mechanic proposal-to-Owner shared workflow and persistent pricing writes.
 - [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
