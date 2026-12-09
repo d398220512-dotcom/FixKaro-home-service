@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Eye, FilePlus2, Save, Trash2, RefreshCw } from 'lucide-react'
 import { POLICY_CATALOG, listOwnerPolicies, saveOwnerPolicy, deleteOwnerPolicy, type LegalPolicy } from './services/legalPolicies'
 
-const blank = () => ({id:'',slug:'',title:'',category:'Legal & Privacy',audience:'Everyone',content:'',status:'draft' as const})
+type PolicyDraft = {id:string;slug:string;title:string;category:string;audience:string;content:string;status:'draft'|'published'|'archived'}
+const blank = ():PolicyDraft => ({id:'',slug:'',title:'',category:'Legal & Privacy',audience:'Everyone',content:'',status:'draft'})
 export default function OwnerPolicyManager({onNotice}:{onNotice:(message:string)=>void}) {
   const [items,setItems]=useState<LegalPolicy[]>([])
   const [draft,setDraft]=useState(blank())
