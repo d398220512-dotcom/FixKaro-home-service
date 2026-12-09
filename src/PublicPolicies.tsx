@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { X, ShieldCheck } from 'lucide-react'
 import { listPublishedPolicies, type LegalPolicy } from './services/legalPolicies'
+import './LegalPolicies.css'
 
 export default function PublicPolicies({onClose}:{onClose:()=>void}) {
   const [items,setItems]=useState<LegalPolicy[]>([])
