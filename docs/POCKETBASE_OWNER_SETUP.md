@@ -34,8 +34,37 @@ Rules:
 - Create: Owner-only using the same rule above.
 - Update/delete: locked (null), so audit entries are append-only from the client.
 
+## Mechanic refundable security deposit ledger
+
+Create a PocketBase collection named `mechanic_deposit_ledger`. This is a separate refundable liability ledger; never combine it with mechanic job earnings, the 80% wallet balance, FixKaro's 20% commission, or payout balance.
+
+Suggested fields:
+- `mechanic`: relation to the mechanic/user record, required.
+- `entryType`: select, required; allowed values `deposit` and `refund`.
+- `amountPaise`: number, required, positive integer paise (₹2,000 = 200000 paise).
+- `reason`: text, required.
+- `reference`: text, required and unique for each collection/refund event.
+- `recordedBy`: relation/text for the trusted Owner or server actor.
+- `created`: PocketBase creation timestamp.
+
+Access rules:
+- Mechanic list/view: only records where `mechanic = @request.auth.id` (adapt relation path if mechanics use a separate profile collection).
+- Owner list/view: Owner role only.
+- Client-side create/update/delete: locked. Deposit collections and refunds must be written by a trusted server-side process or an authorized Owner operation after verifying payment/refund status. Never let a mechanic edit their own ledger.
+- No update/delete of ledger entries; corrections use a separately audited compensating entry through a trusted server process.
+
+Business rules:
+- Required target is exactly ₹2,000 per mechanic, stored as 200000 integer paise.
+- Partial collection may be recorded; outstanding amount is target minus total collected.
+- Do not collect more than ₹2,000 in total unless a future policy is explicitly approved.
+- Refunds must be positive and cannot exceed the current refundable balance.
+- The deposit remains refundable and is not spendable earnings or payout money.
+- Maintain an auditable reference for every deposit/refund; do not infer payment success from a browser button click.
+- A mechanic is deposit-complete only when the verified collected balance reaches ₹2,000. Any operational rule that blocks job acceptance pending deposit must be enforced server-side and explicitly configured.
+
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
 - Keep payment credentials, SMS secrets, admin credentials and server tokens out of browser code and environment variables prefixed with `VITE_`.
 - The current frontend settings service is only the first persistence slice. Before production, add server-side validation for allowed config keys, commission totals, immutable finance records, audit consistency and version rollback.
+- The deposit domain calculations currently exist in frontend-shared TypeScript only; they are not a payment integration or persisted ledger. The PocketBase collection and trusted write process still need implementation and testing.
 - The UI must not be treated as production-ready until the collections, auth role, HTTPS endpoint and collection rules have been configured and tested.
