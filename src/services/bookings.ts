@@ -75,3 +75,16 @@ export async function submitBookingComplaint(bookingId: string, category: string
     method: 'POST', body: { category, description },
   })
 }
+
+export async function createOnlinePaymentOrder(bookingId: string, provider: 'cashfree' | 'razorpay') {
+  const { client } = requireRole('customer')
+  return client.send<{ provider: string; providerOrderId: string; amountPaise: number; paymentSessionId: string; checkoutUrl: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-order`, {
+    method: 'POST', body: { provider },
+  })
+}
+export async function verifyOnlinePayment(bookingId: string, providerOrderId: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ verified: boolean; status: string; completionOtpSent?: boolean; amountPaise?: number; provider?: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-verify`, {
+    method: 'POST', body: { providerOrderId },
+  })
+}
