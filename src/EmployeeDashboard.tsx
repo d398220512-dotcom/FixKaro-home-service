@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {ClipboardList,Headphones,Users,IndianRupee,Megaphone,ShieldCheck,X} from 'lucide-react'
+import {ClipboardList,Headphones,Users,IndianRupee,Megaphone,ShieldCheck} from 'lucide-react'
 import './Workspaces.css'
 const roles=[{name:'Booking Operations',scope:'View and update booking status; assign and coordinate visits.',items:['Bookings','Mechanic assignment','Schedule']},{name:'Customer Support',scope:'Handle customer requests, complaints and service recovery.',items:['Support tickets','Complaints','Customer feedback']},{name:'Mechanic Operations',scope:'Review mechanic applications and coordinate onboarding.',items:['Mechanic list','KYC review queue','Availability']},{name:'Finance Assistant',scope:'Read finance reports and reconcile cash records; no payout approval.',items:['Commission reports','Cash reconciliation','Refund requests']},{name:'Marketing Manager',scope:'Prepare offers, homepage campaigns and customer messages.',items:['Coupons','Banners','Campaign calendar']}]
 export default function EmployeeDashboard({onClose}:{onClose:()=>void}){
