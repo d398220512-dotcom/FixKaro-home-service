@@ -93,15 +93,17 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Cancellation, refunds and dispute handling
 
 ## 6. Finance and payment
-- [ ] 20% company / 80% mechanic calculations
-- [ ] Separate company and mechanic ledgers
-- [ ] Separate refundable ₹2,000 mechanic security deposit ledger (PocketBase persistence and trusted collection/refund processing pending)
-- [ ] Cash payment reconciliation
-- [ ] Razorpay or Cashfree integration (Owner/provider approval)
-- [ ] Server-side payment verification and webhooks
-- [ ] Split settlement where provider supports it
-- [ ] Mechanic payouts, refunds and failed-payment handling
-- [ ] Immutable transaction records and receipts
+- [x] Added trusted server-side integer-paise 20% FixKaro / 80% mechanic settlement calculation and separate immutable company/mechanic wallet ledger entries; live PocketBase validation pending.
+- [x] Added mechanic wallet ledger read API and connected Mechanic Earnings screen to its own ledger; actual server access and UI verification pending.
+- [x] Added separate refundable ₹2,000 mechanic deposit ledger write endpoint with ₹2,000 cap, refund-balance validation and unique receipt reference; Owner UI still preview-only and external payment verification required before recording.
+- [x] Added cash reconciliation records and Owner API to record commission remittance from mechanic; Owner dashboard integration and live testing pending.
+- [x] Added Cashfree and Razorpay server-side order creation and provider API status verification; server credentials, checkout launch UI, provider sandbox tests and webhook handling pending.
+- [x] Added mechanic payout request and Owner approval/rejection workflow; bank/UPI payout execution is not implemented.
+- [ ] Signed Cashfree/Razorpay webhook verification, durable event deduplication and retry processing.
+- [ ] Provider marketplace split settlement / automatic bank settlement (requires provider product/account approval).
+- [ ] Automatic mechanic payouts, refund API execution and failed/partial refund handling.
+- [ ] PDF receipts, GST invoice rules and finance reports.
+- [ ] Apply finance migration, deploy hooks, run PocketBase runtime, authorization, concurrency and payment sandbox tests.
 
 ## 7. Location, notifications and operations
 - [ ] All-India geography and pincode coverage
