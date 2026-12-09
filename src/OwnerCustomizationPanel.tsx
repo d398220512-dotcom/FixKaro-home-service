@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, Check, X, RefreshCw, Save, Upload, Eye, EyeOff } from 'lucide-react'
 import { requireOwnerSession } from './lib/pocketbase'
-import { deleteWebsiteMedia, listWebsiteMedia, listMechanicPhotoReviews, replaceMechanicPhoto, reviewMechanicPhoto, updateWebsiteMedia, uploadWebsiteMedia, type WebsiteMedia } from './services/ownerCustomization'
+import { deleteWebsiteMedia, listWebsiteMedia, listMechanicPhotoReviews, replaceMechanicPhoto, replaceWebsiteMedia, reviewMechanicPhoto, updateWebsiteMedia, uploadWebsiteMedia, type WebsiteMedia } from './services/ownerCustomization'
 import { loadOwnerSettings, saveOwnerSettings } from './services/ownerSettings'
 
 type PhotoReview = {id:string;fullName:string;profilePhoto:string;profilePhotoApproved:boolean;approvalStatus:string;user:string}
