@@ -162,3 +162,58 @@ routerAdd("GET", "/api/fixkaro/prices/active", (e) => {
   }
   return e.json(200, active);
 });
+
+/**
+ * Freeze the currently approved price when a customer confirms a booking.
+ * Expected bookings fields: customer (relation to auth user), mechanic (relation),
+ * status (select containing confirmed). Snapshot collection is append-only.
+ */
+routerAdd("POST", "/api/fixkaro/bookings/price-snapshot", (e) => {
+  if (!e.auth || e.auth.get("role") !== "customer") {
+    throw new ForbiddenError("Customer sign-in is required.");
+  }
+  const data = fkReadBody(e, { bookingId: "", priceRecordId: "", mechanicId: "" });
+  if (!data.bookingId || !data.priceRecordId || !data.mechanicId) {
+    throw new BadRequestError("Booking, approved price and assigned mechanic are required.");
+  }
+  const booking = e.app.findRecordById("bookings", data.bookingId);
+  if (booking.get("customer") !== e.auth.id || booking.get("status") !== "confirmed") {
+    throw new ForbiddenError("Only the owner of a confirmed booking can freeze its price.");
+  }
+  const price = e.app.findRecordById("price_records", data.priceRecordId);
+  if (price.get("status") !== "approved" || Date.parse(price.get("effectiveAt") || "") > Date.now()) {
+    throw new BadRequestError("The selected price is not currently approved and effective.");
+  }
+  const scopedMechanic = price.get("mechanic") || "";
+  if (scopedMechanic && scopedMechanic !== data.mechanicId) {
+    throw new BadRequestError("This approved price does not apply to the assigned mechanic.");
+  }
+  let snapshotId = "";
+  e.app.runInTransaction((txApp) => {
+    const existing = txApp.findRecordsByFilter("booking_price_snapshots", "booking = {:bookingId}", "", 1, 0, { bookingId: data.bookingId });
+    if (existing.length) throw new BadRequestError("A confirmed booking already has an immutable price snapshot.");
+    const collection = txApp.findCollectionByNameOrId("booking_price_snapshots");
+    const snapshot = new Record(collection);
+    snapshot.set("booking", data.bookingId);
+    snapshot.set("priceRecord", price.id);
+    snapshot.set("customer", e.auth.id);
+    snapshot.set("mechanic", data.mechanicId);
+    snapshot.set("categoryId", price.get("categoryId"));
+    snapshot.set("serviceId", price.get("serviceId"));
+    snapshot.set("amountPaise", price.get("amountPaise"));
+    snapshot.set("agreedAt", new Date().toISOString());
+    txApp.save(snapshot);
+    snapshotId = snapshot.id;
+    fkCreateAudit(txApp, e.auth.id, "booking.price_frozen", snapshot.id,
+      JSON.stringify({ bookingId: data.bookingId, priceRecordId: price.id, amountPaise: price.get("amountPaise") }));
+  });
+  return e.json(200, { id: snapshotId, amountPaise: price.get("amountPaise") });
+}, $apis.requireAuth());
+
+// Snapshot rows are immutable through the regular PocketBase record APIs.
+onRecordUpdateRequest((e) => {
+  throw new ForbiddenError("Confirmed booking price snapshots cannot be changed.");
+}, "booking_price_snapshots");
+onRecordDeleteRequest((e) => {
+  throw new ForbiddenError("Confirmed booking price snapshots cannot be deleted.");
+}, "booking_price_snapshots");
