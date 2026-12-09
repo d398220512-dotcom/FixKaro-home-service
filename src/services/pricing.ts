@@ -1,94 +1,108 @@
 import type { RecordModel } from 'pocketbase'
-import { pocketbase } from '../lib/pocketbase'
-import { validatePriceAmount, type PriceRecord } from '../domain/pricing'
+import { pocketbase, requireOwnerSession } from '../lib/pocketbase'
+import { validatePriceAmount } from '../domain/pricing'
 
-type PriceRecordModel = RecordModel & {
+export type PersistedPrice = RecordModel & {
   categoryId: string
   serviceId: string
-  amount: number
   amountPaise: number
   source: 'catalog' | 'mechanic'
   status: 'pending' | 'approved' | 'rejected' | 'superseded'
   mechanic?: string
   approvedBy?: string
   effectiveAt?: string
+  reason?: string
 }
 
-/**
- * Read the persisted price records visible to the current authenticated account.
- * PocketBase collection rules must enforce the actual row-level access.
- */
-export async function loadPriceRecords() {
-  if (!pocketbase || !pocketbase.authStore.isValid) {
-    throw new Error('Sign in before loading FixKaro prices.')
+function requireSignedInRole(role: 'mechanic' | 'customer') {
+  const user = pocketbase?.authStore.model as ({ id?: string; role?: string } | null) ?? null
+  if (!pocketbase || !pocketbase.authStore.isValid || user?.role !== role || !user.id) {
+    throw new Error(`Sign in with an authorized ${role} account to continue.`)
   }
-  return pocketbase.collection('price_records').getFullList<PriceRecordModel>({
-    sort: '-created',
-  })
+  return user
 }
 
-/** Customer-facing price lookup: only approved, effective records are returned. */
+export async function loadPriceRecords() {
+  if (!pocketbase || !pocketbase.authStore.isValid) throw new Error('Sign in before loading FixKaro prices.')
+  return pocketbase.collection('price_records').getFullList<PersistedPrice>({ sort: '-created' })
+}
+
+/** Public route returns only effective approved records, never pending/rejected/superseded prices. */
 export async function loadApprovedPrices() {
-  const records = await loadPriceRecords()
-  const now = Date.now()
-  return records.filter(record =>
-    record.status === 'approved' &&
-    !!record.effectiveAt &&
-    Number.isFinite(Date.parse(record.effectiveAt)) &&
-    Date.parse(record.effectiveAt!) <= now,
-  )
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<PersistedPrice[]>('/api/fixkaro/prices/active', { method: 'GET' })
 }
 
-/**
- * Mechanic proposals are always created as pending and bound to the signed-in
- * mechanic. The client cannot choose an Owner, approval state or effective date.
- */
 export async function submitMechanicPriceProposal(input: {
   categoryId: string
   serviceId: string
   amountPaise: number
   reason: string
 }) {
-  const user = pocketbase?.authStore.model as ({ id?: string; role?: string } | null) ?? null
-  if (!pocketbase || !pocketbase.authStore.isValid || user?.role !== 'mechanic' || !user.id) {
-    throw new Error('Sign in with an approved mechanic account to submit a price proposal.')
-  }
+  requireSignedInRole('mechanic')
   validatePriceAmount(input.amountPaise)
   if (!input.categoryId.trim() || !input.serviceId.trim() || !input.reason.trim()) {
     throw new Error('Choose a service and provide a reason for the proposed price.')
   }
-  return pocketbase.collection('price_records').create<PriceRecordModel>({
-    categoryId: input.categoryId,
-    serviceId: input.serviceId,
-    amountPaise: input.amountPaise,
-    source: 'mechanic',
-    status: 'pending',
-    mechanic: user.id,
-    reason: input.reason.trim(),
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<{ id: string; status: 'pending' }>('/api/fixkaro/prices/propose', {
+    method: 'POST',
+    body: input,
   })
 }
 
-/** Owner queue reader. Approval/rejection writes require a trusted server endpoint. */
 export async function loadPendingMechanicPriceProposals() {
-  const user = pocketbase?.authStore.model as ({ role?: string } | null) ?? null
-  if (!pocketbase || !pocketbase.authStore.isValid || user?.role !== 'owner') {
-    throw new Error('Owner access required to review mechanic price proposals.')
-  }
-  return pocketbase.collection('price_records').getFullList<PriceRecordModel>({
+  requireOwnerSession()
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.collection('price_records').getFullList<PersistedPrice>({
     filter: 'source = "mechanic" && status = "pending"',
     sort: 'created',
   })
 }
 
-/**
- * Deliberately fail closed until a trusted server-side approval endpoint exists.
- * Never approve prices by writing status/approvedBy from browser code.
- */
-export async function approveMechanicPriceProposal(_proposalId: string, _effectiveAt: string): Promise<never> {
-  throw new Error('Price approval is not connected. Configure the trusted Owner approval endpoint before enabling live price changes.')
+export async function changeOwnerPrice(input: {
+  categoryId: string
+  serviceId: string
+  amountPaise: number
+  mechanicId?: string
+  effectiveAt?: string
+}) {
+  requireOwnerSession()
+  validatePriceAmount(input.amountPaise)
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<{ id: string; status: 'approved' }>('/api/fixkaro/prices/owner-change', {
+    method: 'POST',
+    body: input,
+  })
 }
 
-/** Existing confirmed bookings must store their immutable price snapshot server-side. */
-export async function saveBookingPriceSnapshot(_snapshot: PriceRecord): Promise<never> {
-  throw new Error('Booking price snapshots must be written by the trusted booking API; client-side writes are disabled.')
+export async function approveMechanicPriceProposal(proposalId: string, effectiveAt?: string) {
+  requireOwnerSession()
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<{ id: string; status: 'approved' }>(
+    `/api/fixkaro/prices/${encodeURIComponent(proposalId)}/approve`,
+    { method: 'POST', body: { effectiveAt: effectiveAt || '' } },
+  )
+}
+
+export async function rejectMechanicPriceProposal(proposalId: string, reason: string) {
+  requireOwnerSession()
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<{ id: string; status: 'rejected' }>(
+    `/api/fixkaro/prices/${encodeURIComponent(proposalId)}/reject`,
+    { method: 'POST', body: { reason } },
+  )
+}
+
+export async function createConfirmedBookingPriceSnapshot(input: {
+  bookingId: string
+  priceRecordId: string
+  mechanicId: string
+}) {
+  requireSignedInRole('customer')
+  if (!pocketbase) throw new Error('PocketBase URL is not configured.')
+  return pocketbase.send<{ id: string; amountPaise: number }>('/api/fixkaro/bookings/price-snapshot', {
+    method: 'POST',
+    body: input,
+  })
 }
