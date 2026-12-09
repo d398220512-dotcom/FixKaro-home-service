@@ -82,8 +82,8 @@ Primary color: #F07824 | Currency: INR | Target: All India
 
 ## 5. Booking and job lifecycle
 - [x] Added trusted Customer booking-create and own-bookings API routes; customer form now creates a saved address and submits the booking to PocketBase (live server/schema test pending)
-- [ ] Mechanic availability and service-area matching; Owner assignment endpoint currently requires explicit approved/available mechanic selection
-- [x] Added Owner-only mechanic assignment endpoint and Mechanic job inbox/accept/reject endpoints; Owner dispatch UI and live runtime test pending
+- [ ] Mechanic availability and service-area matching; dispatch currently uses Owner-selected approved/available mechanics
+- [x] Added Owner-only mechanic assignment endpoint, live Owner dispatch queue/eligible-mechanic APIs and Owner Bookings dispatch UI; live runtime test pending
 - [x] Added first arrival OTP issue/verify endpoints; work-start is blocked until arrival OTP passes. SMS secret and live OTP test pending
 - [x] Added second OTP after Customer cash-payment confirmation; mechanic completion is blocked until the second OTP passes. Online gateway payment remains pending
 - [x] Added invoice record creation after second OTP and scoped invoice read API; PDF/GST invoice format remains pending
@@ -176,6 +176,8 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added completion invoice record, scoped invoice read, one-time rating and booking-participant complaint routes.
 - [x] Connected Customer booking form and booking/rating/complaint/payment-confirmation actions to the API client.
 - [x] Connected Mechanic job list and accept/reject/arrival/work/completion actions to the API client.
-- [ ] Owner dispatch UI, customer booking address history/detail view, invoice PDF/GST, complaint investigation, extra-work approval and cancellation workflows.
+- [ ] Customer booking address history/detail view, invoice PDF/GST, complaint investigation, extra-work approval and cancellation workflows.
 - [ ] Apply migration and deploy hooks on the actual PocketBase server; configure verified customer phone and SMS secrets.
 - [ ] Run frontend build, PocketBase migration, SMS OTP, authorization, concurrency and full Customer→Owner→Mechanic→Customer end-to-end tests.
+
+- [ ] Latest booking workflow TypeScript/Vite build and PocketBase hook/migration runtime validation; GitHub Actions did not report a run for the latest code commits.
