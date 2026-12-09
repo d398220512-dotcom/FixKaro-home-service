@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Dashboard from './Dashboard'
+import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
@@ -7,16 +8,7 @@ import {
   Paintbrush, Hammer, Home, UserRound, BriefcaseBusiness, LayoutDashboard
 } from 'lucide-react'
 
-const services = [
-  { name: 'AC Repair & Service', detail: 'Cooling, installation and repair', price: '₹299', icon: Snowflake },
-  { name: 'Electrician', detail: 'Wiring, switches and fitting', price: '₹149', icon: Zap },
-  { name: 'Plumbing', detail: 'Leaks, taps and bathroom fixes', price: '₹199', icon: Droplets },
-  { name: 'Refrigerator Repair', detail: 'All major refrigerator brands', price: '₹249', icon: Refrigerator },
-  { name: 'Washing Machine', detail: 'Front-load and top-load service', price: '₹249', icon: WashingMachine },
-  { name: 'Home Cleaning', detail: 'Kitchen, bathroom and deep clean', price: '₹399', icon: Sparkles },
-  { name: 'Painting', detail: 'Fresh paint and touch-up work', price: '₹499', icon: Paintbrush },
-  { name: 'Carpenter', detail: 'Furniture repair and installation', price: '₹199', icon: Hammer },
-]
+const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
 
 const portalInfo = [
   { id: 'customer', title: 'Customer Portal', desc: 'Book services, track visits and manage your home service requests.', icon: UserRound },
