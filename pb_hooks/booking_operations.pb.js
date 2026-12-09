@@ -6,7 +6,8 @@ function fkJobRole(e, roles) {
 function fkJobBody(e, defaults) { const d = new DynamicModel(defaults); e.bindBody(d); return d; }
 function fkJobAudit(app, actor, action, bookingId, summary) {
   const r = new Record(app.findCollectionByNameOrId("job_events"));
-  r.set("booking",bookingId); r.set("actor",actor); r.set("eventType",action);
+  r.set("booking",bookingId); r.set("actor",actor); const eventType = ["assigned","accepted","rejected","on_the_way","arrived","work_started","extra_work_requested","extra_work_approved","completion_requested","completed","cancelled","disputed","note"].indexOf(action)>=0 ? action : "note";
+  r.set("eventType",eventType);
   r.set("occurredAt",new Date().toISOString()); r.set("note",String(summary||"").slice(0,1800)); app.save(r);
   const a = new Record(app.findCollectionByNameOrId("audit_logs"));
   a.set("actor",actor); a.set("action",action); a.set("entity","bookings"); a.set("entityId",bookingId); a.set("summary",String(summary||"").slice(0,1800)); app.save(a);
