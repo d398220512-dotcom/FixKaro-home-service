@@ -39,7 +39,7 @@ export async function listOwnerPolicies() {
 
 export async function listPolicyVersions(policyId:string) {
   const pb=requireOwnerSession()
-  return pb.collection('legal_policy_versions').getFullList({filter:`policy = "${policyId}"`,sort:'-version'})
+  return pb.collection('legal_policy_versions').getFullList<RecordModel & {version:number;status:string}>({filter:`policy = "${policyId}"`,sort:'-version'})
 }
 
 export async function saveOwnerPolicy(id:string|null, data:Pick<LegalPolicy,'slug'|'title'|'category'|'audience'|'content'|'status'>) {
