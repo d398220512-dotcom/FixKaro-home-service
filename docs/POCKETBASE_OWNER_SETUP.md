@@ -99,3 +99,60 @@ Trusted server-side Owner approval operation:
 7. At booking confirmation, the trusted booking API copies the selected approved amount and price record ID into an immutable booking price snapshot. Later catalog changes must not alter that booking.
 
 The current `src/services/pricing.ts` client service supports authenticated reads and mechanic proposal submission only. Approval and booking-snapshot writes intentionally fail closed until a trusted server endpoint is implemented. The frontend service is not a substitute for PocketBase collection rules, server hooks, transactions or integration tests.
+
+
+## Pricing API collections — required before enabling live pricing
+
+The trusted routes in `pb_hooks/pricing.pb.js` require these PocketBase collections. Create them before deploying the hook. Use the exact collection and field names below; relation targets must match the actual authenticated user collection in this installation.
+
+### `price_records` (base collection)
+- `categoryId`: text, required.
+- `serviceId`: text, required.
+- `amountPaise`: number, required; positive integer only.
+- `source`: select, required: `catalog`, `mechanic`.
+- `status`: select, required: `pending`, `approved`, `rejected`, `superseded`.
+- `mechanic`: relation to the authenticated users/mechanics collection, optional, single relation.
+- `reason`: text, optional.
+- `approvedBy`: text (Owner record ID), optional.
+- `effectiveAt`: date, optional.
+- Index: `(categoryId, serviceId, status, effectiveAt)`; add an index for `(mechanic, status)`.
+
+Lock all built-in create/update/delete rules for this collection. The custom routes create proposals and make approval/price changes. Do not let clients write approved records directly. For direct reads, Owner can list all; mechanics can list only their own proposals; customers should use `GET /api/fixkaro/prices/active`.
+
+### `booking_price_snapshots` (base collection)
+- `booking`: required single relation to `bookings`, unique (one snapshot per booking).
+- `priceRecord`: required single relation to `price_records`.
+- `customer`: required relation to authenticated users.
+- `mechanic`: required relation to authenticated users/mechanics.
+- `categoryId`, `serviceId`: required text.
+- `amountPaise`: required number (positive integer).
+- `agreedAt`: required date.
+- Index/unique constraint: one row per `booking`.
+
+Lock create/update/delete/list/view built-in API rules. The custom snapshot route is the only writer. The hook rejects all built-in update/delete requests, and a transaction prevents duplicate snapshots. The booking record must expose `customer`, `mechanic` and `status`; the status must be exactly `confirmed` before a snapshot is created. Adapt the hook only if the real booking schema uses different names, and test ownership checks before launch.
+
+### `audit_logs` additions
+The existing collection must allow the trusted hook to append `actor`, `action`, `entity`, `entityId`, and `summary`. Keep update/delete locked. Owner-only list/view. The `summary` field stores structured JSON text containing the price scope, old/new amount, effective date and outcome. Do not expose this history on the customer catalogue.
+
+## Routes provided by `pb_hooks/pricing.pb.js`
+- `POST /api/fixkaro/prices/propose` — authenticated mechanic submits a pending proposal; server derives mechanic identity.
+- `POST /api/fixkaro/prices/owner-change` — authenticated Owner creates a global or mechanic-specific approved price; prior price is superseded in the same database transaction.
+- `POST /api/fixkaro/prices/{id}/approve` and `/reject` — authenticated Owner reviews pending proposals; changes and audit records are transactional.
+- `GET /api/fixkaro/prices/active` — returns effective approved records only; never pending, rejected or superseded records.
+- `POST /api/fixkaro/bookings/price-snapshot` — the customer owning a confirmed booking freezes the currently approved applicable price; duplicate snapshots are rejected and snapshots cannot be updated/deleted through record APIs.
+
+The web client now calls these routes for Owner price changes, mechanic proposals and approval/rejection. Customer booking UI reads only the active approved price endpoint. The snapshot client function is ready for the booking confirmation flow, but the existing demo booking form is not yet a real confirmed-booking flow.
+
+## Deployment and verification sequence
+1. Confirm the PocketBase version and the actual auth collection/relation IDs.
+2. Create the collections/fields/indexes above and set restrictive API rules.
+3. Back up the PocketBase database.
+4. Copy `pb_hooks/pricing.pb.js` beside the PocketBase executable into `pb_hooks/`.
+5. Restart PocketBase and inspect server logs for hook parse/load errors.
+6. Configure `VITE_POCKETBASE_URL` and test with separate Owner, Mechanic and Customer accounts.
+7. Test Owner global price change, mechanic-specific price change, mechanic proposal, approval, rejection, customer filtering, superseding and immutable confirmed-booking snapshots.
+8. Verify that direct browser CRUD attempts against price_records and booking_price_snapshots are denied.
+9. Verify audit rows for every price change and review.
+10. Do not enable live customer bookings until these checks pass.
+
+**Important:** The repository code and build do not create the live PocketBase collections or deploy `pb_hooks`. This project does not currently have the PocketBase instance URL, account schema, or server access configured in the repo. Live persistence becomes active only after the setup above is applied and integration-tested.
