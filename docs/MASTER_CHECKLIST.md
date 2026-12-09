@@ -1,6 +1,6 @@
 # FixKaro 2.0 — Master Development Checklist
 
-Source of truth: Owner-provided COMPLETE DEVELOPMENT MASTER PROMPT, including section 13.
+Source of truth: Owner-provided COMPLETE DEVELOPMENT MASTER PROMPT, including section 13 and subsequent Owner decisions.
 Repository: d398220512-dotcom/FixKaro-home-service
 Brand: FixKaro — Your Home, Our Care
 Primary color: #F07824 | Currency: INR | Target: All India
@@ -14,10 +14,13 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - Keep immutable financial transaction records and separately track the refundable ₹2,000 mechanic deposit.
 - Complete one task at a time; mark complete only after verification.
 - Never expose API secrets in frontend code.
+- Do not generate or commission 3D service imagery; Owner-managed photo uploads are the chosen media approach.
 
 ## 1. Frontend and design
 - [ ] Premium responsive homepage and mobile navigation
-- [ ] Photorealistic service media for categories and subcategories
+- [ ] Owner-managed photo upload/display for services, categories, homepage banners and mechanic profiles (no 3D image generation)
+- [ ] Mechanic profile photos require Owner approval before customer visibility
+- [ ] Owner can replace or remove mechanic photos; customer view reflects the currently approved photo
 - [ ] All 10 service categories and detailed subcategories
 - [ ] Service detail and pricing screens
 - [ ] India location selector: state, city, district, area, pincode
@@ -31,8 +34,14 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Branding, logo, favicon and tagline manager
 - [ ] Theme and dashboard color manager
 - [ ] Homepage section builder and ordering
-- [ ] Banner and 3D media manager
+- [ ] Banner, service and category photo upload/replace/delete manager
+- [ ] Mechanic profile photo approval and upload/replace/delete manager
 - [ ] Category, subcategory and service manager
+- [ ] Owner can increase, decrease or edit service/subcategory base prices at any time
+- [ ] Mechanic custom-price proposals: review, approve, reject or set a mechanic-specific price
+- [ ] Customer sees only the applicable Owner-approved price before booking
+- [ ] Lock the agreed price on confirmed bookings; later price edits must not alter existing bookings
+- [ ] Price change history: old/new price, actor, timestamp and approval status
 - [ ] Pricing, fees and tax manager
 - [ ] Commission rules with validation/effective dates
 - [ ] Booking, time-slot and assignment rules
@@ -51,8 +60,9 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Inspect and select/confirm PocketBase architecture
 - [ ] Collections, relations, indexes and validation
 - [ ] Database access rules and server-side authorization
-- [ ] Persist services, pricing, content and owner settings
+- [ ] Persist services, pricing, mechanic-specific approved prices, price history, photos and owner settings
 - [ ] Persist users, addresses, bookings and job events
+- [ ] Store booking price snapshots so later catalog edits do not change confirmed bookings
 - [ ] Backups and restore procedure
 
 ## 4. Authentication and security
@@ -62,6 +72,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Owner-only account provisioning; no public owner signup
 - [ ] Employee invite and permission assignment
 - [ ] Protected APIs and role-based access controls
+- [ ] Server-side authorization for price edits, mechanic price proposals/approvals and photo moderation
 - [ ] Session expiry, rate limits and secure password handling
 - [ ] Audit logs and re-authentication for sensitive actions
 - [ ] Security testing
@@ -117,11 +128,12 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Connected Owner dashboard service list to the central catalog.
 
 - [ ] Owner Control Center frontend screens: code committed; awaiting successful CI build and browser verification.
+- [ ] Owner photo management, service price editing and mechanic custom-price approval: requirements recorded; implementation and verification pending.
 
 ## Not yet verified
 - [ ] Run npm install and npm run build in a real build environment.
 - [ ] Browser/device testing.
-- [ ] Backend, authentication, OTP, payment and GPS integrations.
+- [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, payment and GPS integrations.
 - [ ] Production security and end-to-end testing.
 
 ## Owner approvals required before external integrations
