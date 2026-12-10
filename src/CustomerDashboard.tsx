@@ -49,7 +49,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const chooseService=(name:string)=>{const item=serviceCatalog.find(s=>s.name===name)??serviceCatalog[0];setService(item.name);setSubcategory(item.subcategories[0]?.name??'General service')}
   const submitBooking=async()=>{
     if(!signedIn){flash('Customer account se secure login karein.');return}
-    if(!date||!address.trim()||!pincode.trim()||!/^\\d{6}$/.test(pincode)||!area.trim()||!stateName.trim()){flash('Appointment date, full address, city, state aur PIN code bharein.');return}
+    if(!date||!address.trim()||!pincode.trim()||!/^\d{6}$/.test(pincode)||!area.trim()||!stateName.trim()){flash('Appointment date, full address, city, state aur PIN code bharein.');return}
     setBusy(true)
     try{
       await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue})
