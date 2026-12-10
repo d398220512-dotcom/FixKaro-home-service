@@ -39,3 +39,58 @@
 .service-card-featured:hover{border-top-color:var(--orange);box-shadow:0 16px 35px #2223}
 @media(max-width:900px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(180px,auto)}}
 @media(max-width:640px){.hero-photo-placeholder{padding:24px}.hero-photo-placeholder>strong{font-size:24px}.photo-placeholder-mark{width:55px;height:55px}.service-grid{gap:10px;grid-auto-rows:minmax(176px,auto)}.service-card{padding:15px 12px 13px;min-height:176px}.service-card-featured{grid-column:span 2;grid-row:span 1;min-height:205px;padding:19px}.service-card-featured .service-name{font-size:21px}.service-card .service-name{font-size:12px}.service-card .service-detail{font-size:9px}.service-card .service-icon{width:38px;height:38px;margin-bottom:14px}.service-card .service-bottom{font-size:8px}.service-card .service-bottom b{font-size:10px}}
+
+
+/* Priority 3: clearer type hierarchy and a recognizable FixKaro mark */
+:root{
+  --font-body:'DM Sans',sans-serif;
+  --font-display:'Manrope',sans-serif;
+  font-family:var(--font-body);
+  font-optical-sizing:auto;
+}
+body{font-family:var(--font-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2,h3,.brand,.dash-top h2,.dash-welcome h3,.dash-panel h3{
+  font-family:var(--font-display);
+  text-wrap:balance;
+}
+p{ text-wrap:pretty; }
+.brand{letter-spacing:-.8px;line-height:1.05}
+.brand small{letter-spacing:1.1px;line-height:1.35}
+.brand-mark.brand-monogram{
+  font:800 15px/1 var(--font-display);
+  letter-spacing:-1px;
+  border-radius:12px 12px 12px 4px;
+  background:linear-gradient(145deg,#ff944c 0%,#F07824 58%,#d95e12 100%);
+  box-shadow:0 5px 12px #f0782430,inset 0 1px 0 #ffffff65;
+  position:relative;
+}
+.brand-mark.brand-monogram:after{
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:1px solid #ffffff70;
+  border-radius:8px 8px 8px 3px;
+  pointer-events:none;
+}
+.service-icon,.portal-icon,.float-icon,.promise-list>div>svg,.step>svg{
+  flex-shrink:0;
+}
+.service-icon svg,.portal-icon svg,.float-icon svg,.promise-list>div>svg,.step>svg{
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.section-heading h2,.why-panel h2,.final-cta h2{
+  line-height:1.14;
+  letter-spacing:-1.35px;
+}
+.hero h1{line-height:1.08;letter-spacing:-2.2px}
+.hero-lead,.section-heading>p,.why-panel>div:first-child>p{
+  line-height:1.78;
+}
+.btn{letter-spacing:.01em}
+@media(max-width:640px){
+  .hero h1{line-height:1.1;letter-spacing:-1.8px}
+  .section-heading h2,.why-panel h2,.final-cta h2{line-height:1.16;letter-spacing:-1px}
+  .brand-mark.brand-monogram{font-size:14px}
+}
