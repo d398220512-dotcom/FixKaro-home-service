@@ -4,7 +4,7 @@ import PublicPolicies from './PublicPolicies'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
-  Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
+  Clock3, MapPin, Menu, Mail, ShieldCheck, Wrench, X,
   Home, UserRound, BriefcaseBusiness, LayoutDashboard
 } from 'lucide-react'
 
@@ -41,7 +41,7 @@ function App() {
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
           <a href="#portals" onClick={() => setMenuOpen(false)}>Portals</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="mailto:divakarm552@gmail.com"><Mail size={16} /> Email support</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -52,7 +52,7 @@ function App() {
             <h1>Your home deserves<br /><em>the best care.</em></h1>
             <p className="hero-lead">Reliable professionals for repairs, maintenance and everyday home needs. Book with confidence, right from your phone.</p>
             <div className="hero-actions"><button className="btn btn-primary" onClick={() => startBooking()}>Explore services <ArrowRight size={18} /></button><a className="text-link" href="#how">How FixKaro works <ArrowRight size={16} /></a></div>
-            <div className="hero-proof"><div className="avatar-stack"><i>F</i><i>K</i><i>+</i></div><div><strong>Care you can count on</strong><small>Transparent service experience</small></div><div className="proof-rating"><Star size={15} fill="currentColor" /> 4.8 <small>service promise</small></div></div>
+            <div className="hero-proof"><div><strong>Clear service details before booking</strong><small>Choose a service and review its demo starting price.</small></div></div>
           </div>
           <div className="hero-art">
             <div className="hero-image"><img src="https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1100&q=85" alt="Professional technician working on a home repair" /></div>
