@@ -55,7 +55,7 @@ function App() {
             <div className="hero-proof"><div><strong>Clear service details before booking</strong><small>Choose a service and review its demo starting price.</small></div></div>
           </div>
           <div className="hero-art">
-            <div className="hero-image"><img src="https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1100&q=85" alt="Professional technician working on a home repair" /></div>
+            <div className="hero-image hero-photo-placeholder" role="img" aria-label="FixKaro service photography placeholder"><div className="photo-placeholder-mark"><Wrench size={34} /></div><span className="photo-placeholder-kicker">FIXKARO FIELD PHOTOGRAPHY</span><strong>Real service moments.<br />Coming soon.</strong><small>Authentic project photos will appear here.</small></div>
             <div className="floating-card float-top"><span className="float-icon"><BadgeCheck size={19} /></span><div><strong>Professional care</strong><small>Service-first experience</small></div></div>
             <div className="floating-card float-bottom"><span className="float-icon orange"><CalendarDays size={19} /></span><div><strong>Easy booking</strong><small>Choose a service to get started</small></div></div>
             <div className="hero-orbit" />
@@ -73,7 +73,7 @@ function App() {
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          <div className="service-grid">{services.map(({ name, detail, price, icon: Icon }) => <button className="service-card" key={name} onClick={() => startBooking(name)}><span className="service-icon"><Icon size={25} /></span><span className="service-name">{name}</span><span className="service-detail">{detail}</span><span className="service-bottom"><span>Starting at <b>{price}</b></span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>)}</div>
+          <div className="service-grid">{services.map(({ name, detail, price, icon: Icon }, index) => <button className={`service-card ${index === 0 ? "service-card-featured" : "service-card-compact"}`} key={name} onClick={() => startBooking(name)}><span className="service-card-topline"><span className="service-icon"><Icon size={24} /></span><span className="service-index">{String(index + 1).padStart(2, "0")}</span></span><span className="service-name">{name}</span><span className="service-detail">{detail}</span><span className="service-bottom"><span>Demo starting price <b>{price}</b></span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>)}</div>
           <p className="price-note">*Displayed prices are illustrative starting prices for the demo and can be edited from the Owner Dashboard in the next development phase.</p>
         </section>
 
