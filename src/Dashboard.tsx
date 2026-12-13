@@ -19,6 +19,8 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
   const [aadhaar, setAadhaar] = useState('')
   const [aadhaarPhoto, setAadhaarPhoto] = useState<File | null>(null)
   const [password, setPassword] = useState('')
+  const [phoneOtp, setPhoneOtp] = useState('')
+  const [emailOtp, setEmailOtp] = useState('')
   const [ageConfirmed, setAgeConfirmed] = useState(false)
   const isCustomer = role === 'customer'
   const title = isCustomer ? 'Customer' : 'Mechanic'
@@ -48,13 +50,13 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     <form onSubmit={submit}>
       {mode === 'signup' ? <>
         <label style={labelStyle}>Full Name<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Enter full name" required /></label>
-        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={() => setNotice('WhatsApp OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label>
+        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={() => setNotice('WhatsApp OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>WhatsApp OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={phoneOtp} onChange={e => setPhoneOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit OTP" /></label>
         {isCustomer ? <>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
         </> : <>
-          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required/><button type="button" onClick={() => setNotice('Email OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label>
+          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required/><button type="button" onClick={() => setNotice('Email OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>Email OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit email OTP" /></label>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
