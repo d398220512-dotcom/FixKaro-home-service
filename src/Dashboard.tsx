@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import OwnerDashboard from './OwnerDashboard'
 import CustomerDashboard from './CustomerDashboard'
 import MechanicDashboard from './MechanicDashboard'
@@ -5,9 +6,80 @@ import EmployeeDashboard from './EmployeeDashboard'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
+function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose: () => void }) {
+  const [mode, setMode] = useState<'signup' | 'login'>('signup')
+  const [aadhaarType, setAadhaarType] = useState<'number' | 'photo'>('number')
+  const [notice, setNotice] = useState('')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [pin, setPin] = useState('')
+  const [address, setAddress] = useState('')
+  const [confirmAddress, setConfirmAddress] = useState('')
+  const [category, setCategory] = useState('')
+  const [experience, setExperience] = useState('')
+  const [aadhaar, setAadhaar] = useState('')
+  const [aadhaarPhoto, setAadhaarPhoto] = useState<File | null>(null)
+  const [password, setPassword] = useState('')
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const isCustomer = role === 'customer'
+  const title = isCustomer ? 'Customer' : 'Mechanic'
+  const inputStyle = { width: '100%', padding: '12px', border: '1px solid #dfe3e8', borderRadius: 9, marginTop: 6, boxSizing: 'border-box' as const }
+  const labelStyle = { display: 'block', margin: '12px 0', fontSize: 13, fontWeight: 650 as const, color: '#414852' }
+  const buttonStyle = { border: 0, borderRadius: 9, padding: '12px 16px', background: '#f07824', color: '#fff', fontWeight: 700 as const, cursor: 'pointer' }
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    if (mode === 'signup') {
+      if (address.trim() !== confirmAddress.trim()) { setNotice('Address aur Confirm Address match nahi karte.'); return }
+      if (!/^\\d{6}$/.test(pin)) { setNotice('6-digit PIN Code enter karein.'); return }
+      if (isCustomer && (!name.trim() || !phone.trim() || !address.trim() || !password)) { setNotice('Customer signup ke required fields bharein.'); return }
+      if (!isCustomer && (!name.trim() || !phone.trim() || !email.trim() || !category || !password || !ageConfirmed || (aadhaarType === 'number' ? !/^\\d{12}$/.test(aadhaar) : !aadhaarPhoto))) { setNotice('Mechanic signup ke required fields complete karein.'); return }
+    }
+    setNotice('Form ready hai, lekin account creation/login backend abhi activate nahi hai. OTP aur account provisioning connect hone ke baad hi account banega.')
+  }
+  return <div style={{ width: 'min(680px, 96vw)', maxHeight: '94vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 24, boxSizing: 'border-box', color: '#242832' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+      <div><small style={{ color: '#e36d1c', fontWeight: 800, letterSpacing: 1 }}>FIXKARO / {title.toUpperCase()}</small><h2 style={{ margin: '6px 0 2px' }}>{title} {mode === 'signup' ? 'Sign Up' : 'Login'}</h2><p style={{ margin: 0, color: '#777f89', fontSize: 13 }}>{isCustomer ? 'Book and manage your home services.' : 'Register your skills and get Owner approval to receive jobs.'}</p></div>
+      <button onClick={onClose} aria-label="Close" style={{ border: 0, background: '#f3f4f6', borderRadius: 8, padding: 10, cursor: 'pointer' }}>✕</button>
+    </div>
+    <div style={{ display: 'flex', gap: 8, margin: '20px 0' }}>
+      <button onClick={() => { setMode('signup'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'signup' ? '#f07824' : '#f1f2f4', color: mode === 'signup' ? '#fff' : '#4b5563' }}>Sign Up</button>
+      <button onClick={() => { setMode('login'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'login' ? '#f07824' : '#f1f2f4', color: mode === 'login' ? '#fff' : '#4b5563' }}>Login</button>
+    </div>
+    <div style={{ padding: 11, background: '#fff6e9', border: '1px solid #ffdfbf', borderRadius: 9, color: '#88501e', fontSize: 12, marginBottom: 14 }}>Account security activation pending: phone/email OTP delivery and secure account provisioning are not yet connected.</div>
+    <form onSubmit={submit}>
+      {mode === 'signup' ? <>
+        <label style={labelStyle}>Full Name<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Enter full name" required /></label>
+        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={() => setNotice('WhatsApp OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label>
+        {isCustomer ? <>
+          <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
+          <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
+          <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
+        </> : <>
+          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required/><button type="button" onClick={() => setNotice('Email OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label>
+          <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
+          <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
+          <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
+          <label style={labelStyle}>Work Category<select style={inputStyle} value={category} onChange={e => setCategory(e.target.value)} required><option value="">Select your work</option>{['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs & Maintenance'].map(x => <option key={x}>{x}</option>)}</select></label>
+          <label style={labelStyle}>Experience<input style={inputStyle} value={experience} onChange={e => setExperience(e.target.value)} placeholder="e.g. 3 years" /></label>
+          <fieldset style={{ border: '1px solid #e4e7eb', borderRadius: 9, padding: 12 }}><legend style={{ fontSize: 13, fontWeight: 700 }}>Aadhaar (choose one)</legend><label><input type="radio" checked={aadhaarType === 'number'} onChange={() => setAadhaarType('number')} /> Aadhaar Number</label><label style={{ marginLeft: 18 }}><input type="radio" checked={aadhaarType === 'photo'} onChange={() => setAadhaarType('photo')} /> Aadhaar Card Photo</label>{aadhaarType === 'number' ? <input style={inputStyle} inputMode="numeric" maxLength={12} value={aadhaar} onChange={e => setAadhaar(e.target.value.replace(/\\D/g, ''))} placeholder="12-digit Aadhaar number" /> : <input style={inputStyle} type="file" accept="image/*,.pdf" onChange={e => setAadhaarPhoto(e.target.files?.[0] || null)} />}</fieldset>
+          <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 9 }}><input type="checkbox" checked={ageConfirmed} onChange={e => setAgeConfirmed(e.target.checked)} /> I confirm that I am 18 years or older.</label>
+          <p style={{ fontSize: 12, color: '#777' }}>Mechanic account Owner approval ke baad hi jobs receive kar sakta hai. Aadhaar details ko secure storage aur restricted access ke saath hi enable kiya jayega.</p>
+        </>}
+        <label style={labelStyle}>Create Password<input style={inputStyle} type="password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" required /></label>
+        <button style={buttonStyle} type="submit">Continue Sign Up</button>
+      </> : <>
+        <label style={labelStyle}>{isCustomer ? 'Registered WhatsApp Mobile Number' : 'Registered Mobile Number or Email'}<input style={inputStyle} value={isCustomer ? phone : (email || phone)} onChange={e => isCustomer ? setPhone(e.target.value) : setEmail(e.target.value)} placeholder={isCustomer ? '+91XXXXXXXXXX' : 'Mobile or email'} required /></label>
+        <label style={labelStyle}>Password<input style={inputStyle} type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required /></label>
+        <button style={buttonStyle} type="submit">Login</button>
+      </>}
+    </form>
+    {notice && <p role="status" style={{ padding: 12, background: '#f4f7fb', borderRadius: 9, fontSize: 13, lineHeight: 1.5 }}>{notice}</p>}
+  </div>
+}
+
 export default function Dashboard({role,onClose}:{role:Role,onClose:()=>void}) {
   if(role==='owner') return <OwnerDashboard onClose={onClose}/>
-  if(role==='customer') return <CustomerDashboard onClose={onClose}/>
-  if(role==='mechanic') return <MechanicDashboard onClose={onClose}/>
-  return <EmployeeDashboard onClose={onClose}/>
+  if(role==='employee') return <EmployeeDashboard onClose={onClose}/>
+  return <div className="dash-backdrop">{role === 'customer' || role === 'mechanic' ? <AuthPortal role={role} onClose={onClose}/> : null}</div>
 }
