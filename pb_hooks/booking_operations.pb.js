@@ -197,18 +197,14 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
  const due=b.get("agreedAmountPaise");if(d.amountPaise!==due)throw new BadRequestError("Payment amount does not match the agreed booking price.");
  if(d.method!=="cash")throw new BadRequestError("Online payment requires verified payment-provider integration.");
  b.set("paymentStatus","customer_confirmed_cash");b.set("paymentMethod","cash");b.set("paidAmountPaise",due);b.set("paidAt",new Date().toISOString());e.app.save(b);
- const cp=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:e.auth.id});
- if(!cp.length||!cp[0].get("phone"))throw new BadRequestError("Customer phone is unavailable.");
- fkJobOtpIssue(e.app,b,"completion",cp[0].get("phone"));
- fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; completion OTP issued");
- return e.json(200,{ok:true,completionOtpSent:true,expiresInSeconds:300,paymentStatus:"customer_confirmed_cash"});
+ fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; mechanic may now complete the job without another OTP.");
+ return e.json(200,{ok:true,paymentStatus:"customer_confirmed_cash"});
 },$apis.requireAuth());
 
 // Mechanic verifies second OTP; server then completes job and creates immutable invoice.
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
- fkJobRole(e,["mechanic"]);const d=fkJobBody(e,{otp:""});const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
- if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash"&&b.get("paymentStatus")!=="paid")throw new BadRequestError("Customer must confirm cash or verify online payment before completion OTP.");
- fkJobVerifyOtp(e.app,b.id,"completion",String(d.otp||""));
+ fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
+ if(b.get("status")!=="completion_pending"||["customer_confirmed_cash","paid"].indexOf(b.get("paymentStatus"))<0)throw new BadRequestError("Customer payment must be confirmed before completing this job.");
  b.set("status","completed");b.set("completedAt",new Date().toISOString());e.app.save(b);
  const existing=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});
  let invoiceId="";
@@ -217,7 +213,7 @@ routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
   inv.set("booking",b.id);inv.set("invoiceNumber","FKI-"+Date.now().toString(36).toUpperCase());inv.set("customer",b.get("customer"));inv.set("mechanic",e.auth.id);
   inv.set("serviceName",service.get("name"));inv.set("amountPaise",b.get("paidAmountPaise"));inv.set("paymentMethod",b.get("paymentMethod"));inv.set("issuedAt",new Date().toISOString());e.app.save(inv);invoiceId=inv.id;
  }
- fkJobAudit(e.app,e.auth.id,"completed",b.id,"Completion OTP verified; invoice "+invoiceId+" issued");
+ fkJobAudit(e.app,e.auth.id,"completed",b.id,"Payment confirmed; mechanic clicked Complete Job; invoice "+invoiceId+" issued");
  return e.json(200,{id:b.id,status:"completed",invoiceId:invoiceId});
 },$apis.requireAuth());
 

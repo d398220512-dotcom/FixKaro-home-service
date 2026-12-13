@@ -7,4 +7,4 @@ export async function requestArrivalOtp(id:string){return client().send<{status:
 export async function verifyArrivalOtp(id:string,otp:string){return client().send<{status:string}>(`/api/fixkaro/mechanic/jobs/${encodeURIComponent(id)}/arrive`,{method:'POST',body:{otp}})}
 export async function startMechanicWork(id:string){return client().send<{status:string}>(`/api/fixkaro/mechanic/jobs/${encodeURIComponent(id)}/work-start`,{method:'POST',body:{}})}
 export async function requestJobCompletion(id:string){return client().send<{status:string}>(`/api/fixkaro/mechanic/jobs/${encodeURIComponent(id)}/completion-request`,{method:'POST',body:{}})}
-export async function completeMechanicJob(id:string,otp:string){return client().send<{status:string;invoiceId:string}>(`/api/fixkaro/mechanic/jobs/${encodeURIComponent(id)}/complete`,{method:'POST',body:{otp}})}
+export async function completeMechanicJob(id:string){return client().send<{status:string;invoiceId:string}>(`/api/fixkaro/mechanic/jobs/${encodeURIComponent(id)}/complete`,{method:'POST',body:{}})}
