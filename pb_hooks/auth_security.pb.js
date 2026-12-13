@@ -1,5 +1,5 @@
 // FixKaro authentication and authorization hooks.
-// SMS delivery is intentionally fail-closed until a trusted SMS provider adapter is configured.
+// WhatsApp delivery is intentionally fail-closed until the official WhatsApp Cloud API adapter is configured.
 // Never return OTP values from these routes or store them in plaintext.
 
 function fkAuthRequireRole(e, roles) {
@@ -30,20 +30,20 @@ function fkOtpHash(phone, otp, purpose) {
   return $security.sha256(phone + ":" + purpose + ":" + otp + ":" + $os.getenv("FIXKARO_OTP_PEPPER"));
 }
 function fkSendOtp(phone, otp, purpose) {
-  const url = $os.getenv("FIXKARO_SMS_WEBHOOK_URL");
-  const token = $os.getenv("FIXKARO_SMS_WEBHOOK_TOKEN");
+  const url = $os.getenv("FIXKARO_WHATSAPP_OTP_WEBHOOK_URL");
+  const token = $os.getenv("FIXKARO_WHATSAPP_OTP_WEBHOOK_TOKEN");
   if (!url || !token || !$os.getenv("FIXKARO_OTP_PEPPER")) {
-    throw new InternalServerError("SMS verification is not configured. Please try again later.");
+    throw new InternalServerError("WhatsApp OTP is not configured. Please try again later.");
   }
   const response = $http.send({
     url: url,
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-    body: JSON.stringify({ phone: phone, otp: otp, purpose: purpose, brand: "FixKaro" }),
+    body: JSON.stringify({ phone: phone, otp: otp, purpose: purpose, channel: "whatsapp", template: "fixkaro_authentication", brand: "FixKaro" }),
     timeout: 15
   });
   if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw new InternalServerError("OTP delivery failed. Please request a new code.");
+    throw new InternalServerError("WhatsApp OTP delivery failed. Please request a new code.");
   }
 }
 function fkMakeOtp() {
@@ -64,7 +64,7 @@ routerAdd("POST", "/api/fixkaro/auth/otp/request", (e) => {
   const data = fkAuthBody(e, { phone: "", purpose: "login" });
   const phone = fkNormalizePhone(data.phone);
   const purpose = String(data.purpose || "login");
-  if (["login", "signup", "password_reset"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
+  if (purpose !== "signup") throw new BadRequestError("WhatsApp OTP is only used once during signup. Use password login.");
   const now = Date.now();
   const recent = e.app.findRecordsByFilter(
     "auth_challenges", "phone = {:phone} && created >= {:since}",
@@ -98,7 +98,7 @@ routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
   const phone = fkNormalizePhone(data.phone);
   const purpose = String(data.purpose || "login");
   const otp = String(data.otp || "");
-  if (["login", "signup", "password_reset"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
+  if (purpose !== "signup") throw new BadRequestError("WhatsApp OTP is only used once during signup. Use password login.");
   if (!/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
   const challenge = fkFindChallenge(e.app, phone, purpose);
   if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
@@ -203,7 +203,7 @@ function fkSendEmailOtp(email, otp) {
     body: JSON.stringify({ email: email, otp: otp, purpose: "mechanic_signup", brand: "FixKaro" }),
     timeout: 15
   });
-  if (response.statusCode < 200 || response.statusCode >= 300) throw new InternalServerError("Email OTP delivery failed. Please request a new code.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new InternalServerError("Email WhatsApp OTP delivery failed. Please request a new code.");
 }
 routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
   const data = fkAuthBody(e, { email: "" });
