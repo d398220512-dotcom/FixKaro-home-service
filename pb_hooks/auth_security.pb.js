@@ -182,3 +182,62 @@ routerAdd("GET", "/api/fixkaro/employee/access", (e) => {
 // Password reset email is provided by PocketBase's built-in auth flow.
 // The client must call collection("users").requestPasswordReset(email) over HTTPS;
 // configure SMTP in PocketBase settings and keep reset tokens single-use.
+
+
+// Mechanic registration email OTP. Configure a trusted transactional-email webhook;
+// requests fail closed when provider credentials are absent.
+function fkNormalizeEmail(email) {
+  const value = String(email || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) throw new BadRequestError("Enter a valid email address.");
+  return value;
+}
+function fkSendEmailOtp(email, otp) {
+  const url = $os.getenv("FIXKARO_EMAIL_OTP_WEBHOOK_URL");
+  const token = $os.getenv("FIXKARO_EMAIL_OTP_WEBHOOK_TOKEN");
+  if (!url || !token || !$os.getenv("FIXKARO_OTP_PEPPER")) {
+    throw new InternalServerError("Email OTP is not configured. Please try again later.");
+  }
+  const response = $http.send({
+    url: url, method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+    body: JSON.stringify({ email: email, otp: otp, purpose: "mechanic_signup", brand: "FixKaro" }),
+    timeout: 15
+  });
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new InternalServerError("Email OTP delivery failed. Please request a new code.");
+}
+routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
+  const data = fkAuthBody(e, { email: "" });
+  const email = fkNormalizeEmail(data.email);
+  const now = Date.now();
+  const recent = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && created >= {:since}", "-created", 5, 0, {
+    email: email, since: new Date(now - 15 * 60 * 1000).toISOString()
+  });
+  if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
+  const previous = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && consumed = false", "-created", 1, 0, { email: email });
+  if (previous.length && now - new Date(previous[0].get("created")).getTime() < 30 * 1000) throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
+  const otp = fkMakeOtp();
+  fkSendEmailOtp(email, otp);
+  e.app.runInTransaction((txApp) => {
+    const old = txApp.findRecordsByFilter("email_auth_challenges", "email = {:email} && consumed = false", "-created", 1, 0, { email: email });
+    if (old.length) { old[0].set("consumed", true); txApp.save(old[0]); }
+    const r = new Record(txApp.findCollectionByNameOrId("email_auth_challenges"));
+    r.set("email", email); r.set("codeHash", $security.sha256(email + ":mechanic_signup:" + otp + ":" + $os.getenv("FIXKARO_OTP_PEPPER")));
+    r.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString()); r.set("attempts", 0); r.set("consumed", false);
+    txApp.save(r);
+  });
+  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
+});
+routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
+  const data = fkAuthBody(e, { email: "", otp: "" });
+  const email = fkNormalizeEmail(data.email); const otp = String(data.otp || "");
+  if (!/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
+  const rows = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && consumed = false", "-created", 1, 0, { email: email });
+  if (!rows.length) throw new BadRequestError("OTP expired or invalid. Request a new code.");
+  const challenge = rows[0];
+  if (new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) throw new BadRequestError("OTP expired or invalid. Request a new code.");
+  const expected = String(challenge.get("codeHash"));
+  const actual = $security.sha256(email + ":mechanic_signup:" + otp + ":" + $os.getenv("FIXKARO_OTP_PEPPER"));
+  if (expected !== actual) { challenge.set("attempts", challenge.get("attempts") + 1); e.app.save(challenge); throw new BadRequestError("OTP is incorrect."); }
+  challenge.set("consumed", true); e.app.save(challenge);
+  return e.json(200, { verified: true });
+});
