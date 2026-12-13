@@ -57,7 +57,7 @@ export async function loadMyCustomerBookings() {
 
 export async function confirmCashPayment(bookingId: string, amountPaise: number) {
   const { client } = requireRole('customer')
-  return client.send<{ ok: boolean; completionOtpSent: boolean }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-confirm`, {
+  return client.send<{ ok: boolean; paymentStatus: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-confirm`, {
     method: 'POST', body: { method: 'cash', amountPaise },
   })
 }
@@ -84,7 +84,7 @@ export async function createOnlinePaymentOrder(bookingId: string, provider: 'cas
 }
 export async function verifyOnlinePayment(bookingId: string, providerOrderId: string) {
   const { client } = requireRole('customer')
-  return client.send<{ verified: boolean; status: string; completionOtpSent?: boolean; amountPaise?: number; provider?: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-verify`, {
+  return client.send<{ verified: boolean; status: string; amountPaise?: number; provider?: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-verify`, {
     method: 'POST', body: { providerOrderId },
   })
 }
