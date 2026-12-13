@@ -94,3 +94,21 @@
  .customer-service-card-body{padding:9px}
  .customer-category-hero{padding:18px}
 }
+
+
+/* Flipkart-style horizontal service category rail */
+.customer-category-rail{display:flex;gap:18px;overflow-x:auto;overscroll-behavior-x:contain;padding:10px 2px 15px;margin:10px 0 18px;scrollbar-width:none;border-bottom:1px solid #edf0f3}
+.customer-category-rail::-webkit-scrollbar{display:none}
+.customer-category-rail-item{flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:7px;border:0;background:transparent;color:#303640;cursor:pointer;padding:4px 3px 9px;border-bottom:3px solid transparent}
+.customer-category-rail-item.active{border-bottom-color:#f07824;color:#d96317}
+.customer-category-rail-icon{width:58px;height:58px;border-radius:15px;display:grid;place-items:center;background:#fff0e5;color:#d96317;box-shadow:0 2px 8px #17203312}
+.customer-category-rail-item b{font-size:11px;line-height:1.25;text-align:center;max-width:88px}
+.owner-category-list{display:grid;gap:9px;margin-top:18px}
+.owner-category-row{display:flex;align-items:center;gap:9px;border:1px solid #eceef1;border-radius:10px;padding:9px;min-width:0}
+.owner-category-thumb{width:48px;height:48px;border-radius:8px;background:#fff0e5;color:#d96317;display:grid;place-items:center;overflow:hidden;flex:0 0 auto}
+.owner-category-thumb img{width:100%;height:100%;object-fit:cover}
+.owner-category-info{flex:1;min-width:0}
+.owner-category-info b,.owner-category-info small{display:block;overflow:hidden;text-overflow:ellipsis}
+.owner-category-info small{font-size:10px;color:#858b94;margin-top:4px}
+.owner-category-row button{border:1px solid #e6e8eb;background:#fff;border-radius:7px;padding:7px;font-size:11px;display:flex;align-items:center;gap:3px}
+@media(max-width:700px){.customer-category-rail{gap:12px}.customer-category-rail-item{flex-basis:76px}.customer-category-rail-icon{width:52px;height:52px}.owner-category-row{flex-wrap:wrap}.owner-category-info{flex-basis:calc(100% - 65px)}}
