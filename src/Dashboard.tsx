@@ -1,7 +1,5 @@
 import { useState } from 'react'
 import OwnerDashboard from './OwnerDashboard'
-import CustomerDashboard from './CustomerDashboard'
-import MechanicDashboard from './MechanicDashboard'
 import EmployeeDashboard from './EmployeeDashboard'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
@@ -81,5 +79,5 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
 export default function Dashboard({role,onClose}:{role:Role,onClose:()=>void}) {
   if(role==='owner') return <OwnerDashboard onClose={onClose}/>
   if(role==='employee') return <EmployeeDashboard onClose={onClose}/>
-  return <div className="dash-backdrop">{role === 'customer' || role === 'mechanic' ? <AuthPortal role={role} onClose={onClose}/> : null}</div>
+  return role === 'customer' || role === 'mechanic' ? <AuthPortal role={role} onClose={onClose}/> : null
 }
