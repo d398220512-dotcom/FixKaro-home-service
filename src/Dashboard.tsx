@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import OwnerDashboard from './OwnerDashboard'
 import EmployeeDashboard from './EmployeeDashboard'
+import { loginWithPassword, requestCustomerOtp, verifyCustomerOtp, requestMechanicEmailOtp, verifyMechanicEmailOtp } from './services/auth'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
@@ -22,20 +23,47 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
   const [phoneOtp, setPhoneOtp] = useState('')
   const [emailOtp, setEmailOtp] = useState('')
   const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [phoneVerified, setPhoneVerified] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(false)
   const isCustomer = role === 'customer'
   const title = isCustomer ? 'Customer' : 'Mechanic'
   const inputStyle = { width: '100%', padding: '12px', border: '1px solid #dfe3e8', borderRadius: 9, marginTop: 6, boxSizing: 'border-box' as const }
   const labelStyle = { display: 'block', margin: '12px 0', fontSize: 13, fontWeight: 650 as const, color: '#414852' }
   const buttonStyle = { border: 0, borderRadius: 9, padding: '12px 16px', background: '#f07824', color: '#fff', fontWeight: 700 as const, cursor: 'pointer' }
-  const submit = (event: React.FormEvent) => {
+  const sendPhoneOtp = async () => {
+    try { await requestCustomerOtp(phone, 'signup'); setNotice('WhatsApp OTP request sent.'); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'WhatsApp OTP request failed.'); }
+  }
+  const verifyPhone = async () => {
+    try { await verifyCustomerOtp(phone, phoneOtp, 'signup'); setPhoneVerified(true); setNotice('Mobile number verified.'); }
+    catch (error) { setPhoneVerified(false); setNotice(error instanceof Error ? error.message : 'Mobile OTP verification failed.'); }
+  }
+  const sendEmailOtp = async () => {
+    try { await requestMechanicEmailOtp(email); setNotice('Email OTP request sent.'); }
+    catch (error) { setNotice(error instanceof Error ? error.message : 'Email OTP request failed.'); }
+  }
+  const verifyEmail = async () => {
+    try { await verifyMechanicEmailOtp(email, emailOtp); setEmailVerified(true); setNotice('Email verified.'); }
+    catch (error) { setEmailVerified(false); setNotice(error instanceof Error ? error.message : 'Email OTP verification failed.'); }
+  }
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
-    if (mode === 'signup') {
-      if (address.trim() !== confirmAddress.trim()) { setNotice('Address aur Confirm Address match nahi karte.'); return }
-      if (!/^\\d{6}$/.test(pin)) { setNotice('6-digit PIN Code enter karein.'); return }
-      if (isCustomer && (!name.trim() || !phone.trim() || !address.trim() || !password)) { setNotice('Customer signup ke required fields bharein.'); return }
-      if (!isCustomer && (!name.trim() || !phone.trim() || !email.trim() || !category || !password || !ageConfirmed || (aadhaarType === 'number' ? !/^\\d{12}$/.test(aadhaar) : !aadhaarPhoto))) { setNotice('Mechanic signup ke required fields complete karein.'); return }
+    if (mode === 'login') {
+      try {
+        const identity = isCustomer ? phone.trim() : email.trim()
+        await loginWithPassword(identity, password)
+        setNotice('Login successful.')
+      } catch (error) { setNotice(error instanceof Error ? error.message : 'Login failed.') }
+      return
     }
-    setNotice('Form ready hai, lekin account creation/login backend abhi activate nahi hai. OTP aur account provisioning connect hone ke baad hi account banega.')
+    if (address.trim() !== confirmAddress.trim()) { setNotice('Address aur Confirm Address match nahi karte.'); return }
+    if (!/^\d{6}$/.test(pin)) { setNotice('6-digit PIN Code enter karein.'); return }
+    if (!phoneVerified) { setNotice('Pehle WhatsApp mobile OTP verify karein.'); return }
+    if (isCustomer && (!name.trim() || !address.trim() || !password)) { setNotice('Customer signup ke required fields bharein.'); return }
+    if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || (aadhaarType === 'number' ? !/^\d{12}$/.test(aadhaar) : !aadhaarPhoto))) {
+      setNotice('Mechanic signup ke required fields complete karein aur Email OTP verify karein.'); return
+    }
+    setNotice('Dono OTP verify ho gaye. Account provisioning endpoint abhi pending hai; registration abhi save nahi hui.')
   }
   return <div style={{ width: 'min(680px, 96vw)', maxHeight: '94vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 24, boxSizing: 'border-box', color: '#242832' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -46,17 +74,17 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
       <button onClick={() => { setMode('signup'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'signup' ? '#f07824' : '#f1f2f4', color: mode === 'signup' ? '#fff' : '#4b5563' }}>Sign Up</button>
       <button onClick={() => { setMode('login'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'login' ? '#f07824' : '#f1f2f4', color: mode === 'login' ? '#fff' : '#4b5563' }}>Login</button>
     </div>
-    <div style={{ padding: 11, background: '#fff6e9', border: '1px solid #ffdfbf', borderRadius: 9, color: '#88501e', fontSize: 12, marginBottom: 14 }}>Account security activation pending: phone/email OTP delivery and secure account provisioning are not yet connected.</div>
+    <div style={{ padding: 11, background: '#fff6e9', border: '1px solid #ffdfbf', borderRadius: 9, color: '#88501e', fontSize: 12, marginBottom: 14 }}>Signup OTP verification is connected to the PocketBase API. Account creation still needs its provisioning endpoint and provider environment settings.</div>
     <form onSubmit={submit}>
       {mode === 'signup' ? <>
         <label style={labelStyle}>Full Name<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Enter full name" required /></label>
-        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={() => setNotice('WhatsApp OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>WhatsApp OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={phoneOtp} onChange={e => setPhoneOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit OTP" /></label>
+        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={sendPhoneOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>WhatsApp OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={phoneOtp} onChange={e => setPhoneOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit OTP" /></label>
         {isCustomer ? <>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
         </> : <>
-          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required/><button type="button" onClick={() => setNotice('Email OTP delivery backend abhi connect nahi hai.')} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>Email OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit email OTP" /></label>
+          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required/><button type="button" onClick={sendEmailOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>Email OTP<input style={inputStyle} inputMode="numeric" maxLength={6} value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\\D/g, ''))} placeholder="Enter 6-digit email OTP" /></label>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
