@@ -222,10 +222,10 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
     if (old.length) { old[0].set("consumed", true); txApp.save(old[0]); }
     const r = new Record(txApp.findCollectionByNameOrId("email_auth_challenges"));
     r.set("email", email); r.set("codeHash", $security.sha256(email + ":mechanic_signup:" + otp + ":" + $os.getenv("FIXKARO_OTP_PEPPER")));
-    r.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString()); r.set("attempts", 0); r.set("consumed", false);
+    r.set("expiresAt", new Date(now + 60 * 1000).toISOString()); r.set("attempts", 0); r.set("consumed", false);
     txApp.save(r);
   });
-  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
+  return e.json(200, { ok: true, expiresInSeconds: 60, resendAfterSeconds: 30 });
 });
 routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
   const data = fkAuthBody(e, { email: "", otp: "" });
