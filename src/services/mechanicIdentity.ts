@@ -18,7 +18,7 @@ export async function loadMyMechanicDocuments() {
 export async function uploadMyMechanicDocument(input:{documentType:'aadhaar'|'pan';documentNumber:string;file:File}) {
   const pb=client(); if(role()!=='mechanic') throw new Error('Mechanic login required.');
   const form=new FormData(); form.append('mechanic',String(pb.authStore.model?.id)); form.append('documentType',input.documentType);
-  form.append('documentNumber',input.documentNumber); form.append('documentFile',input.file);
+  form.append('documentNumber',input.documentNumber.slice(-4)); form.append('documentFile',input.file);
   return pb.collection('mechanic_documents').create(form);
 }
 export async function loadOwnerMechanics() {
