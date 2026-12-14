@@ -13,8 +13,6 @@ const services = serviceCatalog.map(service => ({...service, price: `₹${servic
 const portalInfo = [
   { id: 'customer', title: 'Customer Portal', desc: 'Book services, track visits and manage your home service requests.', icon: UserRound },
   { id: 'mechanic', title: 'Mechanic Portal', desc: 'View assigned jobs, update work status and manage earnings.', icon: Wrench },
-  { id: 'owner', title: 'Owner Dashboard', desc: 'Manage services, pricing, bookings, mechanics and business settings.', icon: LayoutDashboard },
-  { id: 'employee', title: 'Employee Dashboard', desc: 'Role-based tools for operations, support, finance and marketing.', icon: BriefcaseBusiness },
 ]
 
 function App() {
@@ -22,9 +20,9 @@ function App() {
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const initialPath = window.location.pathname.replace(/\/$/, '')
-  const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
-  const [portal, setPortal] = useState(initialPortal)
-  const [showPortal, setShowPortal] = useState(initialPath === '' || initialPath === '/customer' || initialPath === '/mechanic')
+  const initialPortal = initialPath === '/mechanic' ? 'mechanic' : initialPath === '/owner-login' ? 'owner' : initialPath === '/employee-login' ? 'employee' : 'customer'
+  const [portal, setPortal] = useState<'customer'|'mechanic'|'owner'|'employee'>(initialPortal)
+  const [showPortal, setShowPortal] = useState(initialPath === '' || initialPath === '/customer' || initialPath === '/mechanic' || initialPath === '/owner-login' || initialPath === '/employee-login')
   const [showPolicies, setShowPolicies] = useState(false)
 
   const startBooking = (service = '') => {
@@ -83,14 +81,14 @@ function App() {
 
         <section className="section why-section" id="why"><div className="why-panel"><div><span className="eyebrow">THE FIXKARO PROMISE</span><h2>Good service starts<br />with peace of mind.</h2><p>We are building a home-service experience focused on clarity, convenience and care at every step.</p><button className="btn btn-primary" onClick={() => startBooking()}>Get started <ArrowRight size={17} /></button></div><div className="promise-list"><div><ShieldCheck /><span><b>Trust-focused experience</b><small>Clear service details and job updates.</small></span></div><div><Clock3 /><span><b>Convenience that fits your day</b><small>A simple journey designed around you.</small></span></div><div><BadgeCheck /><span><b>Transparent service journey</b><small>Know what to expect at each step.</small></span></div></div></div></section>
 
-        <section className="section portals-section" id="portals"><div className="section-heading"><div><span className="eyebrow">ONE PLATFORM, FOUR PORTALS</span><h2>Every role has<br />its own workspace.</h2></div><p>Separate experiences for customers, mechanics, owners and employees.</p></div><div className="portal-grid">{portalInfo.map(({ id, title, desc, icon: Icon }) => <button className="portal-card" key={id} onClick={() => { setPortal(id); setShowPortal(true) }}><span className="portal-icon"><Icon /></span><h3>{title}</h3><p>{desc}</p><span className="portal-link">Explore preview <ArrowRight size={16} /></span></button>)}</div></section>
+        <section className="section portals-section" id="portals"><div className="section-heading"><div><span className="eyebrow">ONE PLATFORM, FOUR PORTALS</span><h2>Every role has<br />its own workspace.</h2></div><p>Dedicated public access for customers and mechanics. Owner and employee access is restricted to private login URLs.</p></div><div className="portal-grid">{portalInfo.map(({ id, title, desc, icon: Icon }) => <button className="portal-card" key={id} onClick={() => { setPortal(id as 'customer'|'mechanic'); setShowPortal(true) }}><span className="portal-icon"><Icon /></span><h3>{title}</h3><p>{desc}</p><span className="portal-link">Explore preview <ArrowRight size={16} /></span></button>)}</div></section>
 
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
-      {showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} /></div>}
+      {showPortal && <div className="dash-backdrop"><Dashboard role={portal} onClose={() => { setShowPortal(false); if (portal === 'owner' || portal === 'employee') window.history.replaceState({}, '', '/') }} /></div>}
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
