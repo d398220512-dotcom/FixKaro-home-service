@@ -38,7 +38,7 @@ routerAdd("GET", "/api/fixkaro/mechanics/by-code/{code}/history", (e) => {
   const documents = docs.map((d) => ({ id: d.id, type: d.get("documentType"), maskedNumber: String(d.get("documentNumber") || "").replace(/^.*(.{4})$/, "•••• $1"), fileName: d.get("documentFile"), created: d.get("created") }));
   return e.json(200, { mechanicId: code,
     profile: { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone"), approvalStatus: profile.get("approvalStatus"), serviceAreas: profile.get("serviceAreas"), created: profile.get("created") },
-    account: user ? { email: user.get("email"), phone: user.get("phone"), created: user.get("created") } : null,
+    account: user ? { id: user.id, email: user.get("email"), phone: user.get("phone"), created: user.get("created") } : null,
     documents, bookings: history,
     totals: { bookings: history.length, completed: history.filter((x) => x.status === "completed").length, cancelled: history.filter((x) => x.status === "cancelled").length }
   });
