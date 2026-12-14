@@ -126,21 +126,7 @@ routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
   return e.json(200, { verified: true, accountExists: users.length === 1, next: purpose === "signup" ? "account_provisioning_required" : "verified" });
 });
 
-// Owner-controlled mechanic approval. KYC document bytes remain private; this endpoint only changes review state.
-routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
-  fkAuthRequireRole(e, ["owner"]);
-  const data = fkAuthBody(e, { decision: "", reason: "" });
-  if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid KYC decision.");
-  const profile = e.app.findRecordById("mechanic_profiles", e.request.pathValue("id"));
-  profile.set("approvalStatus", data.decision);
-  profile.set("kycStatus", data.decision);
-  profile.set("profilePhotoApproved", false);
-  e.app.runInTransaction((txApp) => {
-    txApp.save(profile);
-    fkAuthAudit(txApp, e.auth.id, "mechanic.kyc_" + data.decision, "mechanic_profiles", profile.id, JSON.stringify({ reason: String(data.reason || "").slice(0, 1000) }));
-  });
-  return e.json(200, { id: profile.id, approvalStatus: data.decision });
-}, $apis.requireAuth());
+// Mechanic identity documents are handled by mechanic_identity.pb.js; no KYC review endpoint is exposed.
 
 // Owner provisions employee department and active status. The target auth user must already exist.
 routerAdd("POST", "/api/fixkaro/employees/{id}/role", (e) => {
@@ -172,7 +158,7 @@ routerAdd("GET", "/api/fixkaro/employee/access", (e) => {
   const scopes = {
     bookings: ["bookings:read", "bookings:coordinate"],
     support: ["support:read", "support:respond"],
-    mechanic_operations: ["mechanics:read", "kyc:review_queue"],
+    mechanic_operations: ["mechanics:read", "mechanics:documents:read"],
     finance: ["finance:read", "cash:reconcile"],
     marketing: ["campaigns:read", "campaigns:draft"]
   };
