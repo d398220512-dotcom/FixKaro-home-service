@@ -21,7 +21,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
-  const initialPath = window.location.pathname.replace(/\\/$/, '')
+  const initialPath = window.location.pathname.replace(/\/$/, '')
   const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
   const isDirectPortal = initialPath === '/customer' || initialPath === '/mechanic'
   const [portal, setPortal] = useState(initialPortal)
