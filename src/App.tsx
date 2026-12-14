@@ -21,8 +21,18 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
-  const [portal, setPortal] = useState('customer')
-  const [showPortal, setShowPortal] = useState(false)
+  const initialPath = window.location.pathname.replace(/\/$/, '')
+  const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
+  const isDirectPortal = initialPath === '/customer' || initialPath === '/mechanic' || initialPath === ''
+  const [portal, setPortal] = useState(initialPortal)
+  const [showPortal, setShowPortal] = useState(isDirectPortal)
+
+  const openPortal = (role: string) => {
+    setPortal(role)
+    setShowPortal(true)
+    const path = role === 'mechanic' ? '/mechanic' : '/customer'
+    window.history.pushState({}, '', path)
+  }
   const [showPolicies, setShowPolicies] = useState(false)
 
   const startBooking = (service = '') => {
@@ -41,7 +51,7 @@ function App() {
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
           <a href="#portals" onClick={() => setMenuOpen(false)}>Portals</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-outline btn-small" onClick={() => openPortal('customer')}>Customer Login / Sign Up</button><button className="btn btn-outline btn-small" onClick={() => openPortal('mechanic')}>Mechanic Portal</button><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -81,7 +91,7 @@ function App() {
 
         <section className="section why-section" id="why"><div className="why-panel"><div><span className="eyebrow">THE FIXKARO PROMISE</span><h2>Good service starts<br />with peace of mind.</h2><p>We are building a home-service experience focused on clarity, convenience and care at every step.</p><button className="btn btn-primary" onClick={() => startBooking()}>Get started <ArrowRight size={17} /></button></div><div className="promise-list"><div><ShieldCheck /><span><b>Trust-focused experience</b><small>Clear service details and job updates.</small></span></div><div><Clock3 /><span><b>Convenience that fits your day</b><small>A simple journey designed around you.</small></span></div><div><BadgeCheck /><span><b>Transparent service journey</b><small>Know what to expect at each step.</small></span></div></div></div></section>
 
-        <section className="section portals-section" id="portals"><div className="section-heading"><div><span className="eyebrow">ONE PLATFORM, FOUR PORTALS</span><h2>Every role has<br />its own workspace.</h2></div><p>Separate experiences for customers, mechanics, owners and employees.</p></div><div className="portal-grid">{portalInfo.map(({ id, title, desc, icon: Icon }) => <button className="portal-card" key={id} onClick={() => { setPortal(id); setShowPortal(true) }}><span className="portal-icon"><Icon /></span><h3>{title}</h3><p>{desc}</p><span className="portal-link">Explore preview <ArrowRight size={16} /></span></button>)}</div></section>
+        <section className="section portals-section" id="portals"><div className="section-heading"><div><span className="eyebrow">ONE PLATFORM, FOUR PORTALS</span><h2>Every role has<br />its own workspace.</h2></div><p>Separate experiences for customers, mechanics, owners and employees.</p></div><div className="portal-grid">{portalInfo.map(({ id, title, desc, icon: Icon }) => <button className="portal-card" key={id} onClick={() => openPortal(id)}><span className="portal-icon"><Icon /></span><h3>{title}</h3><p>{desc}</p><span className="portal-link">Explore preview <ArrowRight size={16} /></span></button>)}</div></section>
 
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>

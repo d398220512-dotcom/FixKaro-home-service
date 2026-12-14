@@ -46,3 +46,18 @@ export async function requestPasswordReset(email: string) {
 export async function loginWithPassword(email: string, password: string): Promise<RecordAuthResponse<any>> {
   return requirePocketBase().collection('users').authWithPassword(email.trim(), password)
 }
+
+export async function requestMechanicEmailOtp(email: string) {
+  const normalized = email.trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) throw new Error('Enter a valid email address.')
+  return requirePocketBase().send<{ ok: boolean; expiresInSeconds: number; resendAfterSeconds: number }>('/api/fixkaro/auth/email-otp/request', {
+    method: 'POST', body: { email: normalized },
+  })
+}
+
+export async function verifyMechanicEmailOtp(email: string, otp: string) {
+  if (!/^\d{6}$/.test(otp)) throw new Error('Enter the six-digit email OTP.')
+  return requirePocketBase().send<{ verified: boolean }>('/api/fixkaro/auth/email-otp/verify', {
+    method: 'POST', body: { email: email.trim().toLowerCase(), otp },
+  })
+}
