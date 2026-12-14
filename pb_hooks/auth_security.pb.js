@@ -70,9 +70,9 @@ routerAdd("POST", "/api/fixkaro/auth/otp/request", (e) => {
     "auth_challenges", "phone = {:phone} && created >= {:since}",
     "-created", 10, 0, { phone: phone, since: new Date(now - 15 * 60 * 1000).toISOString() }
   );
-  if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
-  const previous = fkFindChallenge(e.app, phone, purpose);
-  if (previous && now - new Date(previous.get("created")).getTime() < 30 * 1000) {
+  if (recent.length >= 3) throw new BadRequestError("You have used all 3 OTP requests. Try again after 15 minutes.");
+  const recentForResend = e.app.findRecordsByFilter("auth_challenges", "phone = {:phone} && purpose = {:purpose} && created >= {:since}", "-created", 1, 0, { phone: phone, purpose: purpose, since: new Date(now - 30 * 1000).toISOString() });
+  if (recentForResend.length) {
     throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
   }
   const otp = fkMakeOtp();
@@ -84,12 +84,12 @@ routerAdd("POST", "/api/fixkaro/auth/otp/request", (e) => {
     r.set("phone", phone);
     r.set("purpose", purpose);
     r.set("codeHash", fkOtpHash(phone, otp, purpose));
-    r.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString());
+    r.set("expiresAt", new Date(now + 60 * 1000).toISOString());
     r.set("attempts", 0);
     r.set("consumed", false);
     txApp.save(r);
   });
-  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
+  return e.json(200, { ok: true, expiresInSeconds: 60, resendAfterSeconds: 30 });
 });
 
 // Verify OTP. Signup/account provisioning is separate and requires a trusted account-provisioning policy.
@@ -203,7 +203,7 @@ function fkSendEmailOtp(email, otp) {
     body: JSON.stringify({ email: email, otp: otp, purpose: "mechanic_signup", brand: "FixKaro" }),
     timeout: 15
   });
-  if (response.statusCode < 200 || response.statusCode >= 300) throw new InternalServerError("Email WhatsApp OTP delivery failed. Please request a new code.");
+  if (response.statusCode < 200 || response.statusCode >= 300) throw new InternalServerError("Email OTP delivery failed. Please request a new code.");
 }
 routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
   const data = fkAuthBody(e, { email: "" });
@@ -212,9 +212,9 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
   const recent = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && created >= {:since}", "-created", 5, 0, {
     email: email, since: new Date(now - 15 * 60 * 1000).toISOString()
   });
-  if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
-  const previous = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && consumed = false", "-created", 1, 0, { email: email });
-  if (previous.length && now - new Date(previous[0].get("created")).getTime() < 30 * 1000) throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
+  if (recent.length >= 3) throw new BadRequestError("You have used all 3 OTP requests. Try again after 15 minutes.");
+  const recentForResend = e.app.findRecordsByFilter("email_auth_challenges", "email = {:email} && created >= {:since}", "-created", 1, 0, { email: email, since: new Date(now - 30 * 1000).toISOString() });
+  if (recentForResend.length) throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
   const otp = fkMakeOtp();
   fkSendEmailOtp(email, otp);
   e.app.runInTransaction((txApp) => {
