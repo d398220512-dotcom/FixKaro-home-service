@@ -7,7 +7,6 @@ type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
 function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose: () => void }) {
   const [mode, setMode] = useState<'signup' | 'login'>('signup')
-  const [aadhaarType, setAadhaarType] = useState<'number' | 'photo'>('number')
   const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -70,7 +69,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     if (!/^\d{6}$/.test(pin)) { setNotice('6-digit PIN Code enter karein.'); return }
     if (!phoneVerified) { setNotice('Pehle WhatsApp mobile OTP verify karein.'); return }
     if (isCustomer && (!name.trim() || !address.trim() || !password)) { setNotice('Customer signup ke required fields bharein.'); return }
-    if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || (aadhaarType === 'number' ? !/^\d{12}$/.test(aadhaar) : !aadhaarPhoto))) {
+    if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || (!/^\d{12}$/.test(aadhaar) || !aadhaarPhoto))) {
       setNotice('Mechanic signup ke required fields complete karein aur Email OTP verify karein.'); return
     }
     setNotice('OTP verified, but account creation is not enabled yet. Your registration has not been saved.')
@@ -100,7 +99,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
           <label style={labelStyle}>Work Category<select style={inputStyle} value={category} onChange={e => setCategory(e.target.value)} required><option value="">Select your work</option>{['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs & Maintenance'].map(x => <option key={x}>{x}</option>)}</select></label>
           <label style={labelStyle}>Experience<input style={inputStyle} value={experience} onChange={e => setExperience(e.target.value)} placeholder="e.g. 3 years" /></label>
-          <fieldset style={{ border: '1px solid #e4e7eb', borderRadius: 9, padding: 12 }}><legend style={{ fontSize: 13, fontWeight: 700 }}>Aadhaar (choose one)</legend><label><input type="radio" checked={aadhaarType === 'number'} onChange={() => setAadhaarType('number')} /> Aadhaar Number</label><label style={{ marginLeft: 18 }}><input type="radio" checked={aadhaarType === 'photo'} onChange={() => setAadhaarType('photo')} /> Aadhaar Card Photo</label>{aadhaarType === 'number' ? <input style={inputStyle} inputMode="numeric" maxLength={12} value={aadhaar} onChange={e => setAadhaar(e.target.value.replace(/\D/g, ''))} placeholder="12-digit Aadhaar number" /> : <input style={inputStyle} type="file" accept="image/*,.pdf" onChange={e => setAadhaarPhoto(e.target.files?.[0] || null)} />}</fieldset>
+          <fieldset style={{ border: '1px solid #e4e7eb', borderRadius: 9, padding: 12 }}><legend style={{ fontSize: 13, fontWeight: 700 }}>Aadhaar details (both required)</legend><label style={labelStyle}>12-digit Aadhaar Number<input style={inputStyle} inputMode="numeric" maxLength={12} value={aadhaar} onChange={e => setAadhaar(e.target.value.replace(/\D/g, ''))} placeholder="12-digit Aadhaar number" required /></label><label style={labelStyle}>Aadhaar Card Photo<input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setAadhaarPhoto(e.target.files?.[0] || null)} required /></label></fieldset>
           <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 9 }}><input type="checkbox" checked={ageConfirmed} onChange={e => setAgeConfirmed(e.target.checked)} /> I confirm that I am 18 years or older.</label>
           <p style={{ fontSize: 12, color: '#777' }}>Mechanic account Owner approval ke baad hi jobs receive kar sakta hai. Aadhaar details ko secure storage aur restricted access ke saath hi enable kiya jayega.</p>
         </>}
