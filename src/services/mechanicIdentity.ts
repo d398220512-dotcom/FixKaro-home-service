@@ -33,3 +33,10 @@ export async function loadMechanicHistoryByCode(code:string) {
   const pb=client(); if(role()!=='owner') throw new Error('Owner login required.');
   return pb.send<any>('/api/fixkaro/mechanics/by-code/'+encodeURIComponent(code)+'/history');
 }
+
+export async function loadOwnerMechanicDocuments(userId:string) {
+  const pb=client(); if(role()!=='owner') throw new Error('Owner login required.');
+  const records=await pb.collection('mechanic_documents').getFullList<MechanicDocument>({filter:pb.filter('mechanic = {:user}',{user:userId}),sort:'-created'});
+  const token=await pb.files.getToken();
+  return records.map(record=>({...record,fileUrl:pb.files.getURL(record,record.documentFile,{token})}));
+}
