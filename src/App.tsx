@@ -21,8 +21,10 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
-  const [portal, setPortal] = useState('customer')
-  const [showPortal, setShowPortal] = useState(false)
+  const initialPath = window.location.pathname.replace(/\/$/, '')
+  const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
+  const [portal, setPortal] = useState(initialPortal)
+  const [showPortal, setShowPortal] = useState(initialPath === '' || initialPath === '/customer' || initialPath === '/mechanic')
   const [showPolicies, setShowPolicies] = useState(false)
 
   const startBooking = (service = '') => {
@@ -41,7 +43,7 @@ function App() {
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
           <a href="#portals" onClick={() => setMenuOpen(false)}>Portals</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-outline btn-small" onClick={() => { setPortal('customer'); setShowPortal(true) }}>Customer Login</button><button className="btn btn-outline btn-small" onClick={() => { setPortal('mechanic'); setShowPortal(true) }}>Mechanic Login</button><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
