@@ -79,16 +79,42 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     }
     setNotice('OTP verified, but account creation is not enabled yet. Your registration has not been saved.')
   }
-  return <div style={{ width: 'min(680px, 96vw)', maxHeight: '94vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 24, boxSizing: 'border-box', color: '#242832' }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-      <div><small style={{ color: '#e36d1c', fontWeight: 800, letterSpacing: 1 }}>FIXKARO / {title.toUpperCase()}</small><h2 style={{ margin: '6px 0 2px' }}>{title} {mode === 'signup' ? 'Sign Up' : 'Login'}</h2><p style={{ margin: 0, color: '#777f89', fontSize: 13 }}>{isCustomer ? 'Book and manage your home services.' : 'Register your skills, upload one identity proof, and receive your permanent FixKaro Mechanic ID from the Owner.'}</p></div>
-      <button onClick={onClose} aria-label="Close" style={{ border: 0, background: '#f3f4f6', borderRadius: 8, padding: 10, cursor: 'pointer' }}>✕</button>
+  return <div className="auth-card" style={{ position: 'relative', isolation: 'isolate', width: 'min(680px, 96vw)', maxHeight: '94vh', overflow: 'auto', background: '#fff', borderRadius: 22, padding: 24, boxSizing: 'border-box', color: '#242832', boxShadow: '0 24px 80px rgba(28,35,45,.18)' }}>
+    <style>{`
+      .auth-card{--theme:#f07824;--theme-dark:#bd4c0c;--theme-soft:#ffe4d0}
+      .auth-card .wave{position:absolute;z-index:-1;pointer-events:none}
+      .auth-card .wave-top{width:55%;height:auto;top:0;right:0}
+      .auth-card .wave-bottom{width:62%;height:auto;right:0;bottom:0;opacity:.9}
+      .auth-card .form-pane{position:relative;z-index:1}
+      .auth-card .auth-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+      .auth-card .auth-title{font-size:clamp(27px,5vw,36px);letter-spacing:-1.2px;margin:9px 0 3px;color:#242832}
+      .auth-card .auth-subtitle{margin:0;color:#727985;font-size:14px}
+      .auth-card .auth-close{border:0;background:rgba(255,255,255,.88);border-radius:10px;padding:10px;cursor:pointer}
+      .auth-card .auth-tabs{display:flex;gap:8px;margin:22px 0 16px}
+      .auth-card .auth-tabs button{min-width:112px}
+      .auth-card .auth-note{padding:11px;background:rgba(255,246,233,.94);border:1px solid #ffdfbf;border-radius:10px;color:#88501e;font-size:12px;margin-bottom:14px}
+      .auth-card input:focus,.auth-card textarea:focus,.auth-card select:focus{outline:2px solid rgba(240,120,36,.22);border-color:#f07824!important}
+      @media(max-width:520px){.auth-card{padding:18px!important;border-radius:18px!important}.auth-card .wave-top{width:64%}.auth-card .wave-bottom{width:70%}}
+    `}</style>
+    <svg className="wave wave-top" viewBox="0 0 510 210" fill="none" aria-hidden="true">
+      <defs><linearGradient id="waveGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="var(--theme-dark)"/><stop offset="100%" stopColor="var(--theme)"/></linearGradient></defs>
+      <path d="M85 0C115 48 172 62 214 38C236 86 288 100 330 74C358 122 414 136 458 110C476 136 494 148 510 152V0H85Z" fill="var(--theme-soft)" opacity=".5"/>
+      <path d="M140 0C168 40 218 50 256 28C276 72 322 84 360 60C384 104 434 116 472 94C488 116 500 126 510 130V0H140Z" fill="url(#waveGrad)"/>
+    </svg>
+    <svg className="wave wave-bottom" viewBox="0 0 600 220" fill="none" aria-hidden="true">
+      <path d="M62 220C92 164 152 148 198 176C228 126 288 110 336 140C368 86 432 68 482 100C516 46 564 36 600 58V220H62Z" fill="var(--theme-soft)" opacity=".5"/>
+      <path d="M122 220C152 172 204 158 244 184C274 138 326 126 370 154C400 104 456 88 502 118C532 72 568 62 600 80V220H122Z" fill="url(#waveGrad)"/>
+    </svg>
+    <div className="form-pane">
+    <div className="auth-heading">
+      <div><small style={{ color: '#e36d1c', fontWeight: 800, letterSpacing: 1 }}>FIXKARO / {title.toUpperCase()}</small><h2 className="auth-title" id="formTitle">{title} {mode === 'signup' ? 'Sign Up' : 'Login'}</h2><p className="auth-subtitle" id="formSubtitle">{isCustomer ? 'Sign in to your account or create a new one.' : 'Register your skills and join the FixKaro service network.'}</p></div>
+      <button className="auth-close" onClick={onClose} aria-label="Close">✕</button>
     </div>
-    <div style={{ display: 'flex', gap: 8, margin: '20px 0' }}>
+    <div className="auth-tabs">
       <button onClick={() => { setMode('signup'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'signup' ? '#f07824' : '#f1f2f4', color: mode === 'signup' ? '#fff' : '#4b5563' }}>Sign Up</button>
       <button onClick={() => { setMode('login'); setNotice('') }} style={{ ...buttonStyle, background: mode === 'login' ? '#f07824' : '#f1f2f4', color: mode === 'login' ? '#fff' : '#4b5563' }}>Login</button>
     </div>
-    <div style={{ padding: 11, background: '#fff6e9', border: '1px solid #ffdfbf', borderRadius: 9, color: '#88501e', fontSize: 12, marginBottom: 14 }}>Signup verification: Customer = WhatsApp once; Mechanic = WhatsApp once + Email once. Login afterward uses password only. SMS is not used.</div>
+    <div className="auth-note">Signup verification: Customer = WhatsApp once; Mechanic = WhatsApp once + Email once. Login afterward uses password only. SMS is not used.</div>
     <form onSubmit={submit}>
       {mode === 'signup' ? <>
         <label style={labelStyle}>Full Name<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Enter full name" required /></label>
@@ -117,6 +143,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
       </>}
     </form>
     {notice && <p role="status" style={{ padding: 12, background: '#f4f7fb', borderRadius: 9, fontSize: 13, lineHeight: 1.5 }}>{notice}</p>}
+    </div>
   </div>
 }
 
