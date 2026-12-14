@@ -13,7 +13,7 @@ migrate((app) => {
       fields: [
         { name: "mechanic", type: "relation", collectionId: users.id, maxSelect: 1, required: true },
         { name: "documentType", type: "select", values: ["aadhaar", "pan", "other"], maxSelect: 1, required: true },
-        { name: "documentNumber", type: "text", required: true, max: 24 },
+        { name: "documentNumber", type: "text", required: true, min: 4, max: 4 },
         { name: "documentFile", type: "file", required: true, maxSelect: 1, maxSize: 10485760, mimeTypes: ["image/jpeg", "image/png", "image/webp", "application/pdf"], protected: true },
         { name: "label", type: "text", required: false, max: 120 }
       ],
