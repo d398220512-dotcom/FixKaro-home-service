@@ -16,11 +16,9 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
   const [confirmAddress, setConfirmAddress] = useState('')
   const [category, setCategory] = useState('')
   const [experience, setExperience] = useState('')
-  const [panNumber, setPanNumber] = useState('')
-  const [panPhoto, setPanPhoto] = useState<File | null>(null)
-  const [otherIdType, setOtherIdType] = useState('')
-  const [otherIdNumber, setOtherIdNumber] = useState('')
-  const [otherIdPhoto, setOtherIdPhoto] = useState<File | null>(null)
+  const [idProofType, setIdProofType] = useState<'Aadhaar Card' | 'PAN Card' | ''>('')
+  const [idProofNumber, setIdProofNumber] = useState('')
+  const [idProofPhoto, setIdProofPhoto] = useState<File | null>(null)
   const [password, setPassword] = useState('')
   const [phoneOtp, setPhoneOtp] = useState('')
   const [emailOtp, setEmailOtp] = useState('')
@@ -72,8 +70,12 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     if (!/^\d{6}$/.test(pin)) { setNotice('6-digit PIN Code enter karein.'); return }
     if (!phoneVerified) { setNotice('Pehle WhatsApp mobile OTP verify karein.'); return }
     if (isCustomer && (!name.trim() || !address.trim() || !password)) { setNotice('Customer signup ke required fields bharein.'); return }
-    if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber.trim().toUpperCase()) || !panPhoto || (otherIdType && (!otherIdNumber.trim() || !otherIdPhoto)))) {
-      setNotice('Mechanic signup ke required fields complete karein aur Email OTP verify karein.'); return
+    const normalizedIdNumber = idProofNumber.replace(/\\s/g, '').toUpperCase()
+    const validIdProof = idProofType === 'PAN Card'
+      ? /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(normalizedIdNumber)
+      : idProofType === 'Aadhaar Card' && /^\\d{12}$/.test(normalizedIdNumber)
+    if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || !validIdProof || !idProofPhoto)) {
+      setNotice('Mechanic signup ke liye PAN ya Aadhaar mein se ek document number aur photo upload karein; Email OTP bhi verify karein.'); return
     }
     setNotice('OTP verified, but account creation is not enabled yet. Your registration has not been saved.')
   }
@@ -102,7 +104,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
           <label style={labelStyle}>Work Category<select style={inputStyle} value={category} onChange={e => setCategory(e.target.value)} required><option value="">Select your work</option>{['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs & Maintenance'].map(x => <option key={x}>{x}</option>)}</select></label>
           <label style={labelStyle}>Experience<input style={inputStyle} value={experience} onChange={e => setExperience(e.target.value)} placeholder="e.g. 3 years" /></label>
-          <fieldset style={{ border: '1px solid #e4e7eb', borderRadius: 9, padding: 12, margin: '14px 0' }}><legend style={{ fontSize: 13, fontWeight: 700 }}>Identity Proof</legend><label style={labelStyle}>PAN Number (Required)<input style={inputStyle} value={panNumber} onChange={e => setPanNumber(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10))} placeholder="ABCDE1234F" maxLength={10} required /></label><label style={labelStyle}>PAN Card Photo (Required)<input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setPanPhoto(e.target.files?.[0] || null)} required /></label><p style={{ fontSize: 12, color: '#777' }}>Additional Government ID (Optional)</p><label style={labelStyle}>ID Type<select style={inputStyle} value={otherIdType} onChange={e => setOtherIdType(e.target.value)}><option value="">No additional ID</option>{['Aadhaar Card','Voter ID','Driving License','Passport'].map(x => <option key={x}>{x}</option>)}</select></label>{otherIdType && <><label style={labelStyle}>ID Number<input style={inputStyle} value={otherIdNumber} onChange={e => setOtherIdNumber(e.target.value)} placeholder="Enter ID number" required /></label><label style={labelStyle}>ID Proof Photo<input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setOtherIdPhoto(e.target.files?.[0] || null)} required /></label></>}</fieldset>
+          <fieldset style={{ border: '1px solid #e4e7eb', borderRadius: 9, padding: 12, margin: '14px 0' }}><legend style={{ fontSize: 13, fontWeight: 700 }}>Identity Proof (Choose One)</legend><label style={labelStyle}>Document Type<select style={inputStyle} value={idProofType} onChange={e => { setIdProofType(e.target.value as 'Aadhaar Card' | 'PAN Card' | ''); setIdProofNumber(''); setIdProofPhoto(null) }} required><option value="">Select one document</option><option value="Aadhaar Card">Aadhaar Card</option><option value="PAN Card">PAN Card</option></select></label>{idProofType && <><label style={labelStyle}>{idProofType} Number<input style={inputStyle} value={idProofNumber} onChange={e => setIdProofNumber(idProofType === 'PAN Card' ? e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) : e.target.value.replace(/\\D/g, '').slice(0, 12))} placeholder={idProofType === 'PAN Card' ? 'ABCDE1234F' : '12-digit Aadhaar number'} maxLength={idProofType === 'PAN Card' ? 10 : 12} inputMode={idProofType === 'Aadhaar Card' ? 'numeric' : 'text'} required /></label><label style={labelStyle}>Upload {idProofType} Photo<input style={inputStyle} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setIdProofPhoto(e.target.files?.[0] || null)} required /></label></>}</fieldset>
           <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 9 }}><input type="checkbox" checked={ageConfirmed} onChange={e => setAgeConfirmed(e.target.checked)} /> I confirm that I am 18 years or older.</label>
           <p style={{ fontSize: 12, color: '#777' }}>Mechanic account Owner approval ke baad hi jobs receive kar sakta hai.</p>
         </>}
