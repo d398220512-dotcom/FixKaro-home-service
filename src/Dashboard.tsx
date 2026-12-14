@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import OwnerDashboard from './OwnerDashboard'
 import EmployeeDashboard from './EmployeeDashboard'
 import { loginWithPassword, requestCustomerOtp, verifyCustomerOtp, requestMechanicEmailOtp, verifyMechanicEmailOtp } from './services/auth'
@@ -22,6 +22,16 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
   const [password, setPassword] = useState('')
   const [phoneOtp, setPhoneOtp] = useState('')
   const [emailOtp, setEmailOtp] = useState('')
+  const [phoneTimer, setPhoneTimer] = useState(0)
+  const [emailTimer, setEmailTimer] = useState(0)
+  useEffect(() => {
+    if (phoneTimer <= 0 && emailTimer <= 0) return
+    const timer = window.setInterval(() => {
+      setPhoneTimer(value => Math.max(0, value - 1))
+      setEmailTimer(value => Math.max(0, value - 1))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [phoneTimer > 0, emailTimer > 0])
   const [ageConfirmed, setAgeConfirmed] = useState(false)
   const [phoneVerified, setPhoneVerified] = useState(false)
   const [emailVerified, setEmailVerified] = useState(false)
@@ -31,7 +41,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
   const labelStyle = { display: 'block', margin: '12px 0', fontSize: 13, fontWeight: 650 as const, color: '#414852' }
   const buttonStyle = { border: 0, borderRadius: 9, padding: '12px 16px', background: '#f07824', color: '#fff', fontWeight: 700 as const, cursor: 'pointer' }
   const sendPhoneOtp = async () => {
-    try { await requestCustomerOtp(phone, 'signup'); setNotice('WhatsApp OTP request sent.'); }
+    try { await requestCustomerOtp(phone, 'signup'); setPhoneTimer(60); setNotice('WhatsApp OTP request sent. Valid for 60 seconds.'); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'WhatsApp OTP request failed.'); }
   }
   const verifyPhone = async () => {
@@ -39,7 +49,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     catch (error) { setPhoneVerified(false); setNotice(error instanceof Error ? error.message : 'Mobile OTP verification failed.'); }
   }
   const sendEmailOtp = async () => {
-    try { await requestMechanicEmailOtp(email); setNotice('Email OTP request sent.'); }
+    try { await requestMechanicEmailOtp(email); setEmailTimer(60); setNotice('Email OTP request sent. Valid for 60 seconds.'); }
     catch (error) { setNotice(error instanceof Error ? error.message : 'Email OTP request failed.'); }
   }
   const verifyEmail = async () => {
@@ -63,7 +73,7 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     if (!isCustomer && (!name.trim() || !email.trim() || !emailVerified || !category || !password || !ageConfirmed || (aadhaarType === 'number' ? !/^\d{12}$/.test(aadhaar) : !aadhaarPhoto))) {
       setNotice('Mechanic signup ke required fields complete karein aur Email OTP verify karein.'); return
     }
-    setNotice('Dono OTP verify ho gaye. Account provisioning endpoint abhi pending hai; registration abhi save nahi hui.')
+    setNotice('OTP verified, but account creation is not enabled yet. Your registration has not been saved.')
   }
   return <div style={{ width: 'min(680px, 96vw)', maxHeight: '94vh', overflow: 'auto', background: '#fff', borderRadius: 18, padding: 24, boxSizing: 'border-box', color: '#242832' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -78,13 +88,13 @@ function AuthPortal({ role, onClose }: { role: 'customer' | 'mechanic'; onClose:
     <form onSubmit={submit}>
       {mode === 'signup' ? <>
         <label style={labelStyle}>Full Name<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} placeholder="Enter full name" required /></label>
-        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => { setPhone(e.target.value); setPhoneVerified(false) }} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={sendPhoneOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>WhatsApp OTP<div style={{display:"flex",gap:8}}><input style={inputStyle} inputMode="numeric" maxLength={6} value={phoneOtp} onChange={e => setPhoneOtp(e.target.value.replace(/\D/g, ''))} placeholder="Enter 6-digit OTP" /><button type="button" style={buttonStyle} onClick={verifyPhone}>Verify</button></div>{phoneVerified && <small>Verified ✓</small>}</label>
+        <label style={labelStyle}>Mobile Number (WhatsApp)<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} value={phone} onChange={e => { setPhone(e.target.value); setPhoneVerified(false) }} placeholder="+91XXXXXXXXXX" required/><button type="button" onClick={sendPhoneOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>{phoneTimer > 30 ? 'Wait ' + (phoneTimer - 30) + 's' : phoneTimer > 0 ? 'Resend in ' + phoneTimer + 's' : 'Send OTP'}</button></div></label><label style={labelStyle}>WhatsApp OTP<div style={{display:"flex",gap:8}}><input style={inputStyle} inputMode="numeric" maxLength={6} value={phoneOtp} onChange={e => setPhoneOtp(e.target.value.replace(/\D/g, ''))} placeholder="Enter 6-digit OTP" /><button type="button" style={buttonStyle} onClick={verifyPhone}>Verify</button></div>{phoneVerified && <small>Verified ✓</small>}</label>
         {isCustomer ? <>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
         </> : <>
-          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => { setEmail(e.target.value); setEmailVerified(false) }} placeholder="name@example.com" required/><button type="button" onClick={sendEmailOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>Send OTP</button></div></label><label style={labelStyle}>Email OTP<div style={{display:"flex",gap:8}}><input style={inputStyle} inputMode="numeric" maxLength={6} value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\D/g, ''))} placeholder="Enter 6-digit email OTP" /><button type="button" style={buttonStyle} onClick={verifyEmail}>Verify</button></div>{emailVerified && <small>Verified ✓</small>}</label>
+          <label style={labelStyle}>Email Address<div style={{ display: 'flex', gap: 8 }}><input style={inputStyle} type="email" value={email} onChange={e => { setEmail(e.target.value); setEmailVerified(false) }} placeholder="name@example.com" required/><button type="button" onClick={sendEmailOtp} style={{ ...buttonStyle, whiteSpace: 'nowrap' }}>{emailTimer > 30 ? 'Wait ' + (emailTimer - 30) + 's' : emailTimer > 0 ? 'Resend in ' + emailTimer + 's' : 'Send OTP'}</button></div></label><label style={labelStyle}>Email OTP<div style={{display:"flex",gap:8}}><input style={inputStyle} inputMode="numeric" maxLength={6} value={emailOtp} onChange={e => setEmailOtp(e.target.value.replace(/\D/g, ''))} placeholder="Enter 6-digit email OTP" /><button type="button" style={buttonStyle} onClick={verifyEmail}>Verify</button></div>{emailVerified && <small>Verified ✓</small>}</label>
           <label style={labelStyle}>PIN Code<input style={inputStyle} inputMode="numeric" maxLength={6} value={pin} onChange={e => setPin(e.target.value)} placeholder="6-digit PIN Code" required /></label>
           <label style={labelStyle}>Full Address<textarea style={inputStyle} rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="House / flat, street, landmark" required /></label>
           <label style={labelStyle}>Confirm Address<textarea style={inputStyle} rows={3} value={confirmAddress} onChange={e => setConfirmAddress(e.target.value)} placeholder="Re-enter the same address" required /></label>
