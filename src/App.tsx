@@ -23,7 +23,7 @@ function App() {
   const [city, setCity] = useState('Hyderabad')
   const initialPath = window.location.pathname.replace(/\/$/, '')
   const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
-  const isDirectPortal = initialPath === '/customer' || initialPath === '/mechanic'
+  const isDirectPortal = initialPath === '/customer' || initialPath === '/mechanic' || initialPath === ''
   const [portal, setPortal] = useState(initialPortal)
   const [showPortal, setShowPortal] = useState(isDirectPortal)
 
