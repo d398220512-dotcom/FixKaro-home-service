@@ -14,7 +14,9 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
   const [confirmPassword, setConfirmPassword] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
 
-  const handleGoogleLogin = async () => {
+  // Keep the OAuth popup creation directly inside the synchronous click event.
+  // PocketBase opens its popup before async work; async handlers can lose browser user activation.
+  const handleGoogleLogin = () => {
     if (activeRole !== 'customer') {
       setNotice('Mechanic Google access abhi enable nahi hai. Mechanic account approval aur secure role assignment ke baad enable hoga.');
       return;
@@ -25,23 +27,22 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
     }
     setGoogleLoading(true);
     setNotice('');
-    try {
-      const auth = await pocketbase.collection('users').authWithOAuth2({
-        provider: 'google',
-        createData: { role: 'customer' },
-      });
+    pocketbase.collection('users').authWithOAuth2({
+      provider: 'google',
+      createData: { role: 'customer' },
+    }).then((auth) => {
       if (auth.record.role !== 'customer') {
         pocketbase.authStore.clear();
         setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
         return;
       }
       setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}!`);
-    } catch (error) {
+    }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : 'Google login complete nahi ho saka.';
       setNotice(message);
-    } finally {
+    }).finally(() => {
       setGoogleLoading(false);
-    }
+    });
   }
 
   const isCustomer = activeRole === 'customer'
