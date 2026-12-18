@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { pocketbase } from './lib/pocketbase'
 import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
@@ -11,6 +12,37 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
   const [identity, setIdentity] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [googleLoading, setGoogleLoading] = useState(false)
+
+  const handleGoogleLogin = async () => {
+    if (activeRole !== 'customer') {
+      setNotice('Mechanic Google access abhi enable nahi hai. Mechanic account approval aur secure role assignment ke baad enable hoga.');
+      return;
+    }
+    if (!pocketbase) {
+      setNotice('PocketBase URL configured nahi hai. Hosting environment mein VITE_POCKETBASE_URL set karein.');
+      return;
+    }
+    setGoogleLoading(true);
+    setNotice('');
+    try {
+      const auth = await pocketbase.collection('users').authWithOAuth2({
+        provider: 'google',
+        createData: { role: 'customer' },
+      });
+      if (auth.record.role !== 'customer') {
+        pocketbase.authStore.clear();
+        setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
+        return;
+      }
+      setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}!`);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Google login complete nahi ho saka.';
+      setNotice(message);
+    } finally {
+      setGoogleLoading(false);
+    }
+  }
 
   const isCustomer = activeRole === 'customer'
   const submit = (event: React.FormEvent) => {
@@ -47,7 +79,10 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
       <button type="submit" style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:8, border:0, borderRadius:11, padding:14, background:'#f07824', color:'#fff', fontWeight:800, fontSize:15, cursor:'pointer' }}>{mode==='login'?'Login':'Create Account'} <ArrowRight size={17}/></button>
     </form>
     {notice && <p role="status" style={{ padding:12, background:'#fff4eb', color:'#8b481c', borderRadius:10, fontSize:13, lineHeight:1.5 }}>{notice}</p>}
-    <div style={{ display:'flex', gap:8, alignItems:'center', color:'#69727d', fontSize:12, marginTop:16 }}><ShieldCheck size={17} color="#f07824"/> Secure access. Dashboard access will remain locked until authentication is connected.</div>
+    <div style={{ display:'flex', alignItems:'center', gap:10, margin:'16px 0', color:'#89909a', fontSize:12 }}><span style={{height:1,background:'#e5e7eb',flex:1}}/> OR <span style={{height:1,background:'#e5e7eb',flex:1}}/></div>
+    <button type="button" onClick={handleGoogleLogin} disabled={googleLoading || activeRole !== 'customer'} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:10, border:'1px solid #dfe3e8', borderRadius:11, padding:13, background:'#fff', color:'#303640', fontWeight:700, fontSize:14, cursor:googleLoading || activeRole !== 'customer' ? 'not-allowed' : 'pointer', opacity:activeRole !== 'customer' ? .55 : 1 }}><span style={{fontSize:18,fontWeight:800,color:'#4285f4'}}>G</span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</button>
+    {activeRole === 'mechanic' && <p style={{fontSize:12,color:'#8b481c',background:'#fff4eb',padding:10,borderRadius:9}}>Mechanic Google login secure mechanic approval workflow ke baad activate hoga.</p>}
+    <div style={{ display:'flex', gap:8, alignItems:'center', color:'#69727d', fontSize:12, marginTop:16 }}><ShieldCheck size={17} color="#f07824"/> Secure access. Customer Google sign-in uses PocketBase authentication; mechanic roles are not self-assigned.</div>
   </div>
 }
 
