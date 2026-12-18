@@ -25,14 +25,15 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
       setNotice('PocketBase URL configured nahi hai. Hosting environment mein VITE_POCKETBASE_URL set karein.');
       return;
     }
+    const pb = pocketbase;
     setGoogleLoading(true);
     setNotice('');
-    pocketbase.collection('users').authWithOAuth2({
+    pb.collection('users').authWithOAuth2({
       provider: 'google',
       createData: { role: 'customer' },
     }).then((auth) => {
       if (auth.record.role !== 'customer') {
-        pocketbase.authStore.clear();
+        pb.authStore.clear();
         setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
         return;
       }
