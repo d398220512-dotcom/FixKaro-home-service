@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Dashboard from './Dashboard'
+import CustomerDashboard from './CustomerDashboard'
+import { pocketbase } from './lib/pocketbase'
 import PublicPolicies from './PublicPolicies'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
@@ -26,6 +28,7 @@ function App() {
   const [portal, setPortal] = useState(initialPortal)
   const [showPortal, setShowPortal] = useState(initialPath === '' || initialPath === '/customer' || initialPath === '/mechanic')
   const [showPolicies, setShowPolicies] = useState(false)
+  const [authenticatedCustomer, setAuthenticatedCustomer] = useState(false)
 
   const startBooking = (service = '') => {
     setSelectedService(service)
@@ -90,7 +93,7 @@ function App() {
 
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
-      {showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} /></div>}
+      {authenticatedCustomer ? <CustomerDashboard onClose={() => { pocketbase?.authStore.clear(); setAuthenticatedCustomer(false) }} /> : showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} onAuthenticated={() => { setShowPortal(false); setAuthenticatedCustomer(true) }} /></div>}
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
