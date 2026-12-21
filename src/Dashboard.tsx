@@ -4,7 +4,7 @@ import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
-export default function Dashboard({ role, onClose, onAuthenticated }: { role: Role; onClose: () => void; onAuthenticated?: () => void }) {
+export default function Dashboard({ role, onClose, onAuthenticated }: { role: Role; onClose: () => void; onAuthenticated?: (role: 'customer' | 'mechanic') => void }) {
   const [activeRole, setActiveRole] = useState<'customer' | 'mechanic'>(role === 'mechanic' ? 'mechanic' : 'customer')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [notice, setNotice] = useState('')
@@ -14,13 +14,8 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
   const [confirmPassword, setConfirmPassword] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
 
-  // Keep the OAuth popup creation directly inside the synchronous click event.
-  // PocketBase opens its popup before async work; async handlers can lose browser user activation.
+  // Keep OAuth popup creation directly inside the synchronous click event.
   const handleGoogleLogin = () => {
-    if (activeRole !== 'customer') {
-      setNotice('Mechanic Google access abhi enable nahi hai. Mechanic account approval aur secure role assignment ke baad enable hoga.');
-      return;
-    }
     if (!pocketbase) {
       setNotice('PocketBase URL configured nahi hai. Hosting environment mein VITE_POCKETBASE_URL set karein.');
       return;
@@ -31,14 +26,30 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     pb.collection('users').authWithOAuth2({
       provider: 'google',
       createData: { role: 'customer' },
-    }).then((auth) => {
-      if (auth.record.role !== 'customer') {
-        pb.authStore.clear();
-        setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
+    }).then(async (auth) => {
+      if (activeRole === 'mechanic') {
+        if (auth.record.role !== 'customer' && auth.record.role !== 'mechanic') {
+          pb.authStore.clear();
+          throw new Error('This Google account is not eligible for mechanic registration.');
+        }
+        if (auth.record.role === 'customer') {
+          await pb.send('/api/fixkaro/mechanics/register-google', {
+            method: 'POST',
+            body: { fullName: auth.record.name || name || auth.record.email?.split('@')[0] || 'Mechanic' },
+          });
+          await pb.collection('users').authRefresh();
+        }
+        if (pb.authStore.record?.role !== 'mechanic') throw new Error('Mechanic role verification failed. Please contact FixKaro support.');
+        setNotice('Google sign-in successful. Your mechanic account is Pending Owner approval.');
+        onAuthenticated?.('mechanic');
         return;
       }
+      if (auth.record.role !== 'customer') {
+        pb.authStore.clear();
+        throw new Error('This Google account is not authorized for the Customer portal.');
+      }
       setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}! Opening your Customer dashboard…`);
-      onAuthenticated?.();
+      onAuthenticated?.('customer');
     }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : 'Google login complete nahi ho saka.';
       setNotice(message);
@@ -83,9 +94,9 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     </form>
     {notice && <p role="status" style={{ padding:12, background:'#fff4eb', color:'#8b481c', borderRadius:10, fontSize:13, lineHeight:1.5 }}>{notice}</p>}
     <div style={{ display:'flex', alignItems:'center', gap:10, margin:'16px 0', color:'#89909a', fontSize:12 }}><span style={{height:1,background:'#e5e7eb',flex:1}}/> OR <span style={{height:1,background:'#e5e7eb',flex:1}}/></div>
-    <button type="button" onClick={handleGoogleLogin} disabled={googleLoading || activeRole !== 'customer'} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:10, border:'1px solid #dfe3e8', borderRadius:11, padding:13, background:'#fff', color:'#303640', fontWeight:700, fontSize:14, cursor:googleLoading || activeRole !== 'customer' ? 'not-allowed' : 'pointer', opacity:activeRole !== 'customer' ? .55 : 1 }}><span style={{fontSize:18,fontWeight:800,color:'#4285f4'}}>G</span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</button>
-    {activeRole === 'mechanic' && <p style={{fontSize:12,color:'#8b481c',background:'#fff4eb',padding:10,borderRadius:9}}>Mechanic Google login secure mechanic approval workflow ke baad activate hoga.</p>}
-    <div style={{ display:'flex', gap:8, alignItems:'center', color:'#69727d', fontSize:12, marginTop:16 }}><ShieldCheck size={17} color="#f07824"/> Secure access. Customer Google sign-in uses PocketBase authentication; mechanic roles are not self-assigned.</div>
+    <button type="button" onClick={handleGoogleLogin} disabled={googleLoading} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:10, border:'1px solid #dfe3e8', borderRadius:11, padding:13, background:'#fff', color:'#303640', fontWeight:700, fontSize:14, cursor:googleLoading ? 'not-allowed' : 'pointer' }}><span style={{fontSize:18,fontWeight:800,color:'#4285f4'}}>G</span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</button>
+    {activeRole === 'mechanic' && <p style={{fontSize:12,color:'#8b481c',background:'#fff4eb',padding:10,borderRadius:9}}>Google sign-in ke baad mechanic account Owner approval tak Pending rahega.</p>}
+    <div style={{ display:'flex', gap:8, alignItems:'center', color:'#69727d', fontSize:12, marginTop:16 }}><ShieldCheck size={17} color="#f07824"/> Secure access. Google sign-in uses PocketBase authentication; mechanic access remains Owner-approved.</div>
   </div>
 }
 
