@@ -182,3 +182,41 @@ routerAdd("GET", "/api/fixkaro/employee/access", (e) => {
 // Password reset email is provided by PocketBase's built-in auth flow.
 // The client must call collection("users").requestPasswordReset(email) over HTTPS;
 // configure SMTP in PocketBase settings and keep reset tokens single-use.
+
+
+// Google mechanic onboarding. OAuth creates/uses a customer auth identity first;
+// this authenticated, explicit mechanic-portal action upgrades it server-side and
+// creates a pending profile. Clients cannot assign mechanic roles directly.
+routerAdd("POST", "/api/fixkaro/mechanics/register-google", (e) => {
+  if (!e.auth) throw new ForbiddenError("Sign in with Google before requesting mechanic access.");
+  const data = fkAuthBody(e, { fullName: "" });
+  const fullName = String(data.fullName || "").trim().slice(0, 120);
+  if (!fullName) throw new BadRequestError("A full name is required.");
+  const user = e.app.findRecordById("users", e.auth.id);
+  const role = user.get("role");
+  if (role !== "customer" && role !== "mechanic") {
+    throw new ForbiddenError("This account cannot register as a mechanic.");
+  }
+  const profiles = e.app.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: user.id });
+  if (role === "mechanic" && profiles.length) {
+    return e.json(200, { ok: true, approvalStatus: profiles[0].get("approvalStatus") });
+  }
+  e.app.runInTransaction((txApp) => {
+    const txUser = txApp.findRecordById("users", user.id);
+    txUser.set("role", "mechanic");
+    txApp.save(txUser);
+    const existing = txApp.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: txUser.id });
+    if (!existing.length) {
+      const profile = new Record(txApp.findCollectionByNameOrId("mechanic_profiles"));
+      profile.set("user", txUser.id);
+      profile.set("fullName", fullName);
+      profile.set("approvalStatus", "pending");
+      profile.set("profilePhotoApproved", false);
+      profile.set("kycStatus", "pending");
+      profile.set("isAvailable", false);
+      txApp.save(profile);
+    }
+    fkAuthAudit(txApp, txUser.id, "mechanic.google_registration_requested", "users", txUser.id, "Google OAuth mechanic registration; Owner approval pending.");
+  });
+  return e.json(200, { ok: true, approvalStatus: "pending" });
+}, $apis.requireAuth());
