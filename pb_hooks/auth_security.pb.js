@@ -220,3 +220,17 @@ routerAdd("POST", "/api/fixkaro/mechanics/register-google", (e) => {
   });
   return e.json(200, { ok: true, approvalStatus: "pending" });
 }, $apis.requireAuth());
+
+
+// Mechanic portal status. Pending/rejected/suspended accounts must not enter job tools.
+routerAdd("GET", "/api/fixkaro/mechanics/me/status", (e) => {
+  fkAuthRequireRole(e, ["mechanic"]);
+  const profiles = e.app.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+  if (!profiles.length) throw new ForbiddenError("Mechanic registration profile was not found.");
+  const profile = profiles[0];
+  return e.json(200, {
+    approvalStatus: profile.get("approvalStatus"),
+    kycStatus: profile.get("kycStatus") || "pending",
+    isAvailable: !!profile.get("isAvailable")
+  });
+}, $apis.requireAuth());
