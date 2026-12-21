@@ -4,7 +4,7 @@ import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
-export default function Dashboard({ role, onClose }: { role: Role; onClose: () => void }) {
+export default function Dashboard({ role, onClose, onAuthenticated }: { role: Role; onClose: () => void; onAuthenticated?: () => void }) {
   const [activeRole, setActiveRole] = useState<'customer' | 'mechanic'>(role === 'mechanic' ? 'mechanic' : 'customer')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [notice, setNotice] = useState('')
@@ -37,7 +37,8 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
         setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
         return;
       }
-      setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}!`);
+      setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}! Opening your Customer dashboard…`);
+      onAuthenticated?.();
     }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : 'Google login complete nahi ho saka.';
       setNotice(message);
