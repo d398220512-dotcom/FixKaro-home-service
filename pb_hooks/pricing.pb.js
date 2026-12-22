@@ -6,6 +6,12 @@ function fkRequireRole(e, role) {
   if (!e.auth || e.auth.get("role") !== role) {
     throw new ForbiddenError("This action is not allowed for this account.");
   }
+  if (role === "mechanic") {
+    const profiles = e.app.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+    if (!profiles.length || profiles[0].get("approvalStatus") !== "approved") {
+      throw new ForbiddenError("Mechanic pricing access is available only after Owner approval.");
+    }
+  }
 }
 
 function fkReadBody(e, defaults) {
