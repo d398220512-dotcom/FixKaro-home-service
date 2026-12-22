@@ -1,11 +1,11 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useState} from 'react'\nimport { useRef } from 'react'
 import './Workspaces.css'
 import { REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR } from './domain/finance'
 import { loadMyPriceProposals, submitMechanicPriceProposal } from './services/pricing'
 import {loadMechanicJobs,mechanicJobDecision,requestArrivalOtp,verifyArrivalOtp,startMechanicWork,requestJobCompletion,completeMechanicJob,type MechanicJob} from './services/mechanicJobs'
 import { loadMyFinanceWallet, requestMechanicPayout, type MechanicWallet } from './services/finance'
 import MechanicGpsTracker from './MechanicGpsTracker'
-import PublicPolicies from './PublicPolicies'
+import PublicPolicies from './PublicPolicies'\nimport { pocketbase } from './lib/pocketbase'
 type Job={id:string;service:string;customer:string;area:string;slot:string;status:string;amount:number}
 export default function MechanicDashboard({onClose}:{onClose:()=>void}){
  const [approval,setApproval]=useState<'loading'|'pending'|'approved'|'rejected'|'suspended'|'error'>('loading'),[tab,setTab]=useState('Overview'),[showPolicies,setShowPolicies]=useState(false),[jobs,setJobs]=useState<Job[]>([]),[notice,setNotice]=useState(''),[otp,setOtp]=useState(''),[active,setActive]=useState(''),[wallet,setWallet]=useState<MechanicWallet|null>(null),[payoutAmount,setPayoutAmount]=useState(''),[proposalCategory,setProposalCategory]=useState('AC Repair & Service'),[proposalService,setProposalService]=useState(''),[proposalAmount,setProposalAmount]=useState(''),[proposalReason,setProposalReason]=useState(''),[myProposals,setMyProposals]=useState<Array<{id:string;service:string;amount:number;reason:string;status:string;createdAt:string}>>([])
@@ -31,6 +31,42 @@ export default function MechanicDashboard({onClose}:{onClose:()=>void}){
  {tab==='Custom Pricing'&&<><section className="workspace-panel"><h3>Request a custom service price</h3><label>Service category<select value={proposalCategory} onChange={e=>setProposalCategory(e.target.value)}>{['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs & Maintenance'].map(x=><option key={x}>{x}</option>)}</select></label><label>Service / subcategory<input value={proposalService} onChange={e=>setProposalService(e.target.value)} placeholder="Exact service name"/></label><label>Proposed price (₹)<input type="number" min="1" value={proposalAmount} onChange={e=>setProposalAmount(e.target.value)}/></label><label>Reason<textarea value={proposalReason} onChange={e=>setProposalReason(e.target.value)}/></label><button className="workspace-primary" onClick={async()=>{const amount=Number(proposalAmount);if(!proposalService.trim()||!Number.isSafeInteger(amount)||amount<=0){setNotice('Enter a service name and valid whole-rupee price.');return}try{const r=await submitMechanicPriceProposal({categoryId:proposalCategory,serviceId:proposalService.trim(),amountPaise:amount*100,reason:proposalReason.trim()});setMyProposals(a=>[{id:r.id,service:proposalService.trim(),amount,reason:proposalReason,status:'Pending Owner review',createdAt:new Date().toLocaleString('en-IN')},...a]);setNotice('Proposal submitted to Owner.')}catch(e){setNotice(e instanceof Error?e.message:'Proposal failed.')}}}>Submit proposal</button></section><section className="workspace-panel"><h3>My price proposals</h3>{myProposals.map(p=><div className="workspace-list-row" key={p.id}><span><b>{p.service}</b><small>₹{p.amount.toLocaleString('en-IN')} · {p.reason} · {p.createdAt}</small></span><em>{p.status}</em></div>)}</section></>}
  {tab==='Availability'&&<section className="workspace-panel"><h3>Job availability</h3><p className="workspace-muted">Live availability must be updated by Owner-approved mechanic profile management; this preview toggle does not dispatch jobs.</p><button className="workspace-primary" onClick={()=>setNotice('Availability editing is not connected to the trusted Owner-approved mechanic profile API.')}>Availability (preview only)</button></section>}
  {tab==='Profile'&&<section className="workspace-panel"><h3>Mechanic profile</h3><p className="workspace-muted">Profile and KYC changes are handled through secure Owner-reviewed onboarding.</p></section>}
- {tab==='Documents'&&<section className="workspace-panel"><h3>KYC & documents</h3><p className="workspace-muted">Private KYC upload and Owner review are pending secure upload integration.</p></section>}
+ {tab==='Documents'&&<MechanicKycDocuments setNotice={setNotice}/ >}
  </main></div>
+}
+
+
+function MechanicKycDocuments({setNotice}:{setNotice:(message:string)=>void}) {
+ const [kind,setKind]=useState<'aadhaar'|'pan'|'address'|'qualification'>('aadhaar');
+ const [file,setFile]=useState<File|null>(null);
+ const [rows,setRows]=useState<Array<{id:string;documentType:string;reviewStatus:string;reviewReason:string;created:string;documentFile:string}>>([]);
+ const [busy,setBusy]=useState(false);
+ const input=useRef<HTMLInputElement>(null);
+ const refresh=async()=>{
+  if(!pocketbase) return;
+  const result=await pocketbase.collection('mechanic_kyc_documents').getFullList({sort:'-created'});
+  setRows(result.map((r:any)=>({id:r.id,documentType:r.documentType,reviewStatus:r.reviewStatus,reviewReason:r.reviewReason||'',created:r.created,documentFile:r.documentFile||''})));
+ };
+ useEffect(()=>{refresh().catch(e=>setNotice(e instanceof Error?e.message:'KYC documents load nahi hue.'))},[]);
+ const upload=async()=>{
+  if(!pocketbase||!file){setNotice('Pehle Aadhaar/PAN document ki file select karein.');return}
+  if(file.size>10*1024*1024){setNotice('File 10 MB se chhoti honi chahiye.');return}
+  if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)){setNotice('Sirf JPG, PNG, WEBP ya PDF file upload karein.');return}
+  setBusy(true);
+  try{
+   await pocketbase.collection('mechanic_kyc_documents').create({mechanic:pocketbase.authStore.record?.id,documentType:kind,documentFile:file,reviewStatus:'pending'});
+   setFile(null);if(input.current)input.current.value='';setNotice('Document securely submit ho gaya. Owner review pending hai.');await refresh();
+  }catch(e){setNotice(e instanceof Error?e.message:'KYC upload failed. PocketBase migration deploy hona zaroori hai.')}
+  finally{setBusy(false)}
+ };
+ return <section className="workspace-panel"><h3>Identity & KYC documents</h3>
+  <p className="workspace-muted">Aadhaar/PAN ya supporting document upload karein. Files private rahengi; sirf aap aur FixKaro Owner access kar sakte hain. Max 10 MB · JPG, PNG, WEBP, PDF.</p>
+  <label>Document type<select value={kind} onChange={e=>setKind(e.target.value as typeof kind)}><option value="aadhaar">Aadhaar Card</option><option value="pan">PAN Card</option><option value="address">Address Proof</option><option value="qualification">Qualification Certificate</option></select></label>
+  <label>Choose document<input ref={input} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+  {file&&<p className="workspace-muted">{file.name} · {(file.size/1024/1024).toFixed(2)} MB</p>}
+  <button className="workspace-primary" disabled={busy||!file} onClick={upload}>{busy?'Uploading…':'Submit document for Owner review'}</button>
+  <h3 style={{marginTop:22}}>Submitted documents</h3>
+  {!rows.length&&<p className="workspace-muted">Abhi koi document submit nahi hua.</p>}
+  {rows.map(r=><div className="workspace-list-row" key={r.id}><span><b>{r.documentType.toUpperCase()}</b><small>{new Date(r.created).toLocaleString('en-IN')} {r.reviewReason?' · '+r.reviewReason:''}</small></span><em>{r.reviewStatus==='approved'?'Approved':r.reviewStatus==='rejected'?'Rejected':'Pending review'}</em></div>)}
+ </section>
 }
