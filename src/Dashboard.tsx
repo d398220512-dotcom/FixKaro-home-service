@@ -47,7 +47,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
         throw new Error('Is email ka account doosre portal ke liye registered hai.')
       }
       if (activeRole === 'mechanic') {
-        const status = await pocketbase?.send<{ approvalStatus: string }>('/api/fixkaro/mechanics/me/status')
+        const status = pocketbase ? await pocketbase.send<{ approvalStatus: string }>('/api/fixkaro/mechanics/me/status', {}) : null
         setNotice(status?.approvalStatus === 'approved'
           ? 'Login successful. Mechanic dashboard khul raha hai.'
           : 'Email verify ho gaya. Mechanic account Owner approval ke liye Pending hai.')
