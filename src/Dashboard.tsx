@@ -95,7 +95,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     {notice && <p role="status" style={{ padding:12, background:'#fff4eb', color:'#8b481c', borderRadius:10, fontSize:13, lineHeight:1.5 }}>{notice}</p>}
     <div style={{ display:'flex', alignItems:'center', gap:10, margin:'16px 0', color:'#89909a', fontSize:12 }}><span style={{height:1,background:'#e5e7eb',flex:1}}/> OR <span style={{height:1,background:'#e5e7eb',flex:1}}/></div>
     <button type="button" onClick={handleGoogleLogin} disabled={googleLoading} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:10, border:'1px solid #dfe3e8', borderRadius:11, padding:13, background:'#fff', color:'#303640', fontWeight:700, fontSize:14, cursor:googleLoading ? 'not-allowed' : 'pointer' }}><span style={{fontSize:18,fontWeight:800,color:'#4285f4'}}>G</span>{googleLoading ? 'Connecting to Google…' : 'Continue with Google'}</button>
-    {activeRole === 'mechanic' && <p style={{fontSize:12,color:'#8b481c',background:'#fff4eb',padding:10,borderRadius:9}}>Google sign-in ke baad mechanic account Owner approval tak Pending rahega.</p>}
+    {activeRole === 'mechanic' && <p style={{fontSize:12,color:'#8b481c',background:'#fff4eb',padding:10,borderRadius:9}}>Mechanic ke liye Customer account se alag Google account use karein. Mechanic registration Owner approval tak Pending rahega.</p>}
     <div style={{ display:'flex', gap:8, alignItems:'center', color:'#69727d', fontSize:12, marginTop:16 }}><ShieldCheck size={17} color="#f07824"/> Secure access. Google sign-in uses PocketBase authentication; mechanic access remains Owner-approved.</div>
   </div>
 }
