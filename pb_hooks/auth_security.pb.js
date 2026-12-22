@@ -193,18 +193,15 @@ routerAdd("POST", "/api/fixkaro/mechanics/register-google", (e) => {
   const fullName = String(data.fullName || "").trim().slice(0, 120);
   if (!fullName) throw new BadRequestError("A full name is required.");
   const user = e.app.findRecordById("users", e.auth.id);
-  const role = user.get("role");
-  if (role !== "customer" && role !== "mechanic") {
-    throw new ForbiddenError("This account cannot register as a mechanic.");
+  if (user.get("role") !== "mechanic") {
+    throw new ForbiddenError("Use a separate Google account for the Mechanic portal. Customer accounts cannot be converted.");
   }
   const profiles = e.app.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: user.id });
-  if (role === "mechanic" && profiles.length) {
+  if (profiles.length) {
     return e.json(200, { ok: true, approvalStatus: profiles[0].get("approvalStatus") });
   }
   e.app.runInTransaction((txApp) => {
     const txUser = txApp.findRecordById("users", user.id);
-    txUser.set("role", "mechanic");
-    txApp.save(txUser);
     const existing = txApp.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: txUser.id });
     if (!existing.length) {
       const profile = new Record(txApp.findCollectionByNameOrId("mechanic_profiles"));
