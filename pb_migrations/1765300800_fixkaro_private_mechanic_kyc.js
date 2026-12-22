@@ -10,6 +10,8 @@ migrate((app) => {
   c.updateRule = null;
   c.deleteRule = null;
   const docType = c.fields.getByName("documentType");
+  const documentFile = c.fields.getByName("documentFile");
+  documentFile.protected = true; // Require a short-lived PocketBase file token to retrieve KYC bytes.
   docType.values = ["aadhaar", "pan", "address", "qualification"];
   app.save(c);
 }, (app) => {
