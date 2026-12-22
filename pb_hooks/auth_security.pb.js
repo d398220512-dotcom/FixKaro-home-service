@@ -126,12 +126,36 @@ routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
   return e.json(200, { verified: true, accountExists: users.length === 1, next: purpose === "signup" ? "account_provisioning_required" : "verified" });
 });
 
-// Owner-controlled mechanic approval. KYC document bytes remain private; this endpoint only changes review state.
+// Owner reviews an individual private KYC document. Never put document contents or numbers in audit logs.
+routerAdd("POST", "/api/fixkaro/mechanics/kyc-documents/{id}/review", (e) => {
+  fkAuthRequireRole(e, ["owner"]);
+  const data = fkAuthBody(e, { decision: "", reason: "" });
+  if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid document review decision.");
+  const doc = e.app.findRecordById("mechanic_kyc_documents", e.request.pathValue("id"));
+  doc.set("reviewStatus", data.decision);
+  doc.set("reviewedBy", e.auth.id);
+  doc.set("reviewReason", String(data.reason || "").trim().slice(0, 1000));
+  e.app.runInTransaction((txApp) => {
+    txApp.save(doc);
+    fkAuthAudit(txApp, e.auth.id, "mechanic.kyc_document_" + data.decision, "mechanic_kyc_documents", doc.id, JSON.stringify({ documentType: doc.get("documentType"), reason: String(data.reason || "").trim().slice(0, 300) }));
+  });
+  return e.json(200, { id: doc.id, documentType: doc.get("documentType"), reviewStatus: data.decision });
+}, $apis.requireAuth());
+
+// Owner-controlled mechanic approval. An approved Aadhaar or PAN record is mandatory.
 routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
   fkAuthRequireRole(e, ["owner"]);
   const data = fkAuthBody(e, { decision: "", reason: "" });
   if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid KYC decision.");
   const profile = e.app.findRecordById("mechanic_profiles", e.request.pathValue("id"));
+  if (data.decision === "approved") {
+    const identityDocs = e.app.findRecordsByFilter(
+      "mechanic_kyc_documents",
+      'mechanic = {:uid} && reviewStatus = "approved" && (documentType = "aadhaar" || documentType = "pan")',
+      "-created", 1, 0, { uid: profile.get("user") }
+    );
+    if (!identityDocs.length) throw new BadRequestError("Approve at least one Aadhaar or PAN document before approving this mechanic.");
+  }
   profile.set("approvalStatus", data.decision);
   profile.set("kycStatus", data.decision);
   profile.set("profilePhotoApproved", false);
