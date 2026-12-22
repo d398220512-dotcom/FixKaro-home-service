@@ -1,11 +1,13 @@
-import {useEffect,useState} from 'react'\nimport { useRef } from 'react'
+import {useEffect,useState} from 'react'
+import { useRef } from 'react'
 import './Workspaces.css'
 import { REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR } from './domain/finance'
 import { loadMyPriceProposals, submitMechanicPriceProposal } from './services/pricing'
 import {loadMechanicJobs,mechanicJobDecision,requestArrivalOtp,verifyArrivalOtp,startMechanicWork,requestJobCompletion,completeMechanicJob,type MechanicJob} from './services/mechanicJobs'
 import { loadMyFinanceWallet, requestMechanicPayout, type MechanicWallet } from './services/finance'
 import MechanicGpsTracker from './MechanicGpsTracker'
-import PublicPolicies from './PublicPolicies'\nimport { pocketbase } from './lib/pocketbase'
+import PublicPolicies from './PublicPolicies'
+import { pocketbase } from './lib/pocketbase'
 type Job={id:string;service:string;customer:string;area:string;slot:string;status:string;amount:number}
 export default function MechanicDashboard({onClose}:{onClose:()=>void}){
  const [approval,setApproval]=useState<'loading'|'pending'|'approved'|'rejected'|'suspended'|'error'>('loading'),[tab,setTab]=useState('Overview'),[showPolicies,setShowPolicies]=useState(false),[jobs,setJobs]=useState<Job[]>([]),[notice,setNotice]=useState(''),[otp,setOtp]=useState(''),[active,setActive]=useState(''),[wallet,setWallet]=useState<MechanicWallet|null>(null),[payoutAmount,setPayoutAmount]=useState(''),[proposalCategory,setProposalCategory]=useState('AC Repair & Service'),[proposalService,setProposalService]=useState(''),[proposalAmount,setProposalAmount]=useState(''),[proposalReason,setProposalReason]=useState(''),[myProposals,setMyProposals]=useState<Array<{id:string;service:string;amount:number;reason:string;status:string;createdAt:string}>>([])
