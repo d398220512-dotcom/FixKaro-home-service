@@ -25,14 +25,14 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     setNotice('');
     pb.collection('users').authWithOAuth2({
       provider: 'google',
-      createData: { role: 'customer' },
+      createData: { role: activeRole === 'mechanic' ? 'mechanic' : 'customer' },
     }).then(async (auth) => {
       if (activeRole === 'mechanic') {
-        if (auth.record.role !== 'customer' && auth.record.role !== 'mechanic') {
+        if (auth.record.role !== 'mechanic') {
           pb.authStore.clear();
           throw new Error('This Google account is not eligible for mechanic registration.');
         }
-        if (auth.record.role === 'customer') {
+        {
           await pb.send('/api/fixkaro/mechanics/register-google', {
             method: 'POST',
             body: { fullName: auth.record.name || name || auth.record.email?.split('@')[0] || 'Mechanic' },
