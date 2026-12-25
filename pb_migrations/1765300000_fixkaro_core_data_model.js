@@ -119,9 +119,9 @@ migrate((app) => {
     text("title", true, 160), text("subtitle", false, 300), file("image"),
     text("targetPath", false, 255), number("sortOrder"), bool("isActive")
   ], {
-    list: 'isActive = true || ' + employeeOrOwner,
-    view: 'isActive = true || ' + employeeOrOwner,
-    create: employeeOrOwner, update: employeeOrOwner, delete: employeeOrOwner
+    list: 'isActive = true || ' + owner,
+    view: 'isActive = true || ' + owner,
+    create: owner, update: owner, delete: owner
   });
 
   add("bookings", [
