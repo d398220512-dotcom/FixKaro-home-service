@@ -5,6 +5,7 @@ import { pocketbase } from './lib/pocketbase'
 import { defaultHomepageConfig, loadPublicHomepageContent, type HomepageConfig } from './services/homepageContent'
 import { loginWithPassword, registerCustomerWithEmail, saveCustomerContact } from './services/auth'
 import { createCustomerBooking } from './services/bookings'
+import CustomerAccountPages from './CustomerAccountPages'
 import './CustomerPortal.css'
 
 type ServiceRecord = RecordModel & {
@@ -188,7 +189,7 @@ export default function CustomerPortal() {
                 <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(service.startingPricePaise)}</b></div><button onClick={() => openBooking(service)} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
               </article>
             })}</div> : <div className="cp-empty"><span className="cp-empty-icon"><Wrench size={30}/></span><b>{services.length === 0 ? 'Abhi koi service available nahi hai' : 'No matching services found'}</b><p>{services.length === 0 ? 'Jab Owner ya authorised Employee service add karke active karega, woh yahan photo, details aur price ke saath automatically dikhne lagegi.' : 'Search ya category filter badal kar dekhein.'}</p>{services.length > 0 && <button onClick={() => { setSearch(''); setCategory('All services') }}>Clear filters</button>}</div>}
-        </section> : activePath !== '/customer' && activePath !== '/customer/services' ? <section className="cp-empty cp-page-empty"><span className="cp-empty-icon">{activePath === '/customer/bookings' ? <CalendarDays size={30}/> : activePath === '/customer/addresses' ? <MapPin size={30}/> : <CircleUserRound size={30}/>}</span><b>{activeLabel}</b><p>{activePath === '/customer/bookings' ? 'Aapki bookings yahan dikhengi. Booking feature ko customer sign-in ke saath connect karna agla step hai.' : activePath === '/customer/addresses' ? 'Aapke saved addresses yahan dikhengi jab address-book feature connect hoga.' : 'Aapki profile details customer sign-in ke baad yahan dikhengi.'}</p></section> : null}
+        </section> : activePath !== '/customer' && activePath !== '/customer/services' ? <CustomerAccountPages page={activePath === '/customer/bookings' ? 'bookings' : activePath === '/customer/addresses' ? 'addresses' : 'profile'} onNotice={setBookingSuccess} /> : null}
         {homepage.showHowItWorks && (activePath === '/customer' || activePath === '/customer/services') && <section style={{order:sectionOrder('how-it-works')}} className="cp-how"><div><span className="cp-eyebrow">SIMPLE PROCESS</span><h2>How FixKaro works</h2></div><div className="cp-how-grid"><article><b>01</b><strong>Choose a service</strong><p>Browse the services published by FixKaro.</p></article><article><b>02</b><strong>Book your visit</strong><p>Select your address and a convenient time.</p></article><article><b>03</b><strong>Get it fixed</strong><p>Track the job and confirm completion securely.</p></article></div></section>}
         {bookingSuccess && <div className="cp-success-message" role="status">{bookingSuccess}</div>}
       <footer className="cp-footer">© {new Date().getFullYear()} FixKaro · Your Home, Our Care</footer>
