@@ -28,8 +28,8 @@ migrate((app) => {
   const bool = (name, required = false) => ({ name, type: "bool", required });
   const select = (name, values, required = false) => ({ name, type: "select", values, maxSelect: 1, required });
   const date = (name, required = false) => ({ name, type: "date", required });
-  const file = (name, maxSelect = 1, mimeTypes = ["image/jpeg", "image/png", "image/webp"]) => ({
-    name, type: "file", maxSelect, maxSize: 10485760, mimeTypes
+  const file = (name, maxSelect = 1, mimeTypes = ["image/jpeg", "image/png", "image/webp"], required = false) => ({
+    name, type: "file", required, maxSelect, maxSize: 10485760, mimeTypes
   });
   const owner = '@request.auth.id != "" && @request.auth.role = "owner"';
   const employeeOrOwner = '@request.auth.id != "" && (@request.auth.role = "owner" || @request.auth.role = "employee")';
@@ -108,7 +108,7 @@ migrate((app) => {
   add("services", [
     rel("category", true), text("serviceId", true, 120), text("name", true, 160),
     text("description", false, 2000), number("sortOrder"), bool("isActive"),
-    file("photo"), number("startingPricePaise")
+    file("photo", 1, ["image/jpeg", "image/png", "image/webp"], true), number("startingPricePaise")
   ], {
     list: 'isActive = true || ' + employeeOrOwner,
     view: 'isActive = true || ' + employeeOrOwner,
