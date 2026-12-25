@@ -9,14 +9,18 @@ import CustomerAccountPages from './CustomerAccountPages'
 import './CustomerPortal.css'
 
 type ServiceRecord = RecordModel & {
-  category: string
-  serviceId: string
+  category: string | (RecordModel & { name?: string })
+  serviceId?: string
   name: string
   description?: string
   sortOrder?: number
-  isActive: boolean
+  isActive?: boolean
   photo?: string
+  image_url?: string
+  file?: string
+  url?: string
   startingPricePaise?: number
+  price?: number
   expand?: { category?: RecordModel & { name?: string } }
 }
 
@@ -28,6 +32,20 @@ const navItems = [
   { label: 'My Profile', path: '/customer/profile', icon: CircleUserRound },
 ]
 
+function categoryName(item: ServiceRecord) {
+  if (typeof item.category === 'string') return item.category
+  return item.expand?.category?.name || ''
+}
+function servicePricePaise(item: ServiceRecord) {
+  if (typeof item.startingPricePaise === 'number') return item.startingPricePaise
+  if (typeof item.price === 'number') return item.price * 100
+  return undefined
+}
+function serviceImageUrl(item: ServiceRecord) {
+  if (item.photo && pocketbase) return pocketbase.files.getURL(item, item.photo)
+  if (item.file && pocketbase) return pocketbase.files.getURL(item, item.file)
+  return item.image_url || item.url || ''
+}
 function formatPrice(paise?: number) {
   if (typeof paise !== 'number' || paise <= 0) return 'Price to be confirmed'
   return '₹' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })
@@ -92,12 +110,12 @@ export default function CustomerPortal() {
   }, [])
 
   const categories = useMemo(() => {
-    const names = services.map(item => item.expand?.category?.name).filter((name): name is string => Boolean(name))
+    const names = services.map(categoryName).filter(Boolean)
     return ['All services', ...Array.from(new Set(names))]
   }, [services])
   const visibleServices = useMemo(() => services.filter(item => {
-    const matchesCategory = category === 'All services' || item.expand?.category?.name === category
-    const text = (item.name + ' ' + (item.description || '') + ' ' + (item.expand?.category?.name || '')).toLowerCase()
+    const matchesCategory = category === 'All services' || categoryName(item) === category
+    const text = (item.name + ' ' + (item.description || '') + ' ' + categoryName(item)).toLowerCase()
     return matchesCategory && text.includes(search.toLowerCase())
   }), [services, category, search])
 
@@ -140,7 +158,7 @@ export default function CustomerPortal() {
     try {
       await saveCustomerContact(bookingName, bookingPhone)
       const result = await createCustomerBooking({
-        serviceId: bookingService.serviceId,
+        serviceId: bookingService.serviceId || bookingService.id,
         scheduledAt: bookingDateTime,
         address: bookingAddress,
         city: bookingCity,
@@ -183,10 +201,10 @@ export default function CustomerPortal() {
           {loading ? <div className="cp-empty"><span className="cp-loader"/><b>Loading services…</b><p>FixKaro catalogue se latest services aa rahi hain.</p></div>
             : error ? <div className="cp-empty"><Wrench size={30}/><b>Catalogue unavailable</b><p>{error}</p><button onClick={() => window.location.reload()}>Try again</button></div>
             : visibleServices.length ? <div className="cp-service-grid">{visibleServices.map(service => {
-              const imageUrl = service.photo && pocketbase ? pocketbase.files.getURL(service, service.photo) : ''
+              const imageUrl = serviceImageUrl(service)
               return <article className="cp-service-card" key={service.id}>
-                <div className="cp-service-image">{imageUrl ? <img src={imageUrl} alt={service.name} loading="lazy"/> : <div className="cp-no-image"><Wrench size={30}/><span>Service photo not added</span></div>}<span className="cp-category-tag">{service.expand?.category?.name || 'Home service'}</span></div>
-                <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(service.startingPricePaise)}</b></div><button onClick={() => openBooking(service)} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
+                <div className="cp-service-image">{imageUrl ? <img src={imageUrl} alt={service.name} loading="lazy"/> : <div className="cp-no-image"><Wrench size={30}/><span>Service photo not added</span></div>}<span className="cp-category-tag">{categoryName(service) || 'Home service'}</span></div>
+                <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(servicePricePaise(service))}</b></div><button onClick={() => openBooking(service)} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
               </article>
             })}</div> : <div className="cp-empty"><span className="cp-empty-icon"><Wrench size={30}/></span><b>{services.length === 0 ? 'Abhi koi service available nahi hai' : 'No matching services found'}</b><p>{services.length === 0 ? 'Jab Owner ya authorised Employee service add karke active karega, woh yahan photo, details aur price ke saath automatically dikhne lagegi.' : 'Search ya category filter badal kar dekhein.'}</p>{services.length > 0 && <button onClick={() => { setSearch(''); setCategory('All services') }}>Clear filters</button>}</div>}
         </section> : activePath !== '/customer' && activePath !== '/customer/services' ? <CustomerAccountPages page={activePath === '/customer/bookings' ? 'bookings' : activePath === '/customer/addresses' ? 'addresses' : 'profile'} onNotice={setBookingSuccess} /> : null}
