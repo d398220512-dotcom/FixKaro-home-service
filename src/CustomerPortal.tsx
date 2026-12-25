@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { ArrowRight, CalendarDays, ChevronRight, CircleUserRound, ClipboardList, Home, MapPin, Search, ShieldCheck, Wrench, X, LockKeyhole, UserRound, Phone } from 'lucide-react'
 import type { RecordModel } from 'pocketbase'
 import { pocketbase } from './lib/pocketbase'
@@ -114,7 +114,7 @@ export default function CustomerPortal() {
     if (pocketbase?.authStore.isValid && (pocketbase.authStore.model as { role?: string } | null)?.role === 'customer') setShowBooking(true)
     else { setAuthMode('register'); setAuthError(''); setShowAuth(true) }
   }
-  const submitAuth = async (event: React.FormEvent) => {
+  const submitAuth = async (event: FormEvent) => {
     event.preventDefault()
     setAuthBusy(true); setAuthError('')
     try {
