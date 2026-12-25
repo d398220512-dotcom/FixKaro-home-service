@@ -61,7 +61,7 @@ export async function requestEmailOtp(input: { email: string; purpose: 'login' |
 export async function verifyEmailOtp(input: { email: string; otp: string; purpose: 'login' | 'signup' }) {
   const client = requirePocketBase()
   const email = input.email.trim().toLowerCase()
-  if (!/^\\d{6}$/.test(input.otp)) throw new Error('Enter the six-digit OTP.')
+  if (!/^\d{6}$/.test(input.otp)) throw new Error('Enter the six-digit OTP.')
   const auth = await client.send<RecordAuthResponse<any>>('/api/fixkaro/auth/email-otp/verify', {
     method: 'POST',
     body: { ...input, email },
