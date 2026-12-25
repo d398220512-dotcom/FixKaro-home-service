@@ -17,6 +17,8 @@ export default function HomepageBuilderPanel({onNotice}:{onNotice:(message:strin
   const patch=(value:Partial<HomepageConfig>)=>setConfig(current=>({...current,...value}))
   const save=async(publish:boolean)=>{setSaving(true);try{const next={...config,isPublished:publish};await saveOwnerHomepageContent(next);setConfig(next);onNotice(publish?'Customer homepage published. Active banners and offers can now appear to customers.':'Homepage draft saved. Customers will continue seeing the last published version.')}catch(error){onNotice(error instanceof Error?error.message:'Homepage settings were not saved.')}finally{setSaving(false)}}
   const addOffer=()=>patch({offers:[...config.offers,{title:'',description:'',code:'',discount:'',validUntil:'',isActive:false}]})
+  const sectionLabels:Record<string,string>={hero:'Hero banner',banners:'Advertising banners',trust:'Trust strip',offers:'Offers and discounts',services:'Service catalogue','how-it-works':'How it works'}
+  const moveSection=(index:number,delta:number)=>{const next=[...config.sectionOrder];const target=index+delta;if(target<0||target>=next.length)return;[next[index],next[target]]=[next[target],next[index]];patch({sectionOrder:next})}
   const updateOffer=(index:number,field:string,value:string|boolean)=>patch({offers:config.offers.map((offer,i)=>i===index?{...offer,[field]:value}:offer)})
   return <div className="owner-card">
     <div className="owner-card-head"><div><h3>Customer homepage builder</h3><p>Choose a template, arrange sections and publish banners/offers to the customer portal.</p></div><span>{loading?'LOADING':config.isPublished?'PUBLISHED':'DRAFT'}</span></div>
@@ -38,6 +40,8 @@ export default function HomepageBuilderPanel({onNotice}:{onNotice:(message:strin
     <div className="home-section-toggles">
       {([['showHero','Hero banner'],['showServiceCatalogue','Service catalogue'],['showOffers','Offers and discounts'],['showHowItWorks','How it works'],['showTrustStrip','Trust and safety strip'],['showReviews','Customer reviews']] as const).map(([key,label])=><label key={key}><input type="checkbox" checked={config[key]} onChange={e=>patch({[key]:e.target.checked})}/><span>{label}</span></label>)}
     </div>
+    <h4>Arrange homepage section order</h4>
+    <div className="home-section-order">{config.sectionOrder.map((key,index)=><div key={key}><b>{index+1}. {sectionLabels[key]||key}</b><span><button type="button" disabled={index===0} onClick={()=>moveSection(index,-1)}>↑</button><button type="button" disabled={index===config.sectionOrder.length-1} onClick={()=>moveSection(index,1)}>↓</button></span></div>)}</div>
     <h4><Megaphone size={17}/> Customer offers and discounts</h4>
     <p className="owner-muted">Add an offer here. It appears to customers only after the homepage is published and the offer is active. This displays promotion details; booking-time coupon validation and discount deduction must be connected separately before launch.</p>
     {config.offers.map((offer,index)=><article className="home-offer-editor" key={index}>
