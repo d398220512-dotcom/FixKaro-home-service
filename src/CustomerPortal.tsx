@@ -41,7 +41,12 @@ function servicePricePaise(item: ServiceRecord) {
   if (typeof item.price === 'number') return item.price * 100
   return undefined
 }
-function serviceImageUrl(item: ServiceRecord) {
+function serviceImageUrl(item: ServiceRecord, media: Array<RecordModel & {title:string;mediaType:string;image:string}> = []) {
+  const name = item.name.trim().toLowerCase()
+  const category = categoryName(item).trim().toLowerCase()
+  const matchingMedia = media.find(m => m.mediaType === 'service' && m.title.trim().toLowerCase() === name)
+    || media.find(m => m.mediaType === 'category' && m.title.trim().toLowerCase() === category)
+  if (matchingMedia && pocketbase) return pocketbase.files.getURL(matchingMedia, matchingMedia.image)
   if (item.photo && pocketbase) return pocketbase.files.getURL(item, item.photo)
   if (item.file && pocketbase) return pocketbase.files.getURL(item, item.file)
   return item.image_url || item.url || ''
@@ -60,6 +65,7 @@ export default function CustomerPortal() {
   const [path, setPath] = useState(window.location.pathname)
   const [homepage, setHomepage] = useState<HomepageConfig>(defaultHomepageConfig)
   const [banners, setBanners] = useState<Array<RecordModel & {title:string;mediaType:string;image:string;sortOrder:number;targetPath?:string}>>([])
+  const [servicePhotos, setServicePhotos] = useState<Array<RecordModel & {title:string;mediaType:string;image:string;isActive:boolean}>>([])
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
   const [showAuth, setShowAuth] = useState(false)
   const [showBooking, setShowBooking] = useState(false)
@@ -89,7 +95,10 @@ export default function CustomerPortal() {
   useEffect(() => {
     let alive = true
     loadPublicHomepageContent().then(value => { if (alive && value) setHomepage(value) }).catch(() => {})
-    if (pocketbase) pocketbase.collection('website_media').getFullList({ filter: 'isActive = true && mediaType = "banner"', sort: 'sortOrder,-created' }).then(items => { if (alive) setBanners(items as Array<RecordModel & {title:string;mediaType:string;image:string;sortOrder:number;targetPath?:string}>) }).catch(() => {})
+    if (pocketbase) {
+      pocketbase.collection('website_media').getFullList({ filter: 'isActive = true && mediaType = "banner"', sort: 'sortOrder,-created' }).then(items => { if (alive) setBanners(items as Array<RecordModel & {title:string;mediaType:string;image:string;sortOrder:number;targetPath?:string}>) }).catch(() => {})
+      pocketbase.collection('website_media').getFullList({ filter: 'isActive = true && (mediaType = "service" || mediaType = "category")' }).then(items => { if (alive) setServicePhotos(items as Array<RecordModel & {title:string;mediaType:string;image:string;isActive:boolean}>) }).catch(() => {})
+    }
     if (!pocketbase) {
       setError('Service catalogue is not connected yet. Please try again later.')
       setLoading(false)
@@ -198,7 +207,7 @@ export default function CustomerPortal() {
           {loading ? <div className="cp-empty"><span className="cp-loader"/><b>Loading services…</b><p>FixKaro catalogue se latest services aa rahi hain.</p></div>
             : error ? <div className="cp-empty"><Wrench size={30}/><b>Catalogue unavailable</b><p>{error}</p><button onClick={() => window.location.reload()}>Try again</button></div>
             : visibleServices.length ? <div className="cp-service-grid">{visibleServices.map(service => {
-              const imageUrl = serviceImageUrl(service)
+              const imageUrl = serviceImageUrl(service, servicePhotos)
               return <article className="cp-service-card" key={service.id}>
                 <div className="cp-service-image">{imageUrl ? <img src={imageUrl} alt={service.name} loading="lazy"/> : <div className="cp-no-image"><Wrench size={30}/><span>Service photo not added</span></div>}<span className="cp-category-tag">{categoryName(service) || 'Home service'}</span></div>
                 <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(servicePricePaise(service))}</b></div><button onClick={() => openBooking(service)} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
