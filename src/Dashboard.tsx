@@ -9,6 +9,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
   const [activeRole, setActiveRole] = useState<'customer' | 'mechanic'>(role === 'mechanic' ? 'mechanic' : 'customer')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [name, setName] = useState('')
+  const [dateOfBirth, setDateOfBirth] = useState('')
   const [email, setEmail] = useState('')
   const [otp, setOtp] = useState('')
   const [otpSent, setOtpSent] = useState(false)
@@ -25,9 +26,11 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     setNotice('')
     if (!pocketbase) { setNotice('PocketBase URL configured nahi hai.'); return }
     if (mode === 'signup' && name.trim().length < 2) { setNotice('Apna poora naam enter karein.'); return }
+    if (mode === 'signup' && activeRole === 'mechanic' && !dateOfBirth) { setNotice('Mechanic registration ke liye date of birth zaroori hai.'); return }
+    if (mode === 'signup' && activeRole === 'mechanic') { const dob = new Date(dateOfBirth + 'T00:00:00'); const cutoff = new Date(); cutoff.setFullYear(cutoff.getFullYear() - 18); if (Number.isNaN(dob.getTime()) || dob > cutoff) { setNotice('Mechanic registration ke liye age kam se kam 18 saal honi chahiye.'); return } }
     setBusy(true)
     try {
-      await requestEmailOtp({ email, purpose: mode, role: activeRole, fullName: name.trim() })
+      await requestEmailOtp({ email, purpose: mode, role: activeRole, fullName: name.trim(), dateOfBirth })
       setOtpSent(true)
       setNotice('6-digit OTP aapke email par bhej diya gaya hai. Inbox aur Spam check karein.')
     } catch (error) {
@@ -77,7 +80,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     </div>
 
     {!otpSent ? <form onSubmit={sendCode}>
-      {mode==='signup' && <label style={label}>Full Name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your full name" style={field}/></label>}
+      {mode==='signup' && <><label style={label}>Full Name<input required minLength={2} value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your full name" style={field}/></label>{activeRole==='mechanic' && <label style={label}>Date of Birth (18+ required)<input required type="date" value={dateOfBirth} onChange={e=>setDateOfBirth(e.target.value)} max={new Date().toISOString().slice(0,10)} style={field}/></label>}</>}
       <label style={label}>Email Address<input required value={email} onChange={e=>setEmail(e.target.value)} type="email" autoComplete="email" placeholder="name@example.com" style={field}/></label>
       <button type="submit" disabled={busy} style={primary}>{busy?'Sending OTP…':'Send Email OTP'} <Mail size={17}/></button>
     </form> : <form onSubmit={verifyCode}>
