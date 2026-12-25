@@ -203,6 +203,130 @@ routerAdd("GET", "/api/fixkaro/employee/access", (e) => {
   return e.json(200, { department: department, permissions: scopes[department] || [] });
 }, $apis.requireAuth());
 
+
+// Email OTP authentication. OTPs are hashed, short-lived, rate-limited and single-use.
+function fkNormalizeEmail(value) {
+  const email = String(value || "").trim().toLowerCase();
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new BadRequestError("Enter a valid email address.");
+  }
+  return email;
+}
+function fkEmailOtpHash(email, otp, purpose) {
+  const pepper = $os.getenv("FIXKARO_OTP_PEPPER");
+  if (!pepper) throw new InternalServerError("Email verification is not configured.");
+  return $security.sha256(email + ":" + purpose + ":" + otp + ":" + pepper);
+}
+function fkFindEmailChallenge(app, email, purpose) {
+  const rows = app.findRecordsByFilter(
+    "auth_challenges",
+    "email = {:email} && purpose = {:purpose} && consumed = false",
+    "-created", 1, 0, { email: email, purpose: purpose }
+  );
+  return rows.length ? rows[0] : null;
+}
+function fkSendEmailOtp(app, email, otp, purpose) {
+  const message = new MailerMessage({
+    from: { address: app.settings().meta.senderAddress, name: app.settings().meta.senderName },
+    to: [{ address: email }],
+    subject: purpose === "signup" ? "Verify your FixKaro account" : "Your FixKaro login code",
+    html: '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#252a31"><h2 style="color:#f07824">FixKaro</h2><p>Your verification code is:</p><div style="font-size:30px;font-weight:700;letter-spacing:8px;padding:16px;background:#fff4eb;border-radius:10px">' + otp + '</div><p>This code expires in 5 minutes. Do not share it with anyone.</p><p>If you did not request this code, you can ignore this email.</p></div>'
+  });
+  app.newMailClient().send(message);
+}
+routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
+  const data = fkAuthBody(e, { email: "", purpose: "login", role: "customer", fullName: "" });
+  const email = fkNormalizeEmail(data.email);
+  const purpose = String(data.purpose || "login");
+  const role = String(data.role || "customer");
+  const fullName = String(data.fullName || "").trim().slice(0, 120);
+  if (["login", "signup"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported verification purpose.");
+  if (["customer", "mechanic"].indexOf(role) < 0) throw new BadRequestError("Invalid account type.");
+  if (purpose === "signup" && fullName.length < 2) throw new BadRequestError("Enter your full name.");
+  const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
+  if (purpose === "signup" && users.length) throw new BadRequestError("An account already exists for this email. Please log in.");
+  if (purpose === "login" && !users.length) throw new BadRequestError("No account found for this email. Please sign up first.");
+  if (purpose === "login" && users[0].get("role") !== role) throw new BadRequestError("This email is registered for a different portal.");
+  const now = Date.now();
+  const recent = e.app.findRecordsByFilter("auth_challenges", "email = {:email} && created >= {:since}", "-created", 10, 0, {
+    email: email, since: new Date(now - 15 * 60 * 1000).toISOString()
+  });
+  if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
+  const previous = fkFindEmailChallenge(e.app, email, purpose);
+  if (previous && now - new Date(previous.get("created")).getTime() < 30 * 1000) {
+    throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
+  }
+  const otp = fkMakeOtp();
+  fkSendEmailOtp(e.app, email, otp, purpose);
+  e.app.runInTransaction((txApp) => {
+    const old = fkFindEmailChallenge(txApp, email, purpose);
+    if (old) { old.set("consumed", true); txApp.save(old); }
+    const challenge = new Record(txApp.findCollectionByNameOrId("auth_challenges"));
+    challenge.set("email", email);
+    challenge.set("role", role);
+    challenge.set("fullName", fullName);
+    challenge.set("purpose", purpose);
+    challenge.set("codeHash", fkEmailOtpHash(email, otp, purpose));
+    challenge.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString());
+    challenge.set("attempts", 0);
+    challenge.set("consumed", false);
+    txApp.save(challenge);
+  });
+  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
+});
+routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
+  const data = fkAuthBody(e, { email: "", purpose: "login", otp: "" });
+  const email = fkNormalizeEmail(data.email);
+  const purpose = String(data.purpose || "login");
+  const otp = String(data.otp || "");
+  if (["login", "signup"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported verification purpose.");
+  if (!/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
+  const challenge = fkFindEmailChallenge(e.app, email, purpose);
+  if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
+    throw new BadRequestError("OTP expired or invalid. Request a new code.");
+  }
+  if (String(challenge.get("codeHash")) !== fkEmailOtpHash(email, otp, purpose)) {
+    challenge.set("attempts", challenge.get("attempts") + 1);
+    e.app.save(challenge);
+    throw new BadRequestError("OTP is incorrect.");
+  }
+  const role = String(challenge.get("role") || "customer");
+  let user = null;
+  if (purpose === "signup") {
+    const existing = e.app.findRecordsByFilter("users", "email = {:email}", "", 1, 0, { email: email });
+    if (existing.length) throw new BadRequestError("An account already exists for this email. Please log in.");
+    user = new Record(e.app.findCollectionByNameOrId("users"));
+    user.set("email", email);
+    user.set("emailVisibility", true);
+    user.set("verified", true);
+    user.set("role", role);
+    user.set("password", $security.randomString(48));
+    e.app.runInTransaction((txApp) => {
+      const txChallenge = txApp.findRecordById("auth_challenges", challenge.id);
+      txChallenge.set("consumed", true);
+      txApp.save(txChallenge);
+      txApp.save(user);
+      if (role === "mechanic") {
+        const profile = new Record(txApp.findCollectionByNameOrId("mechanic_profiles"));
+        profile.set("user", user.id);
+        profile.set("fullName", String(challenge.get("fullName") || ""));
+        profile.set("approvalStatus", "pending");
+        profile.set("kycStatus", "pending");
+        profile.set("isAvailable", false);
+        profile.set("profilePhotoApproved", false);
+        txApp.save(profile);
+      }
+    });
+  } else {
+    const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
+    if (users.length !== 1 || users[0].get("role") !== role) throw new BadRequestError("Account not found for this portal.");
+    user = users[0];
+    challenge.set("consumed", true);
+    e.app.save(challenge);
+  }
+  return e.json(200, { token: user.newAuthToken(), record: user });
+});
+
 // Password reset email is provided by PocketBase's built-in auth flow.
 // The client must call collection("users").requestPasswordReset(email) over HTTPS;
 // configure SMTP in PocketBase settings and keep reset tokens single-use.
