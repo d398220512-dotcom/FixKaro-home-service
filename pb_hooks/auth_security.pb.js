@@ -304,22 +304,27 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
   if (purpose === "signup") {
     const existing = e.app.findRecordsByFilter("users", "email = {:email}", "", 1, 0, { email: email });
     if (existing.length) throw new BadRequestError("An account already exists for this email. Please log in.");
-    user = new Record(e.app.findCollectionByNameOrId("users"));
-    user.set("email", email);
-    user.set("emailVisibility", true);
-    user.set("verified", true);
-    user.set("role", role);
-    user.set("password", $security.randomString(48));
+    let createdUserId = "";
     e.app.runInTransaction((txApp) => {
       const txChallenge = txApp.findRecordById("auth_challenges", challenge.id);
+      if (txChallenge.get("consumed") || new Date(txChallenge.get("expiresAt")).getTime() <= Date.now()) {
+        throw new BadRequestError("OTP has already been used or has expired.");
+      }
       txChallenge.set("consumed", true);
       txApp.save(txChallenge);
-      txApp.save(user);
+      const createdUser = new Record(txApp.findCollectionByNameOrId("users"));
+      createdUser.set("email", email);
+      createdUser.set("emailVisibility", true);
+      createdUser.set("verified", true);
+      createdUser.set("role", role);
+      createdUser.set("password", $security.randomString(48));
+      txApp.save(createdUser);
+      createdUserId = createdUser.id;
       if (role === "mechanic") {
         const profile = new Record(txApp.findCollectionByNameOrId("mechanic_profiles"));
-        profile.set("user", user.id);
-        profile.set("fullName", String(challenge.get("fullName") || ""));
-        profile.set("dateOfBirth", String(challenge.get("dateOfBirth") || ""));
+        profile.set("user", createdUser.id);
+        profile.set("fullName", String(txChallenge.get("fullName") || ""));
+        profile.set("dateOfBirth", String(txChallenge.get("dateOfBirth") || ""));
         profile.set("approvalStatus", "pending");
         profile.set("kycStatus", "pending");
         profile.set("isAvailable", false);
@@ -327,6 +332,7 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
         txApp.save(profile);
       }
     });
+    user = e.app.findRecordById("users", createdUserId);
   } else {
     const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
     if (users.length !== 1 || users[0].get("role") !== role) throw new BadRequestError("Account not found for this portal.");
