@@ -11,6 +11,7 @@ import {
 const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
 
 function App() {
+  const customerPaths = ['/customer', '/customer/dashboard', '/customer/services', '/customer/bookings', '/customer/addresses', '/customer/profile']
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
