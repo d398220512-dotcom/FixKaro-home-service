@@ -48,7 +48,7 @@ export const defaultHomepageConfig: HomepageConfig = {
   offerDiscount: '',
   offerValidUntil: '',
   offers: [],
-  sectionOrder: ['offers','services','how-it-works','trust'],
+  sectionOrder: ['hero','banners','trust','offers','services','how-it-works'],
   primaryColor: '#F07824',
   backgroundColor: '#F7F8FA',
   isPublished: false
