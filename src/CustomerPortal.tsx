@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { ArrowRight, CalendarDays, ChevronRight, CircleUserRound, ClipboardList, Home, MapPin, Search, ShieldCheck, Wrench } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronRight, CircleUserRound, ClipboardList, Home, MapPin, Search, ShieldCheck, Wrench, X, LockKeyhole, UserRound, Phone } from 'lucide-react'
 import type { RecordModel } from 'pocketbase'
 import { pocketbase } from './lib/pocketbase'
 import { defaultHomepageConfig, loadPublicHomepageContent, type HomepageConfig } from './services/homepageContent'
+import { loginWithPassword, registerCustomerWithEmail, saveCustomerContact } from './services/auth'
+import { createCustomerBooking } from './services/bookings'
 import './CustomerPortal.css'
 
 type ServiceRecord = RecordModel & {
@@ -39,6 +41,25 @@ export default function CustomerPortal() {
   const [path, setPath] = useState(window.location.pathname)
   const [homepage, setHomepage] = useState<HomepageConfig>(defaultHomepageConfig)
   const [banners, setBanners] = useState<Array<RecordModel & {title:string;mediaType:string;image:string;sortOrder:number;targetPath?:string}>>([])
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register')
+  const [showAuth, setShowAuth] = useState(false)
+  const [showBooking, setShowBooking] = useState(false)
+  const [bookingService, setBookingService] = useState<ServiceRecord | null>(null)
+  const [authEmail, setAuthEmail] = useState('')
+  const [authPassword, setAuthPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [bookingName, setBookingName] = useState('')
+  const [bookingPhone, setBookingPhone] = useState('')
+  const [bookingAddress, setBookingAddress] = useState('')
+  const [bookingCity, setBookingCity] = useState('Hyderabad')
+  const [bookingState, setBookingState] = useState('Telangana')
+  const [bookingPincode, setBookingPincode] = useState('')
+  const [bookingDateTime, setBookingDateTime] = useState('')
+  const [bookingIssue, setBookingIssue] = useState('')
+  const [bookingError, setBookingError] = useState('')
+  const [bookingBusy, setBookingBusy] = useState(false)
+  const [bookingSuccess, setBookingSuccess] = useState('')
 
   useEffect(() => {
     const onPopState = () => setPath(window.location.pathname)
@@ -87,6 +108,47 @@ export default function CustomerPortal() {
   const activePath = path === '/customer/dashboard' ? '/customer' : path
   const sectionOrder = (name:string) => { const index = homepage.sectionOrder.indexOf(name); return index < 0 ? 20 : index + 1 }
   const activeLabel = navItems.find(item => item.path === activePath)?.label || 'Home'
+  const openBooking = (service: ServiceRecord) => {
+    setBookingService(service)
+    setBookingError('')
+    if (pocketbase?.authStore.isValid && (pocketbase.authStore.model as { role?: string } | null)?.role === 'customer') setShowBooking(true)
+    else { setAuthMode('register'); setAuthError(''); setShowAuth(true) }
+  }
+  const submitAuth = async (event: React.FormEvent) => {
+    event.preventDefault()
+    setAuthBusy(true); setAuthError('')
+    try {
+      if (!pocketbase) throw new Error('Customer account service is not connected yet.')
+      if (authMode === 'register') await registerCustomerWithEmail(authEmail, authPassword)
+      else await loginWithPassword(authEmail, authPassword)
+      setShowAuth(false)
+      setShowBooking(true)
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
+    } finally { setAuthBusy(false) }
+  }
+  const submitBooking = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!bookingService) return
+    setBookingBusy(true); setBookingError(''); setBookingSuccess('')
+    try {
+      await saveCustomerContact(bookingName, bookingPhone)
+      const result = await createCustomerBooking({
+        serviceId: bookingService.id,
+        scheduledAt: bookingDateTime,
+        address: bookingAddress,
+        city: bookingCity,
+        state: bookingState,
+        pincode: bookingPincode,
+        customerIssue: bookingIssue,
+      })
+      setBookingSuccess('Booking request submitted. Booking ID: ' + result.bookingCode)
+      setShowBooking(false)
+      navigate('/customer/bookings')
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : 'Booking could not be submitted. Please try again.')
+    } finally { setBookingBusy(false) }
+  }
 
   return <div className="customer-portal">
     <header className="cp-header">
@@ -97,7 +159,7 @@ export default function CustomerPortal() {
       <aside className="cp-sidebar">
         <div className="cp-side-title">CUSTOMER PORTAL</div>
         {navItems.map(item => <button key={item.path} className={activePath === item.path ? 'active' : ''} onClick={() => navigate(item.path)}><item.icon size={18}/>{item.label}<ChevronRight size={15}/></button>)}
-        <div className="cp-help"><b>Need help?</b><span>FixKaro support is here for you.</span><a href="tel:+910000000000">Contact support</a></div>
+        <div className="cp-help"><b>Need help?</b><span>FixKaro support is here for you.</span><span>Contact details will be published here soon.</span></div>
       </aside>
       <main className="cp-main" style={{'--cp-accent':homepage.primaryColor,'--cp-page-bg':homepage.backgroundColor} as CSSProperties}>
         <div className="cp-breadcrumb">FIXKARO <span>/</span> CUSTOMER <span>/</span> {activeLabel.toUpperCase()}</div>
@@ -118,12 +180,43 @@ export default function CustomerPortal() {
               const imageUrl = service.photo && pocketbase ? pocketbase.files.getURL(service, service.photo) : ''
               return <article className="cp-service-card" key={service.id}>
                 <div className="cp-service-image">{imageUrl ? <img src={imageUrl} alt={service.name} loading="lazy"/> : <div className="cp-no-image"><Wrench size={30}/><span>Service photo not added</span></div>}<span className="cp-category-tag">{service.expand?.category?.name || 'Home service'}</span></div>
-                <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(service.startingPricePaise)}</b></div><button onClick={() => navigate('/customer/bookings')} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
+                <div className="cp-service-content"><h3>{service.name}</h3><p>{service.description || 'Professional home service from FixKaro.'}</p><div className="cp-service-bottom"><div><small>Starting price</small><b>{formatPrice(service.startingPricePaise)}</b></div><button onClick={() => openBooking(service)} aria-label={'Book '+service.name}><ArrowRight size={18}/></button></div></div>
               </article>
             })}</div> : <div className="cp-empty"><span className="cp-empty-icon"><Wrench size={30}/></span><b>{services.length === 0 ? 'Abhi koi service available nahi hai' : 'No matching services found'}</b><p>{services.length === 0 ? 'Jab Owner ya authorised Employee service add karke active karega, woh yahan photo, details aur price ke saath automatically dikhne lagegi.' : 'Search ya category filter badal kar dekhein.'}</p>{services.length > 0 && <button onClick={() => { setSearch(''); setCategory('All services') }}>Clear filters</button>}</div>}
         </section> : activePath !== '/customer' && activePath !== '/customer/services' ? <section className="cp-empty cp-page-empty"><span className="cp-empty-icon">{activePath === '/customer/bookings' ? <CalendarDays size={30}/> : activePath === '/customer/addresses' ? <MapPin size={30}/> : <CircleUserRound size={30}/>}</span><b>{activeLabel}</b><p>{activePath === '/customer/bookings' ? 'Aapki bookings yahan dikhengi. Booking feature ko customer sign-in ke saath connect karna agla step hai.' : activePath === '/customer/addresses' ? 'Aapke saved addresses yahan dikhengi jab address-book feature connect hoga.' : 'Aapki profile details customer sign-in ke baad yahan dikhengi.'}</p></section> : null}
         {homepage.showHowItWorks && (activePath === '/customer' || activePath === '/customer/services') && <section style={{order:sectionOrder('how-it-works')}} className="cp-how"><div><span className="cp-eyebrow">SIMPLE PROCESS</span><h2>How FixKaro works</h2></div><div className="cp-how-grid"><article><b>01</b><strong>Choose a service</strong><p>Browse the services published by FixKaro.</p></article><article><b>02</b><strong>Book your visit</strong><p>Select your address and a convenient time.</p></article><article><b>03</b><strong>Get it fixed</strong><p>Track the job and confirm completion securely.</p></article></div></section>}
-        <footer className="cp-footer">© {new Date().getFullYear()} FixKaro · Your Home, Our Care</footer>
+        {bookingSuccess && <div className="cp-success-message" role="status">{bookingSuccess}</div>}
+      <footer className="cp-footer">© {new Date().getFullYear()} FixKaro · Your Home, Our Care</footer>
+      {showAuth && <div className="cp-modal-backdrop" role="presentation"><section className="cp-modal" role="dialog" aria-modal="true" aria-labelledby="cp-auth-title">
+        <button className="cp-modal-close" type="button" onClick={() => setShowAuth(false)} aria-label="Close"><X size={20}/></button>
+        <span className="cp-modal-icon"><LockKeyhole size={24}/></span><span className="cp-eyebrow">FIXKARO CUSTOMER ACCOUNT</span>
+        <h2 id="cp-auth-title">{authMode === 'register' ? 'Create your account' : 'Welcome back'}</h2>
+        <p>Services dekhne ke liye login zaroori nahi. Booking continue karne ke liye account banayein ya login karein.</p>
+        <form onSubmit={submitAuth} className="cp-form">
+          <label>Email address<input type="email" value={authEmail} onChange={e=>setAuthEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com"/></label>
+          <label>Password<input type="password" value={authPassword} onChange={e=>setAuthPassword(e.target.value)} autoComplete={authMode==='register'?'new-password':'current-password'} minLength={8} required placeholder="At least 8 characters"/></label>
+          {authError && <div className="cp-form-error" role="alert">{authError}</div>}
+          <button className="cp-primary-button" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'register' ? 'Register and continue' : 'Login and continue'}</button>
+        </form>
+        <button className="cp-text-button" type="button" onClick={()=>{setAuthMode(authMode==='register'?'login':'register');setAuthError('')}}>{authMode==='register'?'Already registered? Login':'New customer? Create account'}</button>
+        <small className="cp-modal-note">Registration uses email and password only. Mobile number is requested in the booking form.</small>
+      </section></div>}
+      {showBooking && <div className="cp-modal-backdrop" role="presentation"><section className="cp-modal cp-booking-modal" role="dialog" aria-modal="true" aria-labelledby="cp-booking-title">
+        <button className="cp-modal-close" type="button" onClick={()=>setShowBooking(false)} aria-label="Close"><X size={20}/></button>
+        <span className="cp-eyebrow">BOOK YOUR SERVICE</span><h2 id="cp-booking-title">{bookingService?.name || 'Service booking'}</h2>
+        <p>Ab apna contact aur service location bharein. Mechanic ko booking assign hone par ye details dikhengi.</p>
+        <form className="cp-form" onSubmit={submitBooking}>
+          <label><UserRound size={15}/> Full name<input value={bookingName} onChange={e=>setBookingName(e.target.value)} required autoComplete="name" placeholder="Your full name"/></label>
+          <label><Phone size={15}/> Mobile number<input type="tel" value={bookingPhone} onChange={e=>setBookingPhone(e.target.value)} required autoComplete="tel" inputMode="tel" placeholder="10-digit mobile number"/></label>
+          <label><MapPin size={15}/> Full address<input value={bookingAddress} onChange={e=>setBookingAddress(e.target.value)} required autoComplete="street-address" placeholder="House / flat, street, area"/></label>
+          <div className="cp-form-row"><label>City<input value={bookingCity} onChange={e=>setBookingCity(e.target.value)} required/></label><label>State<input value={bookingState} onChange={e=>setBookingState(e.target.value)} required/></label></div>
+          <label>PIN code<input value={bookingPincode} onChange={e=>setBookingPincode(e.target.value)} required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="6-digit PIN code"/></label>
+          <label>Preferred date and time<input type="datetime-local" value={bookingDateTime} onChange={e=>setBookingDateTime(e.target.value)} required min={new Date(Date.now()+60000).toISOString().slice(0,16)}/></label>
+          <label>Problem details (optional)<textarea value={bookingIssue} onChange={e=>setBookingIssue(e.target.value)} rows={3} placeholder="Tell us what needs to be repaired"/></label>
+          {bookingError && <div className="cp-form-error" role="alert">{bookingError}</div>}
+          <button className="cp-primary-button" disabled={bookingBusy}>{bookingBusy?'Submitting…':'Confirm booking request'}</button>
+        </form>
+      </section></div>}
       </main>
     </div>
   </div>
