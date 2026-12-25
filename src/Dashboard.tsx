@@ -82,7 +82,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
       <button type="submit" disabled={busy} style={primary}>{busy?'Sending OTP…':'Send Email OTP'} <Mail size={17}/></button>
     </form> : <form onSubmit={verifyCode}>
       <p style={{fontSize:13,color:'#59616c'}}>OTP sent to <b>{email}</b></p>
-      <label style={label}>6-digit Email OTP<input required value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Enter OTP" style={field}/></label>
+      <label style={label}>6-digit Email OTP<input required value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Enter OTP" style={field}/></label>
       <button type="submit" disabled={busy || otp.length!==6} style={primary}>{busy?'Verifying…':'Verify & Continue'} <ArrowRight size={17}/></button>
       <button type="button" disabled={busy} onClick={()=>{setOtpSent(false);setOtp('');setNotice('')}} style={{width:'100%',marginTop:10,padding:12,border:'1px solid #dfe3e8',borderRadius:10,background:'#fff',color:'#303640',fontWeight:700}}>Change email / Resend OTP</button>
     </form>}
