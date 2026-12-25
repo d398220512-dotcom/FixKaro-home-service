@@ -119,8 +119,13 @@ export default function CustomerPortal() {
     setAuthBusy(true); setAuthError('')
     try {
       if (!pocketbase) throw new Error('Customer account service is not connected yet.')
-      if (authMode === 'register') await registerCustomerWithEmail(authEmail, authPassword)
-      else await loginWithPassword(authEmail, authPassword)
+      const authResult = authMode === 'register'
+        ? await registerCustomerWithEmail(authEmail, authPassword)
+        : await loginWithPassword(authEmail, authPassword)
+      if (authResult.record?.role !== 'customer') {
+        pocketbase.authStore.clear()
+        throw new Error('Please use a Customer account to book a service.')
+      }
       setShowAuth(false)
       setShowBooking(true)
     } catch (error) {
