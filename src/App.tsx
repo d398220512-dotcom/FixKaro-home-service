@@ -21,6 +21,8 @@ function App() {
     document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })
   }
 
+  if (customerPaths.includes(window.location.pathname)) return <CustomerPortal />
+
   return (
     <div className="site-shell">
       <div className="top-strip"><span><ShieldCheck size={14} /> Trusted home services, made simple</span><span>Serving Hyderabad · Expanding across India</span></div>
