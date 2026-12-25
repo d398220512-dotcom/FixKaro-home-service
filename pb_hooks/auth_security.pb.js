@@ -330,6 +330,11 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
         profile.set("isAvailable", false);
         profile.set("profilePhotoApproved", false);
         txApp.save(profile);
+      } else if (role === "customer") {
+        const profile = new Record(txApp.findCollectionByNameOrId("customer_profiles"));
+        profile.set("user", createdUser.id);
+        profile.set("fullName", String(txChallenge.get("fullName") || ""));
+        txApp.save(profile);
       }
     });
     user = e.app.findRecordById("users", createdUserId);
