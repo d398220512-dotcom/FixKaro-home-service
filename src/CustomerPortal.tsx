@@ -132,7 +132,7 @@ export default function CustomerPortal() {
       setAuthError(error instanceof Error ? error.message : 'Unable to sign in. Please try again.')
     } finally { setAuthBusy(false) }
   }
-  const submitBooking = async (event: React.FormEvent) => {
+  const submitBooking = async (event: FormEvent) => {
     event.preventDefault()
     if (!bookingService) return
     setBookingBusy(true); setBookingError(''); setBookingSuccess('')
