@@ -100,9 +100,9 @@ migrate((app) => {
     text("categoryId", true, 100), text("name", true, 160), text("description", false, 1000),
     number("sortOrder"), bool("isActive"), file("photo")
   ], {
-    list: 'isActive = true || ' + owner,
-    view: 'isActive = true || ' + owner,
-    create: owner, update: owner, delete: owner
+    list: 'isActive = true || ' + employeeOrOwner,
+    view: 'isActive = true || ' + employeeOrOwner,
+    create: employeeOrOwner, update: employeeOrOwner, delete: employeeOrOwner
   }, ["CREATE UNIQUE INDEX idx_service_categories_key ON service_categories (categoryId)"]);
 
   add("services", [
@@ -110,18 +110,18 @@ migrate((app) => {
     text("description", false, 2000), number("sortOrder"), bool("isActive"),
     file("photo"), number("startingPricePaise")
   ], {
-    list: 'isActive = true || ' + owner,
-    view: 'isActive = true || ' + owner,
-    create: owner, update: owner, delete: owner
+    list: 'isActive = true || ' + employeeOrOwner,
+    view: 'isActive = true || ' + employeeOrOwner,
+    create: employeeOrOwner, update: employeeOrOwner, delete: employeeOrOwner
   }, ["CREATE UNIQUE INDEX idx_services_service_id ON services (serviceId)", "CREATE INDEX idx_services_category_active ON services (category, isActive)"]);
 
   add("homepage_banners", [
     text("title", true, 160), text("subtitle", false, 300), file("image"),
     text("targetPath", false, 255), number("sortOrder"), bool("isActive")
   ], {
-    list: 'isActive = true || ' + owner,
-    view: 'isActive = true || ' + owner,
-    create: owner, update: owner, delete: owner
+    list: 'isActive = true || ' + employeeOrOwner,
+    view: 'isActive = true || ' + employeeOrOwner,
+    create: employeeOrOwner, update: employeeOrOwner, delete: employeeOrOwner
   });
 
   add("bookings", [
