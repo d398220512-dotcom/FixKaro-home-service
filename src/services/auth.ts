@@ -48,7 +48,7 @@ export async function loginWithPassword(email: string, password: string): Promis
 }
 
 
-export async function requestEmailOtp(input: { email: string; purpose: 'login' | 'signup'; role?: 'customer' | 'mechanic'; fullName?: string }) {
+export async function requestEmailOtp(input: { email: string; purpose: 'login' | 'signup'; role?: 'customer' | 'mechanic'; fullName?: string; dateOfBirth?: string }) {
   const client = requirePocketBase()
   const email = input.email.trim().toLowerCase()
   if (!email) throw new Error('Enter your email address.')
