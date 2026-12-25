@@ -1,8 +1,4 @@
 import { useState } from 'react'
-import Dashboard from './Dashboard'
-import CustomerDashboard from './CustomerDashboard'
-import MechanicDashboard from './MechanicDashboard'
-import { pocketbase } from './lib/pocketbase'
 import PublicPolicies from './PublicPolicies'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
@@ -13,23 +9,11 @@ import {
 
 const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
 
-const portalInfo = [
-  { id: 'customer', title: 'Customer Portal', desc: 'Book services, track visits and manage your home service requests.', icon: UserRound },
-  { id: 'mechanic', title: 'Mechanic Portal', desc: 'View assigned jobs, update work status and manage earnings.', icon: Wrench },
-  { id: 'owner', title: 'Owner Dashboard', desc: 'Manage services, pricing, bookings, mechanics and business settings.', icon: LayoutDashboard },
-  { id: 'employee', title: 'Employee Dashboard', desc: 'Role-based tools for operations, support, finance and marketing.', icon: BriefcaseBusiness },
-]
-
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
-  const initialPath = window.location.pathname.replace(/\/$/, '')
-  const initialPortal = initialPath === '/mechanic' ? 'mechanic' : 'customer'
-  const [portal, setPortal] = useState(initialPortal)
-  const [showPortal, setShowPortal] = useState(initialPath === '' || initialPath === '/customer' || initialPath === '/mechanic')
   const [showPolicies, setShowPolicies] = useState(false)
-  const [authenticatedRole, setAuthenticatedRole] = useState<'customer' | 'mechanic' | null>(null)
 
   const startBooking = (service = '') => {
     setSelectedService(service)
@@ -45,9 +29,8 @@ function App() {
           <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
-          <a href="#portals" onClick={() => setMenuOpen(false)}>Portals</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-outline btn-small" onClick={() => { setPortal('customer'); setShowPortal(true) }}>Customer Login</button><button className="btn btn-outline btn-small" onClick={() => { setPortal('mechanic'); setShowPortal(true) }}>Mechanic Login</button><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -87,14 +70,11 @@ function App() {
 
         <section className="section why-section" id="why"><div className="why-panel"><div><span className="eyebrow">THE FIXKARO PROMISE</span><h2>Good service starts<br />with peace of mind.</h2><p>We are building a home-service experience focused on clarity, convenience and care at every step.</p><button className="btn btn-primary" onClick={() => startBooking()}>Get started <ArrowRight size={17} /></button></div><div className="promise-list"><div><ShieldCheck /><span><b>Trust-focused experience</b><small>Clear service details and job updates.</small></span></div><div><Clock3 /><span><b>Convenience that fits your day</b><small>A simple journey designed around you.</small></span></div><div><BadgeCheck /><span><b>Transparent service journey</b><small>Know what to expect at each step.</small></span></div></div></div></section>
 
-        <section className="section portals-section" id="portals"><div className="section-heading"><div><span className="eyebrow">ONE PLATFORM, FOUR PORTALS</span><h2>Every role has<br />its own workspace.</h2></div><p>Separate experiences for customers, mechanics, owners and employees.</p></div><div className="portal-grid">{portalInfo.map(({ id, title, desc, icon: Icon }) => <button className="portal-card" key={id} onClick={() => { setPortal(id); setShowPortal(true) }}><span className="portal-icon"><Icon /></span><h3>{title}</h3><p>{desc}</p><span className="portal-link">Explore preview <ArrowRight size={16} /></span></button>)}</div></section>
-
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
-      {authenticatedRole === 'customer' ? <CustomerDashboard onClose={() => { pocketbase?.authStore.clear(); setAuthenticatedRole(null) }} /> : authenticatedRole === 'mechanic' ? <MechanicDashboard onClose={() => { pocketbase?.authStore.clear(); setAuthenticatedRole(null) }} /> : showPortal && <div className="dash-backdrop"><Dashboard role={portal as 'customer'|'mechanic'|'owner'|'employee'} onClose={() => setShowPortal(false)} onAuthenticated={(role) => { setShowPortal(false); setAuthenticatedRole(role) }} /></div>}
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
