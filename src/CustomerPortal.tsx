@@ -134,7 +134,7 @@ export default function CustomerPortal() {
     try {
       await saveCustomerContact(bookingName, bookingPhone)
       const result = await createCustomerBooking({
-        serviceId: bookingService.id,
+        serviceId: bookingService.serviceId,
         scheduledAt: bookingDateTime,
         address: bookingAddress,
         city: bookingCity,
