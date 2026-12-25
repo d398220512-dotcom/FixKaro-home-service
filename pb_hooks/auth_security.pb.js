@@ -235,14 +235,22 @@ function fkSendEmailOtp(app, email, otp, purpose) {
   app.newMailClient().send(message);
 }
 routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
-  const data = fkAuthBody(e, { email: "", purpose: "login", role: "customer", fullName: "" });
+  const data = fkAuthBody(e, { email: "", purpose: "login", role: "customer", fullName: "", dateOfBirth: "" });
   const email = fkNormalizeEmail(data.email);
   const purpose = String(data.purpose || "login");
   const role = String(data.role || "customer");
   const fullName = String(data.fullName || "").trim().slice(0, 120);
+  const dateOfBirth = String(data.dateOfBirth || "").trim();
   if (["login", "signup"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported verification purpose.");
   if (["customer", "mechanic"].indexOf(role) < 0) throw new BadRequestError("Invalid account type.");
   if (purpose === "signup" && fullName.length < 2) throw new BadRequestError("Enter your full name.");
+  if (purpose === "signup" && role === "mechanic") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)) throw new BadRequestError("Mechanic date of birth is required.");
+    const dob = new Date(dateOfBirth + "T00:00:00Z");
+    const today = new Date();
+    const cutoff = new Date(Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate()));
+    if (isNaN(dob.getTime()) || dob.toISOString().slice(0, 10) !== dateOfBirth || dob > cutoff) throw new BadRequestError("Mechanics must be at least 18 years old.");
+  }
   const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
   if (purpose === "signup" && users.length) throw new BadRequestError("An account already exists for this email. Please log in.");
   if (purpose === "login" && !users.length) throw new BadRequestError("No account found for this email. Please sign up first.");
@@ -265,6 +273,7 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
     challenge.set("email", email);
     challenge.set("role", role);
     challenge.set("fullName", fullName);
+    challenge.set("dateOfBirth", dateOfBirth);
     challenge.set("purpose", purpose);
     challenge.set("codeHash", fkEmailOtpHash(email, otp, purpose));
     challenge.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString());
@@ -310,6 +319,7 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
         const profile = new Record(txApp.findCollectionByNameOrId("mechanic_profiles"));
         profile.set("user", user.id);
         profile.set("fullName", String(challenge.get("fullName") || ""));
+        profile.set("dateOfBirth", String(challenge.get("dateOfBirth") || ""));
         profile.set("approvalStatus", "pending");
         profile.set("kycStatus", "pending");
         profile.set("isAvailable", false);
