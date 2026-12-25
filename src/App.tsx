@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
+import CustomerPortal from './CustomerPortal'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -10,6 +11,7 @@ import {
 const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
 
 function App() {
+  const customerPaths = ['/customer', '/customer/dashboard', '/customer/services', '/customer/bookings', '/customer/addresses', '/customer/profile']
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
@@ -19,6 +21,8 @@ function App() {
     setSelectedService(service)
     document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })
   }
+
+  if (customerPaths.includes(window.location.pathname)) return <CustomerPortal />
 
   return (
     <div className="site-shell">
