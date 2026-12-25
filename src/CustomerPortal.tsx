@@ -95,12 +95,9 @@ export default function CustomerPortal() {
       setLoading(false)
       return
     }
-    pocketbase.collection('services').getFullList<ServiceRecord>({
-      filter: 'isActive = true',
-      sort: 'sortOrder,name',
-      expand: 'category',
-    }).then(records => {
-      if (alive) setServices(records.filter(record => record.isActive))
+    pocketbase.collection('services').getFullList<ServiceRecord>().then(records => {
+      // Older live catalogues have no isActive flag; treat those published records as active.
+      if (alive) setServices(records.filter(record => record.isActive !== false))
     }).catch(() => {
       if (alive) setError('Services abhi load nahi ho pa rahi hain. Please refresh karke dobara try karein.')
     }).finally(() => {
