@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
+import CustomerPortal from './CustomerPortal'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
