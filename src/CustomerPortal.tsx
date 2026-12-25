@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { ArrowRight, CalendarDays, ChevronRight, CircleUserRound, ClipboardList, Home, MapPin, Search, ShieldCheck, Wrench } from 'lucide-react'
 import type { RecordModel } from 'pocketbase'
 import { pocketbase } from './lib/pocketbase'
@@ -98,7 +98,7 @@ export default function CustomerPortal() {
         {navItems.map(item => <button key={item.path} className={activePath === item.path ? 'active' : ''} onClick={() => navigate(item.path)}><item.icon size={18}/>{item.label}<ChevronRight size={15}/></button>)}
         <div className="cp-help"><b>Need help?</b><span>FixKaro support is here for you.</span><a href="tel:+910000000000">Contact support</a></div>
       </aside>
-      <main className="cp-main" style={{'--cp-accent':homepage.primaryColor,'--cp-page-bg':homepage.backgroundColor} as React.CSSProperties}>
+      <main className="cp-main" style={{'--cp-accent':homepage.primaryColor,'--cp-page-bg':homepage.backgroundColor} as CSSProperties}>
         <div className="cp-breadcrumb">FIXKARO <span>/</span> CUSTOMER <span>/</span> {activeLabel.toUpperCase()}</div>
         {homepage.showHero && <section className={'cp-welcome cp-template-'+homepage.template}>
           <div><span className="cp-eyebrow">{homepage.heroEyebrow}</span><h1>{homepage.heroTitle}</h1><p>{homepage.heroSubtitle}</p></div>
