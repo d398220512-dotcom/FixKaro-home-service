@@ -2,6 +2,12 @@
 // Install alongside pricing.pb.js and auth_security.pb.js. SMS is fail-closed until server secrets exist.
 function fkJobRole(e, roles) {
   if (!e.auth || roles.indexOf(e.auth.get("role")) < 0) throw new ForbiddenError("Not allowed.");
+  if (e.auth.get("role") === "mechanic") {
+    const profiles = e.app.findRecordsByFilter("mechanic_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+    if (!profiles.length || profiles[0].get("approvalStatus") !== "approved") {
+      throw new ForbiddenError("Mechanic access is available only after Owner approval.");
+    }
+  }
 }
 function fkJobBody(e, defaults) { const d = new DynamicModel(defaults); e.bindBody(d); return d; }
 function fkJobNotificationDispatch(app, booking, action, summary) {
