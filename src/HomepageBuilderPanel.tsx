@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Eye, EyeOff, Plus, Save, Trash2, LayoutTemplate, Megaphone } from 'lucide-react'
+import { Eye, Plus, Save, Trash2, LayoutTemplate, Megaphone } from 'lucide-react'
 import './HomepageBuilderPanel.css'
 import { defaultHomepageConfig, loadOwnerHomepageContent, saveOwnerHomepageContent, type HomepageConfig } from './services/homepageContent'
 
