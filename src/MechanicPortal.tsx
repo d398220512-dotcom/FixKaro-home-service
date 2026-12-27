@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import MechanicDashboard from './MechanicDashboard'
 import { ArrowLeft, Eye, EyeOff, ShieldCheck, Wrench } from 'lucide-react'
