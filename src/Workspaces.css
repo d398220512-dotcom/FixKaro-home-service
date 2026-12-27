@@ -19,3 +19,5 @@
 .mechanic-auth-help{font-size:10px!important;margin:17px 0 0!important;text-align:center}
 .mechanic-auth-back{position:fixed;top:22px;left:22px;display:flex;align-items:center;gap:7px;color:#555;text-decoration:none;font-size:12px;font-weight:700}
 @media(max-width:600px){.mechanic-auth-page{padding:18px}.mechanic-auth-card{padding:26px 21px}.mechanic-auth-back{top:14px;left:16px}}
+
+.workspace-swipe{margin:14px 0;padding:14px;background:#fff3e8;border:1px solid #ffd5b5;border-radius:10px}.workspace-swipe b,.workspace-swipe small{display:block}.workspace-swipe input{width:100%;accent-color:#f07824;margin:13px 0}.workspace-swipe small{font-size:10px;color:#805b43;line-height:1.5}
