@@ -29,6 +29,7 @@ export async function loadMyFinanceWallet() {
   const { client } = requireRole('mechanic')
   return client.send<MechanicWallet>('/api/fixkaro/finance/wallet/mine', { method: 'GET' })
 }
+export async function loadMyMechanicDeposit(){const {client}=requireRole('mechanic');return client.send<{balancePaise:number;requiredPaise:number;entries:Array<{id:string;entryType:'deposit'|'refund';amountPaise:number;reason:string;reference:string;created?:string}>}>('/api/fixkaro/mechanic/deposit/mine',{method:'GET'})}
 export async function requestMechanicPayout(amountPaise: number) {
   const { client } = requireRole('mechanic')
   return client.send<{ id: string; status: string; amountPaise: number }>('/api/fixkaro/mechanic/payouts/request', {
