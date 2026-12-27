@@ -132,3 +132,10 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/review",(e)=>{
   if(d.decision==="reject")row.set("failureReason",String(d.reason||"Rejected by Owner").slice(0,900));
   e.app.save(row);return e.json(200,{id:row.id,status:row.get("status")});
 },$apis.requireAuth());
+
+
+routerAdd("GET","/api/fixkaro/mechanic/deposit/mine",(e)=>{
+ fkFinanceRole(e,["mechanic"]);const rows=e.app.findRecordsByFilter("mechanic_deposit_ledger","mechanic = {:m}","-created",500,0,{m:e.auth.id});
+ const balance=rows.reduce((sum,r)=>sum+(r.get("entryType")==="deposit"?1:-1)*r.get("amountPaise"),0);
+ return e.json(200,{balancePaise:balance,requiredPaise:200000,entries:rows.map(r=>({id:r.id,entryType:r.get("entryType"),amountPaise:r.get("amountPaise"),reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")}))});
+},$apis.requireAuth());
