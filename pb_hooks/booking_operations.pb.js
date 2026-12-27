@@ -215,7 +215,7 @@ routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
   inv.set("booking",b.id);inv.set("invoiceNumber","FKI-"+Date.now().toString(36).toUpperCase());inv.set("customer",b.get("customer"));inv.set("mechanic",e.auth.id);
   inv.set("serviceName",service.get("name"));inv.set("amountPaise",b.get("paidAmountPaise"));inv.set("paymentMethod",b.get("paymentMethod"));inv.set("issuedAt",new Date().toISOString());e.app.save(inv);invoiceId=inv.id;
  }
- fkJobAudit(e.app,e.auth.id,"completed",b.id,"Completion OTP verified; invoice "+invoiceId+" issued");
+ fkJobAudit(e.app,e.auth.id,"completed",b.id,"Mechanic swipe completion confirmed; invoice "+invoiceId+" issued");
  return e.json(200,{id:b.id,status:"completed",invoiceId:invoiceId});
 },$apis.requireAuth());
 
