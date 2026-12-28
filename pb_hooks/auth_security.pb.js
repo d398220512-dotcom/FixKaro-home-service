@@ -27,6 +27,14 @@ routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
   const data = fkAuthBody(e, { decision: "", reason: "" });
   if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid KYC decision.");
   const profile = e.app.findRecordById("mechanic_profiles", e.request.pathValue("id"));
+  if (data.decision === "approved") {
+    const approvedDocs = e.app.findRecordsByFilter(
+      "mechanic_kyc_documents",
+      "mechanic = {:mechanic} && reviewStatus = 'approved'",
+      "", 1, 0, { mechanic: profile.get("user") }
+    );
+    if (!approvedDocs.length) throw new BadRequestError("Approve at least one Aadhaar Card or PAN Card document before approving this mechanic.");
+  }
   profile.set("approvalStatus", data.decision);
   profile.set("kycStatus", data.decision);
   profile.set("profilePhotoApproved", false);
