@@ -131,3 +131,58 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
   const rows=e.app.findRecordsByFilter("mechanic_kyc_documents","mechanic = {:u}","-created",50,0,{u:e.auth.id});
   return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
 }, $apis.requireAuth());
+
+// Owner-only Service Partner registration review queue.
+// Returns submitted profile/contact fields and KYC review status; never exposes document file URLs.
+routerAdd("GET", "/api/fixkaro/owner/service-partners/pending", (e) => {
+  fkAuthRequireRole(e, ["owner"]);
+  const rows = e.app.findRecordsByFilter(
+    "mechanic_profiles",
+    "approvalStatus = 'pending'",
+    "-created",
+    100,
+    0
+  );
+  const result = rows.map((p) => {
+    let email = "";
+    try {
+      const user = e.app.findRecordById("users", p.get("user"));
+      email = user.get("email") || "";
+    } catch (_) {}
+    let documents = [];
+    try {
+      const docs = e.app.findRecordsByFilter(
+        "mechanic_kyc_documents",
+        "mechanic = {:mechanic}",
+        "-created",
+        20,
+        0,
+        { mechanic: p.get("user") }
+      );
+      documents = docs.map((d) => ({
+        id: d.id,
+        documentType: d.get("documentType"),
+        reviewStatus: d.get("reviewStatus"),
+        reviewReason: d.get("reviewReason") || ""
+      }));
+    } catch (_) {}
+    return {
+      id: p.id,
+      userId: p.get("user"),
+      email: email,
+      fullName: p.get("fullName") || "",
+      mobileNumber: p.get("phone") || "",
+      address: p.get("address") || "",
+      city: p.get("city") || "",
+      pincode: p.get("pincode") || "",
+      serviceAreas: p.get("serviceAreas") || "",
+      skills: p.get("skills") || "",
+      experienceYears: p.get("experienceYears") || 0,
+      approvalStatus: p.get("approvalStatus"),
+      kycStatus: p.get("kycStatus") || "pending",
+      documents: documents,
+      created: p.get("created")
+    };
+  });
+  return e.json(200, { items: result, count: result.length });
+}, $apis.requireAuth());
