@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
+import CustomerDashboard from './CustomerDashboard'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -31,7 +32,7 @@ function PublicApp() {
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><a className="btn btn-primary btn-small" href="/book-service">Book a service <ArrowRight size={16} /></a></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -74,11 +75,16 @@ function PublicApp() {
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
-      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/mechanic/login">Mechanic Login</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
+      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/book-service">Book a Service</a><a className="text-link" href="/join-us">Become a Service Partner</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() {
+  const path = window.location.pathname.replace(/\\/+$/, '') || '/'
+  if (path === '/book-service') return <CustomerDashboard onClose={() => { window.location.href = '/' }} />
+  if (path === '/join-us' || path.startsWith('/mechanic')) return <MechanicPortal />
+  return <PublicApp />
+}
