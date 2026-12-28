@@ -30,7 +30,7 @@ function fkAuthRequirePartnerOps(e) {
 }
 // Owner-controlled Service Partner approval. KYC document bytes remain private; this endpoint only changes review state.
 routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
-  fkAuthRequireRole(e, ["owner"]);
+  fkAuthRequirePartnerOps(e);
   const data = fkAuthBody(e, { decision: "", reason: "" });
   if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid KYC decision.");
   const profile = e.app.findRecordById("mechanic_profiles", e.request.pathValue("id"));
@@ -142,7 +142,7 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
 // Owner-only Service Partner registration review queue.
 // Returns submitted profile/contact fields and KYC review status; never exposes document file URLs.
 routerAdd("GET", "/api/fixkaro/owner/service-partners/pending", (e) => {
-  fkAuthRequireRole(e, ["owner"]);
+  fkAuthRequirePartnerOps(e);
   const rows = e.app.findRecordsByFilter(
     "mechanic_profiles",
     "approvalStatus = 'pending'",
