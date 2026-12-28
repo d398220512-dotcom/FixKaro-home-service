@@ -8,7 +8,8 @@ import './Workspaces.css'
 
 type PortalState = 'checking' | 'signed-out' | 'pending' | 'approved' | 'blocked'
 type Registration = { email:string; fullName:string; phone:string; address:string; city:string; pincode:string; serviceAreas:string; skills:string; experienceYears:number }
-const blankRegistration:Registration={email:'',fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0}\nconst serviceSkillOptions=['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs']
+const blankRegistration:Registration={email:'',fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0}
+const serviceSkillOptions=['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs']
 
 export default function MechanicPortal() {
   const [state, setState] = useState<PortalState>('checking')
