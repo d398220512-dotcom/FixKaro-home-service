@@ -21,91 +21,94 @@ function fkAuthAudit(app, actor, action, entity, entityId, summary) {
   r.set("summary", summary || "");
   app.save(r);
 }
-function fkNormalizePhone(phone) {
-  const p = String(phone || "").replace(/[\s()-]/g, "");
-  if (!/^\+[1-9][0-9]{7,14}$/.test(p)) throw new BadRequestError("Enter a valid phone number with country code, for example +91XXXXXXXXXX.");
-  return p;
-}
-function fkOtpHash(phone, otp, purpose) {
-  return $security.sha256(phone + ":" + purpose + ":" + otp + ":" + $os.getenv("FIXKARO_OTP_PEPPER"));
-}
-function fkSendOtp(phone, otp, purpose) {
-  const url = $os.getenv("FIXKARO_SMS_WEBHOOK_URL");
-  const token = $os.getenv("FIXKARO_SMS_WEBHOOK_TOKEN");
-  if (!url || !token || !$os.getenv("FIXKARO_OTP_PEPPER")) {
-    throw new InternalServerError("SMS verification is not configured. Please try again later.");
+function fkNormalizeEmail(email) {
+  const value = String(email || "").trim().toLowerCase();
+  if (value.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value)) {
+    throw new BadRequestError("Enter a valid email address.");
   }
-  const response = $http.send({
-    url: url,
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
-    body: JSON.stringify({ phone: phone, otp: otp, purpose: purpose, brand: "FixKaro" }),
-    timeout: 15
+  return value;
+}
+function fkOtpHash(email, otp, purpose) {
+  const pepper = $os.getenv("FIXKARO_OTP_PEPPER");
+  if (!pepper) throw new InternalServerError("Email verification is not configured. Please try again later.");
+  return $security.sha256(email + ":" + purpose + ":" + otp + ":" + pepper);
+}
+function fkSendOtp(app, email, otp, purpose) {
+  const settings = app.settings();
+  const senderAddress = settings.meta.senderAddress;
+  const senderName = settings.meta.senderName || "FixKaro";
+  if (!senderAddress || !$os.getenv("FIXKARO_OTP_PEPPER")) {
+    throw new InternalServerError("Email verification is not configured. Please try again later.");
+  }
+  const message = new MailerMessage({
+    from: { address: senderAddress, name: senderName },
+    to: [{ address: email }],
+    subject: "Your FixKaro verification code",
+    text: "Your FixKaro " + purpose.replace("_", " ") + " OTP is " + otp + ". It expires in 5 minutes. Do not share this code with anyone.",
+    html: "<p>Your FixKaro verification code is:</p><p style='font-size:28px;font-weight:bold;letter-spacing:6px'>" + otp + "</p><p>This code expires in 5 minutes. Do not share it with anyone.</p>"
   });
-  if (response.statusCode < 200 || response.statusCode >= 300) {
-    throw new InternalServerError("OTP delivery failed. Please request a new code.");
-  }
+  app.newMailClient().send(message);
 }
 function fkMakeOtp() {
   const seed = $security.sha256($security.randomString(32));
   return String(parseInt(seed.slice(0, 8), 16) % 1000000).padStart(6, "0");
 }
-function fkFindChallenge(app, phone, purpose) {
+function fkFindChallenge(app, email, purpose) {
   const rows = app.findRecordsByFilter(
     "auth_challenges",
-    "phone = {:phone} && purpose = {:purpose} && consumed = false",
-    "-created", 1, 0, { phone: phone, purpose: purpose }
+    "email = {:email} && purpose = {:purpose} && consumed = false",
+    "-created", 1, 0, { email: email, purpose: purpose }
   );
   return rows.length ? rows[0] : null;
 }
 
-// Request/resend OTP. Rate limits are enforced per phone and purpose; resend invalidates old challenge.
+// Email OTP request/resend. SMTP must be configured in PocketBase Mail settings.
 routerAdd("POST", "/api/fixkaro/auth/otp/request", (e) => {
-  const data = fkAuthBody(e, { phone: "", purpose: "login" });
-  const phone = fkNormalizePhone(data.phone);
+  const data = fkAuthBody(e, { email: "", purpose: "login" });
+  const email = fkNormalizeEmail(data.email);
   const purpose = String(data.purpose || "login");
   if (["login", "signup", "password_reset"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
   const now = Date.now();
   const recent = e.app.findRecordsByFilter(
-    "auth_challenges", "phone = {:phone} && created >= {:since}",
-    "-created", 10, 0, { phone: phone, since: new Date(now - 15 * 60 * 1000).toISOString() }
+    "auth_challenges", "email = {:email} && created >= {:since}",
+    "-created", 10, 0, { email: email, since: new Date(now - 15 * 60 * 1000).toISOString() }
   );
   if (recent.length >= 5) throw new BadRequestError("Too many OTP requests. Try again after 15 minutes.");
-  const previous = fkFindChallenge(e.app, phone, purpose);
+  const previous = fkFindChallenge(e.app, email, purpose);
   if (previous && now - new Date(previous.get("created")).getTime() < 30 * 1000) {
     throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
   }
   const otp = fkMakeOtp();
-  fkSendOtp(phone, otp, purpose);
+  fkSendOtp(e.app, email, otp, purpose);
   e.app.runInTransaction((txApp) => {
-    const old = fkFindChallenge(txApp, phone, purpose);
+    const old = fkFindChallenge(txApp, email, purpose);
     if (old) { old.set("consumed", true); txApp.save(old); }
     const r = new Record(txApp.findCollectionByNameOrId("auth_challenges"));
-    r.set("phone", phone);
+    r.set("email", email);
     r.set("purpose", purpose);
-    r.set("codeHash", fkOtpHash(phone, otp, purpose));
+    r.set("codeHash", fkOtpHash(email, otp, purpose));
     r.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString());
     r.set("attempts", 0);
     r.set("consumed", false);
     txApp.save(r);
   });
-  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
+  return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30, delivery: "email" });
 });
 
-// Verify OTP. Signup/account provisioning is separate and requires a trusted account-provisioning policy.
+// Verify email OTP. Account provisioning remains a separate trusted workflow.
 routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
-  const data = fkAuthBody(e, { phone: "", purpose: "login", otp: "" });
-  const phone = fkNormalizePhone(data.phone);
+  const data = fkAuthBody(e, { email: "", purpose: "login", otp: "" });
+  const email = fkNormalizeEmail(data.email);
   const purpose = String(data.purpose || "login");
   const otp = String(data.otp || "");
   if (["login", "signup", "password_reset"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
-  if (!/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
-  const challenge = fkFindChallenge(e.app, phone, purpose);
+  if (!/^\\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
+  const challenge = fkFindChallenge(e.app, email, purpose);
   if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
     throw new BadRequestError("OTP expired or invalid. Request a new code.");
   }
   const expected = String(challenge.get("codeHash"));
-  const actual = fkOtpHash(phone, otp, purpose);
+  const actual = fkOtpHash(email, otp, purpose);
   if (expected !== actual) {
     challenge.set("attempts", challenge.get("attempts") + 1);
     e.app.save(challenge);
@@ -113,12 +116,12 @@ routerAdd("POST", "/api/fixkaro/auth/otp/verify", (e) => {
   }
   challenge.set("consumed", true);
   e.app.save(challenge);
-  const users = e.app.findRecordsByFilter("users", "phone = {:phone}", "", 2, 0, { phone: phone });
+  const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
   if (purpose === "login" && users.length !== 1) {
     return e.json(200, { verified: true, accountExists: false, next: "signup" });
   }
   if (purpose === "signup" && users.length > 0) {
-    throw new BadRequestError("An account already exists for this phone number. Please log in.");
+    throw new BadRequestError("An account already exists for this email address. Please log in.");
   }
   if (purpose === "password_reset" && users.length !== 1) {
     return e.json(200, { verified: true, next: "password_reset" });
