@@ -65,7 +65,7 @@ export default function MechanicPortal() {
   const requestRegistrationCode=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setNotice('')
     if(!pocketbase){setNotice('PocketBase connection is not configured. Registration is unavailable.');return}
-    if(!/^\\d{6}$/.test(registration.pincode)){setNotice('Enter a valid 6-digit PIN code.');return}
+    if(!/^\d{6}$/.test(registration.pincode)){setNotice('Enter a valid 6-digit PIN code.');return}
     if(!registration.city||!registration.serviceAreas){setNotice('Select your State, District and work areas from the location list.');return}
     if(!registration.skills.trim()){setNotice('Select at least one service skill.');return}
     setBusy(true)
@@ -118,9 +118,9 @@ export default function MechanicPortal() {
         <label>Email address<input type="email" value={registration.email} onChange={e=>updateRegistration('email',e.target.value)} autoComplete="email" placeholder="name@example.com" required/></label>
         <label>Mobile number (no mobile OTP)<input type="tel" inputMode="tel" value={registration.phone} onChange={e=>updateRegistration('phone',e.target.value)} placeholder="+91 98765 43210" required/></label>
         <label>Full address<textarea value={registration.address} onChange={e=>updateRegistration('address',e.target.value)} required maxLength={500}/></label>
-        <div className="workspace-form-grid"><label>City<input value={registration.city} onChange={e=>updateRegistration('city',e.target.value)} required/></label><label>PIN code<input inputMode="numeric" maxLength={6} value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\D/g,'').slice(0,6))} required/></label></div>
-        <label>Work areas / localities<input value={registration.serviceAreas} onChange={e=>updateRegistration('serviceAreas',e.target.value)} placeholder="Areas where you can take jobs"/></label>
-        <label>Skills / services you can do<textarea value={registration.skills} onChange={e=>updateRegistration('skills',e.target.value)} placeholder="AC repair, electrician, plumbing…" required maxLength={2000}/></label>
+        <IndiaLocationPicker onChange={handleLocationChange}/>
+        <label>PIN code<input type="text" inputMode="numeric" minLength={6} maxLength={6} pattern="[0-9]{6}" title="Enter a 6-digit PIN code" value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\D/g,'').slice(0,6))} required/></label>
+        <fieldset className="mechanic-skill-picker"><legend>Skills / services you can do</legend><p>Select all services you can provide.</p><div>{serviceSkillOptions.map(skill=><label key={skill}><input type="checkbox" checked={registration.skills.split(',').map(x=>x.trim()).includes(skill)} onChange={e=>{const selected=registration.skills.split(',').map(x=>x.trim()).filter(Boolean);const next=e.target.checked?[...selected,skill]:selected.filter(x=>x!==skill);updateRegistration('skills',next.join(', '))}}/><span>{skill}</span></label>)}</div></fieldset>
         <label>Work experience (years)<input type="number" min={0} max={60} value={registration.experienceYears} onChange={e=>updateRegistration('experienceYears',Number(e.target.value))}/></label>
         {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending OTP…':'Verify email & submit application'}</button>
