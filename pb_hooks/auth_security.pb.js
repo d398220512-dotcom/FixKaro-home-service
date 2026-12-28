@@ -231,7 +231,7 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/request-code", (e) => {
   challenge.set("email", email);
   challenge.set("phone", "");
   challenge.set("purpose", "signup");
-  challenge.set("codeHash", $security.sha256(email + ":" + challenge.id + ":" + code));
+  challenge.set("codeHash", "pending");
   challenge.set("expiresAt", new Date(Date.now() + 5 * 60 * 1000).toISOString());
   challenge.set("attempts", 0);
   challenge.set("consumed", false);
@@ -239,6 +239,8 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/request-code", (e) => {
     fullName:fullName, phone:phone, address:address, city:city, pincode:pincode,
     serviceAreas:String(d.serviceAreas || "").trim(), skills:skills, experienceYears:experienceYears
   }));
+  e.app.save(challenge);
+  challenge.set("codeHash", $security.sha256(email + ":" + challenge.id + ":" + code));
   e.app.save(challenge);
 
   try {
@@ -295,7 +297,6 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/verify-code", (e) => {
     throw new BadRequestError("This email is already registered. Please use Service Partner Login.");
   }
 
-  let createdUserId = "";
   e.app.runInTransaction((txApp) => {
     const user = new Record(txApp.findCollectionByNameOrId("users"));
     user.setEmail(email);
@@ -324,7 +325,6 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/verify-code", (e) => {
     storedChallenge.set("consumed", true);
     txApp.save(storedChallenge);
     fkAuthAudit(txApp, user.id, "service_partner.application_submitted", "mechanic_profiles", profile.id, "Email verified; application awaiting Owner review.");
-    createdUserId = user.id;
   });
   return e.json(201, { ok:true, registered:true, approvalStatus:"pending", message:"Email verified. Your application has been sent to FixKaro Owner for review. Login and job access will be available after approval." });
 }, $apis.bodyLimit(1048576));
