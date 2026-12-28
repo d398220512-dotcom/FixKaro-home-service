@@ -203,7 +203,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
  return e.json(200,{ok:true,completionOtpSent:false,paymentStatus:"customer_confirmed_cash"});
 },$apis.requireAuth());
 
-// Mechanic verifies second OTP; server then completes job and creates immutable invoice.
+// Mechanic completes with the dashboard swipe after customer payment confirmation; no second OTP.
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
  fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
  if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash"&&b.get("paymentStatus")!=="paid")throw new BadRequestError("Customer must confirm payment before the mechanic can swipe to complete.");
