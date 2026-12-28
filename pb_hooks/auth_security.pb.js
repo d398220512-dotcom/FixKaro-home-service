@@ -335,3 +335,25 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/verify-code", (e) => {
   });
   return e.json(201, { ok:true, registered:true, approvalStatus:"pending", message:"Email verified. Your application has been sent to FixKaro Owner for review. Login and job access will be available after approval." });
 }, $apis.bodyLimit(1048576));
+
+routerAdd("GET","/api/fixkaro/service-partner/payout-profile",(e)=>{
+  fkAuthRequireRole(e,["mechanic"]);
+  const rows=e.app.findRecordsByFilter("mechanic_payout_profiles","user = {:u}","",1,0,{u:e.auth.id});
+  if(!rows.length)return e.json(200,{accountHolderName:"",bankAccountNumber:"",ifsc:"",upiId:"",payoutMethod:"upi"});
+  const p=rows[0];
+  return e.json(200,{accountHolderName:p.get("accountHolderName"),bankAccountNumber:p.get("bankAccountNumber"),ifsc:p.get("ifsc"),upiId:p.get("upiId"),payoutMethod:p.get("payoutMethod")});
+},$apis.requireAuth());
+routerAdd("POST","/api/fixkaro/service-partner/payout-profile",(e)=>{
+  fkAuthRequireRole(e,["mechanic"]);
+  const d=fkAuthBody(e,{accountHolderName:"",bankAccountNumber:"",ifsc:"",upiId:"",payoutMethod:""});
+  const name=String(d.accountHolderName||"").trim(),account=String(d.bankAccountNumber||"").trim(),ifsc=String(d.ifsc||"").trim().toUpperCase(),upi=String(d.upiId||"").trim(),method=String(d.payoutMethod||"");
+  if(method==="bank"&&(!name||account.length<8||account.length>34||!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)))throw new BadRequestError("Enter valid account holder name, account number and IFSC.");
+  if(method==="upi"&&!/^[A-Za-z0-9._-]{2,256}@[A-Za-z0-9]{2,64}$/.test(upi))throw new BadRequestError("Enter a valid UPI ID.");
+  if(method!=="bank"&&method!=="upi")throw new BadRequestError("Choose Bank or UPI payout.");
+  const rows=e.app.findRecordsByFilter("mechanic_payout_profiles","user = {:u}","",1,0,{u:e.auth.id});
+  const p=rows.length?rows[0]:new Record(e.app.findCollectionByNameOrId("mechanic_payout_profiles"));
+  p.set("user",e.auth.id);p.set("accountHolderName",name);p.set("bankAccountNumber",method==="bank"?account:"");p.set("ifsc",method==="bank"?ifsc:"");p.set("upiId",method==="upi"?upi:"");p.set("payoutMethod",method);
+  e.app.save(p);
+  fkAuthAudit(e.app,e.auth.id,"service_partner.payout_details_updated","mechanic_payout_profiles",p.id,"Private payout details updated.");
+  return e.json(200,{ok:true,payoutMethod:method});
+},$apis.requireAuth());
