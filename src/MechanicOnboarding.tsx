@@ -8,7 +8,7 @@ const blank:Profile={fullName:'',phone:'',address:'',city:'Hyderabad',pincode:''
 
 export default function MechanicOnboarding({section}:{section:'Profile'|'Documents'}) {
  const [profile,setProfile]=useState<Profile>(blank),[docs,setDocs]=useState<DocumentRow[]>([])
- const [type,setType]=useState('identity'),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
+ const [type,setType]=useState('aadhaar'),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const load=async()=>{
   if(!pocketbase)throw new Error('PocketBase connection is not configured.')
   const [p,d]=await Promise.all([
@@ -28,7 +28,7 @@ export default function MechanicOnboarding({section}:{section:'Profile'|'Documen
  const upload=async()=>{
   const user=pocketbase?.authStore.model as {id?:string;role?:string}|null
   if(!pocketbase||!user?.id||user.role!=='mechanic')return setNotice('Mechanic login required.')
-  if(!file)return setNotice('Please select an ID/document file.')
+  if(!file)return setNotice('Please select Aadhaar Card or PAN Card.')
   if(file.size>10*1024*1024)return setNotice('File must be 10 MB or smaller.')
   if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))return setNotice('Upload JPG, PNG, WEBP or PDF only.')
   setBusy(true);setNotice('')
@@ -54,14 +54,14 @@ export default function MechanicOnboarding({section}:{section:'Profile'|'Documen
    <button className="workspace-primary" disabled={busy} onClick={()=>void save()}><Save size={15}/> {busy?'Saving…':'Save profile'}</button>
    <p className="workspace-muted">Approval: {profile.approvalStatus} · KYC: {profile.kycStatus}</p>
   </>:<>
-   <p className="workspace-muted">Upload clear ID proof or qualification document. Files are private and visible only to authorized Owner review and your own account.</p>
-   <label>Document type<select value={type} onChange={e=>setType(e.target.value)}><option value="identity">Identity proof</option><option value="address">Address proof</option><option value="qualification">Qualification / certificate</option><option value="other">Other</option></select></label>
-   <label>Choose document<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} /></label>
+   <p className="workspace-muted">Upload Aadhaar Card or PAN Card. Either one is required; you may also upload both. Files remain private for Owner review.</p>
+   <label>Document type<select value={type} onChange={e=>setType(e.target.value)}><option value="aadhaar">Aadhaar Card</option><option value="pan">PAN Card</option></select></label>
+   <label>Choose {type==='aadhaar'?'Aadhaar Card':'PAN Card'}<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} /></label>
    {file&&<p className="workspace-muted">{file.name} · {(file.size/1024/1024).toFixed(2)} MB</p>}
    <button className="workspace-primary" disabled={busy} onClick={()=>void upload()}><Upload size={15}/> {busy?'Uploading…':'Submit document'}</button>
    <h4>Submitted documents</h4>
-   {docs.map(d=><div className="workspace-list-row" key={d.id}><span><b>{d.documentType}</b><small>{new Date(d.created).toLocaleDateString('en-IN')} · {d.reviewReason||''}</small></span><em>{d.reviewStatus}</em></div>)}
-   {!docs.length&&<p className="workspace-muted">No documents submitted yet.</p>}
+   {docs.map(d=><div className="workspace-list-row" key={d.id}><span><b>{d.documentType==='aadhaar'?'Aadhaar Card':d.documentType==='pan'?'PAN Card':d.documentType}</b><small>{new Date(d.created).toLocaleDateString('en-IN')} · {d.reviewReason||''}</small></span><em>{d.reviewStatus}</em></div>)}
+   {!docs.length&&<p className="workspace-muted">No documents submitted yet. Upload at least one: Aadhaar Card or PAN Card.</p>}
   </>}
   <p className="workspace-muted"><ShieldCheck size={14}/> Job access remains locked until the Owner approves your mechanic account and KYC.</p>
  </section>
