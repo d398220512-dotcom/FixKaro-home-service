@@ -29,11 +29,11 @@ export default function MechanicPortal() {
     if (!pocketbase.authStore.isValid || !user?.id) { setState('signed-out'); return }
     if (user.role !== 'mechanic') { pocketbase.authStore.clear(); setNotice('This account does not have Service Partner access.'); setState('signed-out'); return }
     try {
-      const profile = await pocketbase.collection('mechanic_profiles').getFirstListItem<{ approvalStatus: string }>(`user = "${user.id}"`)
-      if (profile.approvalStatus === 'approved') setState('approved')
-      else if (profile.approvalStatus === 'pending') setState('pending')
+      const profile = await pocketbase.send<{approvalStatus:string;kycStatus:string}>('/api/fixkaro/service-partner/session',{method:'GET'})
+      if (profile.approvalStatus === 'approved' && profile.kycStatus === 'approved') setState('approved')
+      else if (profile.approvalStatus === 'pending' || profile.approvalStatus === 'approved') setState('pending')
       else setState('blocked')
-    } catch { setNotice('Service Partner profile was not found. Please contact FixKaro support.'); setState('blocked') }
+    } catch { pocketbase.authStore.clear(); setNotice('Service Partner profile could not be verified. Please sign in again or contact FixKaro support.'); setState('signed-out') }
   }
   useEffect(() => { void checkSession() }, [])
 
