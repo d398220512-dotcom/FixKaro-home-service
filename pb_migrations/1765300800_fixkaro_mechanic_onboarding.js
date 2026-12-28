@@ -15,7 +15,7 @@ migrate((app) => {
   const mechanic = '@request.auth.id != "" && @request.auth.role = "mechanic" && mechanic = @request.auth.id';
   docs.listRule = owner + ' || ' + mechanic;
   docs.viewRule = owner + ' || ' + mechanic;
-  docs.createRule = mechanic;
+  docs.createRule = mechanic + ' && reviewStatus = "pending"';
   docs.updateRule = owner;
   docs.deleteRule = owner;
   app.save(docs);
