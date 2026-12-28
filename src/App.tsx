@@ -83,7 +83,7 @@ function PublicApp() {
 }
 
 export default function App() {
-  const path = window.location.pathname.replace(/\\/+$/, '') || '/'
+  const path = window.location.pathname
   if (path === '/book-service') return <CustomerDashboard onClose={() => { window.location.href = '/' }} />
   if (path === '/join-us' || path.startsWith('/mechanic')) return <MechanicPortal />
   return <PublicApp />
