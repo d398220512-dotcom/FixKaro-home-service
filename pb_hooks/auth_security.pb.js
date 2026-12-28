@@ -163,6 +163,19 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
   return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
 }, $apis.requireAuth());
 
+// Authenticated Service Partner session check. The client never decides approval from cached profile data.
+routerAdd("GET", "/api/fixkaro/service-partner/session", (e) => {
+  fkAuthRequireRole(e, ["mechanic"]);
+  const rows = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u}", "", 1, 0, {u:e.auth.id});
+  if (!rows.length) throw new NotFoundError("Service Partner profile not found.");
+  const p = rows[0];
+  return e.json(200, {
+    profileId:p.id,
+    approvalStatus:p.get("approvalStatus") || "pending",
+    kycStatus:p.get("kycStatus") || "pending"
+  });
+}, $apis.requireAuth());
+
 // Owner-only Service Partner registration review queue.
 // Returns submitted profile/contact fields and KYC review status; never exposes document file URLs.
 routerAdd("GET", "/api/fixkaro/owner/service-partners/pending", (e) => {
@@ -256,6 +269,13 @@ routerAdd("POST", "/api/fixkaro/service-partner/register/request-code", (e) => {
     "-created", 1, 0, { email: email, now: now }
   );
   if (active.length) return e.json(200, { ok:true, message:"A verification code was recently sent. Please check your inbox before requesting another." });
+  const cooldownSince = new Date(Date.now() - 60 * 1000).toISOString();
+  const recent = e.app.findRecordsByFilter(
+    "auth_challenges",
+    "email = {:email} && purpose = 'signup' && created > {:since}",
+    "-created", 1, 0, {email:email, since:cooldownSince}
+  );
+  if (recent.length) return e.json(200, {ok:true, message:"Please wait 60 seconds before requesting another verification code."});
 
   const code = $security.randomStringWithAlphabet(6, "0123456789");
   const challenge = new Record(e.app.findCollectionByNameOrId("auth_challenges"));
