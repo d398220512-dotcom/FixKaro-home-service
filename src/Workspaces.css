@@ -49,3 +49,14 @@
 .mechanic-preview-footer span,.mechanic-preview-footer a{display:flex;align-items:center;gap:6px}
 .mechanic-preview-footer a{color:#d96012;text-decoration:none;font-weight:700}
 @media(max-width:760px){.mechanic-preview-shell{width:100%;margin:0;min-height:100vh}.mechanic-preview-steps{align-items:flex-start;flex-direction:column}.mechanic-preview-steps>svg{transform:rotate(90deg);margin-left:5px}.mechanic-preview-payments{grid-template-columns:1fr}.mechanic-preview-footer{flex-direction:column;align-items:flex-start}}
+
+/* Service Partner email registration form */
+.mechanic-auth-card form textarea{width:100%;min-height:76px;resize:vertical;margin-top:7px;border:1px solid #e2e5e9;border-radius:9px;padding:12px;font:13px 'DM Sans',sans-serif;outline-color:#f07824}
+.mechanic-auth-card form .workspace-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mechanic-auth-card form .workspace-primary{width:100%;margin-top:12px;padding:14px;font-size:13px;cursor:pointer}
+.mechanic-auth-card form .workspace-primary:disabled{opacity:.65;cursor:wait}
+.mechanic-auth-card .workspace-tabs{display:flex;gap:7px;padding:4px;background:#f5f6f8;border-radius:9px;margin:0 0 15px}
+.mechanic-auth-card .workspace-tabs button{flex:1;border:0;border-radius:7px;padding:10px;background:transparent;color:#66707a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.mechanic-auth-card .workspace-tabs button.active{background:#fff;color:#d96012;box-shadow:0 1px 4px #00000010}
+.mechanic-auth-card .text-link{border:0;background:none;color:#d96012;margin-top:13px;cursor:pointer;font-size:11px}
+@media(max-width:600px){.mechanic-auth-card form .workspace-form-grid{grid-template-columns:1fr;gap:0}}
