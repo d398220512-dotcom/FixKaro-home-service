@@ -9,8 +9,8 @@ type PortalState = 'checking' | 'signed-out' | 'pending' | 'approved' | 'blocked
 export default function MechanicPortal() {
   const [state, setState] = useState<PortalState>('checking')
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+  const [otpId, setOtpId] = useState('')
+  const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
 
@@ -44,24 +44,47 @@ export default function MechanicPortal() {
 
   useEffect(() => { void checkSession() }, [])
 
-  const login = async (event: FormEvent<HTMLFormElement>) => {
+  const requestCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setNotice('')
     if (!pocketbase) {
-      setNotice('PocketBase connection is not configured. Login is unavailable.')
+      setNotice('PocketBase connection is not configured. Email login is unavailable.')
       return
     }
-    if (!email.trim() || !password) {
-      setNotice('Enter your registered email and password.')
+    if (!email.trim()) {
+      setNotice('Enter your registered email address.')
       return
     }
     setBusy(true)
     try {
-      await pocketbase.collection('users').authWithPassword(email.trim(), password)
+      const result = await pocketbase.collection('users').requestOTP(email.trim().toLowerCase())
+      setOtpId(result.otpId)
+      setOtp('')
+      setNotice('If this email belongs to a FixKaro mechanic account, a one-time code has been sent. Check your inbox and spam folder.')
+    } catch {
+      setNotice('Could not request an email code. Please try again later.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setNotice('')
+    if (!pocketbase || !otpId) return
+    if (!/^\\d{6}$/.test(otp)) {
+      setNotice('Enter the 6-digit code sent to your email.')
+      return
+    }
+    setBusy(true)
+    try {
+      await pocketbase.collection('users').authWithOTP(otpId, otp)
+      setOtpId('')
+      setOtp('')
       await checkSession()
     } catch {
       pocketbase.authStore.clear()
-      setNotice('Login details are incorrect, or this account is not active. Please try again.')
+      setNotice('The code is incorrect or expired. Request a new code.')
       setState('signed-out')
     } finally {
       setBusy(false)
@@ -70,7 +93,8 @@ export default function MechanicPortal() {
 
   const logout = () => {
     pocketbase?.authStore.clear()
-    setPassword('')
+    setOtp('')
+    setOtpId('')
     setNotice('You have been signed out safely.')
     setState('signed-out')
   }
@@ -86,14 +110,19 @@ export default function MechanicPortal() {
       <span className="mechanic-auth-kicker">SERVICE PARTNER WORKSPACE</span>
       <h1>Mechanic Login</h1>
       <p>Sign in to manage your assigned jobs, availability and earnings.</p>
-      <form onSubmit={login}>
-        <label>Registered email address<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
-        <label>Password<span className="mechanic-password-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" required /><button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(v => !v)}>{showPassword ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span></label>
+      {!otpId ? <form onSubmit={requestCode}>
+        <label>Registered email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
         {notice && <p className="mechanic-auth-notice" role="alert">{notice}</p>}
-        <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'}</button>
-      </form>
+        <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Send login code to email'}</button>
+      </form> : <form onSubmit={verifyCode}>
+        <p className="mechanic-auth-notice">Enter the 6-digit code sent to <b>{email}</b>.</p>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="6-digit code" required /></label>
+        {notice && <p className="mechanic-auth-notice" role="alert">{notice}</p>}
+        <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Verifying…' : 'Verify code & sign in'}</button>
+        <button className="text-link" type="button" onClick={() => { setOtpId(''); setOtp(''); setNotice('') }}>Change email / request a new code</button>
+      </form>}
       <div className="mechanic-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved mechanic accounts can access customer jobs.</span></div>
-      <p className="mechanic-auth-help">Need to register as a mechanic? Contact FixKaro support to begin verified onboarding.</p>
+      <p className="mechanic-auth-help">New mechanic registration is opened by FixKaro Owner after identity verification. Use your registered email to receive a login code.</p>
     </main>
   </div>
 }
