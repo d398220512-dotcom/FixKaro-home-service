@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import MechanicDashboard from './MechanicDashboard'
 import MechanicOnboarding from './MechanicOnboarding'
+import IndiaLocationPicker from './IndiaLocationPicker'
 import { ArrowLeft, ShieldCheck, Wrench, UserPlus } from 'lucide-react'
 import './Workspaces.css'
 
@@ -23,6 +24,7 @@ export default function MechanicPortal() {
   const [registration,setRegistration]=useState<Registration>(blankRegistration)
   const [registrationCodeSent,setRegistrationCodeSent]=useState(false)
   const [registrationOtp,setRegistrationOtp]=useState('')
+  const handleLocationChange=useCallback((location:{state:string;district:string;subdistrict:string;areas:string[]})=>{setRegistration(old=>({...old,city:location.district,serviceAreas:[location.state,location.district,location.subdistrict,...location.areas].filter(Boolean).join(' > ')}))},[])
 
   const checkSession = async () => {
     if (!pocketbase) { setNotice('Service Partner portal is not connected to PocketBase yet. Please contact FixKaro support.'); setState('signed-out'); return }
@@ -63,6 +65,9 @@ export default function MechanicPortal() {
   const requestRegistrationCode=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setNotice('')
     if(!pocketbase){setNotice('PocketBase connection is not configured. Registration is unavailable.');return}
+    if(!/^\\d{6}$/.test(registration.pincode)){setNotice('Enter a valid 6-digit PIN code.');return}
+    if(!registration.city||!registration.serviceAreas){setNotice('Select your State, District and work areas from the location list.');return}
+    if(!registration.skills.trim()){setNotice('Select at least one service skill.');return}
     setBusy(true)
     try{
       const result=await pocketbase.send<{ok:boolean;message:string}>('/api/fixkaro/service-partner/register/request-code',{method:'POST',body:registration})
