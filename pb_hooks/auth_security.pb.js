@@ -21,7 +21,14 @@ function fkAuthAudit(app, actor, action, entity, entityId, summary) {
   r.set("summary", summary || "");
   app.save(r);
 }
-// Owner-controlled mechanic approval. KYC document bytes remain private; this endpoint only changes review state.
+function fkAuthRequirePartnerOps(e) {
+  if (!e.auth) throw new ForbiddenError('Not allowed.');
+  if (e.auth.get('role') === 'owner') return;
+  if (e.auth.get('role') !== 'employee') throw new ForbiddenError('Not allowed.');
+  const rows=e.app.findRecordsByFilter('employee_profiles', "user = {:u} && employmentStatus = 'active' && department = 'mechanic_operations'", '', 1, 0, {u:e.auth.id});
+  if (!rows.length) throw new ForbiddenError('Service Partner operations permission required.');
+}
+// Owner-controlled Service Partner approval. KYC document bytes remain private; this endpoint only changes review state.
 routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
   fkAuthRequireRole(e, ["owner"]);
   const data = fkAuthBody(e, { decision: "", reason: "" });

@@ -1,6 +1,13 @@
 // FixKaro trusted finance APIs. All amounts are integer paise; no browser-side ledger writes.
 function fkFinanceRole(e, roles) {
-  if (!e.auth || roles.indexOf(e.auth.get("role")) < 0) throw new ForbiddenError("Not allowed.");
+  if (!e.auth) throw new ForbiddenError('Not allowed.');
+  const role=e.auth.get('role');
+  if (roles.indexOf(role)>=0) return;
+  if (role==='employee' && roles.indexOf('owner')>=0) {
+    const rows=e.app.findRecordsByFilter('employee_profiles', "user = {:u} && employmentStatus = 'active' && department = 'finance'", '', 1, 0, {u:e.auth.id});
+    if (rows.length) return;
+  }
+  throw new ForbiddenError('Not allowed.');
 }
 function fkFinanceBody(e, defaults) { const d = new DynamicModel(defaults); e.bindBody(d); return d; }
 function fkFinancePositive(value, label) {
