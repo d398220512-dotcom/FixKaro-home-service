@@ -182,3 +182,49 @@ routerAdd("GET", "/api/fixkaro/employee/access", (e) => {
 // Password reset email is provided by PocketBase's built-in auth flow.
 // The client must call collection("users").requestPasswordReset(email) over HTTPS;
 // configure SMTP in PocketBase settings and keep reset tokens single-use.
+
+
+// Mechanic self-service profile: only onboarding fields are writable by the mechanic.
+// Approval, KYC decision, payout reference and availability remain server/Owner controlled.
+routerAdd("GET", "/api/fixkaro/mechanic/onboarding/profile", (e) => {
+  fkAuthRequireRole(e, ["mechanic"]);
+  const rows = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u}", "", 1, 0, {u:e.auth.id});
+  if (!rows.length) throw new NotFoundError("Mechanic profile not found. Ask FixKaro support to provision your account.");
+  const p = rows[0];
+  return e.json(200, {
+    id:p.id, fullName:p.get("fullName"), phone:p.get("phone"), address:p.get("address"),
+    city:p.get("city"), pincode:p.get("pincode"), serviceAreas:p.get("serviceAreas"),
+    skills:p.get("skills"), experienceYears:p.get("experienceYears"),
+    approvalStatus:p.get("approvalStatus"), kycStatus:p.get("kycStatus")
+  });
+}, $apis.requireAuth());
+
+routerAdd("POST", "/api/fixkaro/mechanic/onboarding/profile", (e) => {
+  fkAuthRequireRole(e, ["mechanic"]);
+  const d = fkAuthBody(e, {fullName:"", phone:"", address:"", city:"", pincode:"", serviceAreas:"", skills:"", experienceYears:0});
+  const rows = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u}", "", 1, 0, {u:e.auth.id});
+  if (!rows.length) throw new NotFoundError("Mechanic profile not found. Ask FixKaro support to provision your account.");
+  if (!String(d.fullName||"").trim() || !String(d.phone||"").trim() || !String(d.address||"").trim() ||
+      !String(d.city||"").trim() || !/^\\d{6}$/.test(String(d.pincode||"")) ||
+      !String(d.skills||"").trim() || !Number.isFinite(d.experienceYears) || d.experienceYears < 0 || d.experienceYears > 60) {
+    throw new BadRequestError("Complete name, phone, address, city, six-digit PIN code, skills and valid experience.");
+  }
+  const p=rows[0];
+  p.set("fullName",String(d.fullName).trim().slice(0,120));
+  p.set("phone",String(d.phone).trim().slice(0,30));
+  p.set("address",String(d.address).trim().slice(0,500));
+  p.set("city",String(d.city).trim().slice(0,100));
+  p.set("pincode",String(d.pincode));
+  p.set("serviceAreas",String(d.serviceAreas||"").trim().slice(0,2000));
+  p.set("skills",String(d.skills).trim().slice(0,2000));
+  p.set("experienceYears",d.experienceYears);
+  e.app.save(p);
+  fkAuthAudit(e.app,e.auth.id,"mechanic.onboarding_profile_updated","mechanic_profiles",p.id,"Mechanic updated onboarding profile");
+  return e.json(200,{ok:true,id:p.id});
+}, $apis.requireAuth());
+
+routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
+  fkAuthRequireRole(e, ["mechanic"]);
+  const rows=e.app.findRecordsByFilter("mechanic_kyc_documents","mechanic = {:u}","-created",50,0,{u:e.auth.id});
+  return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
+}, $apis.requireAuth());
