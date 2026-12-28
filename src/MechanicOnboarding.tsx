@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react'
+import { pocketbase } from './lib/pocketbase'
+import { ShieldCheck, Upload, Save } from 'lucide-react'
+
+type Profile = { fullName:string; phone:string; address:string; city:string; pincode:string; serviceAreas:string; skills:string; experienceYears:number; approvalStatus:string; kycStatus:string }
+type DocumentRow = { id:string; documentType:string; reviewStatus:string; reviewReason:string; created:string }
+const blank:Profile={fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0,approvalStatus:'pending',kycStatus:'pending'}
+
+export default function MechanicOnboarding({section}:{section:'Profile'|'Documents'}) {
+ const [profile,setProfile]=useState<Profile>(blank),[docs,setDocs]=useState<DocumentRow[]>([])
+ const [type,setType]=useState('identity'),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
+ const load=async()=>{
+  if(!pocketbase)throw new Error('PocketBase connection is not configured.')
+  const [p,d]=await Promise.all([
+   pocketbase.send<Profile>('/api/fixkaro/mechanic/onboarding/profile',{method:'GET'}),
+   pocketbase.send<DocumentRow[]>('/api/fixkaro/mechanic/onboarding/kyc',{method:'GET'})
+  ])
+  setProfile(p);setDocs(d)
+ }
+ useEffect(()=>{void load().catch(e=>setNotice(e instanceof Error?e.message:'Onboarding details unavailable.'))},[])
+ const update=(key:keyof Profile,value:string|number)=>setProfile(old=>({...old,[key]:value}))
+ const save=async()=>{
+  if(!pocketbase)return
+  setBusy(true);setNotice('')
+  try{await pocketbase.send('/api/fixkaro/mechanic/onboarding/profile',{method:'POST',body:profile});setNotice('Profile details saved. Owner verification is still required.')}
+  catch(e){setNotice(e instanceof Error?e.message:'Profile could not be saved.')}finally{setBusy(false)}
+ }
+ const upload=async()=>{
+  const user=pocketbase?.authStore.model as {id?:string;role?:string}|null
+  if(!pocketbase||!user?.id||user.role!=='mechanic')return setNotice('Mechanic login required.')
+  if(!file)return setNotice('Please select an ID/document file.')
+  if(file.size>10*1024*1024)return setNotice('File must be 10 MB or smaller.')
+  if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))return setNotice('Upload JPG, PNG, WEBP or PDF only.')
+  setBusy(true);setNotice('')
+  try{
+   const body=new FormData();body.append('mechanic',user.id);body.append('documentType',type);body.append('documentFile',file);body.append('reviewStatus','pending')
+   await pocketbase.collection('mechanic_kyc_documents').create(body)
+   setFile(null);await load();setNotice('Document submitted privately for Owner review.')
+  }catch(e){setNotice(e instanceof Error?e.message:'Document upload failed.')}finally{setBusy(false)}
+ }
+ return <section className="workspace-panel">
+  <h3>{section==='Profile'?'Mechanic registration details':'KYC & identity documents'}</h3>
+  {notice&&<p className="workspace-notice" role="status">{notice}</p>}
+  {section==='Profile'?<>
+   <p className="workspace-muted">Apni details sahi bharein. Owner approval ke baad hi jobs milengi.</p>
+   <label>Full name<input value={profile.fullName} onChange={e=>update('fullName',e.target.value)} /></label>
+   <label>Mobile number<input inputMode="tel" value={profile.phone} onChange={e=>update('phone',e.target.value)} /></label>
+   <label>Full address<textarea value={profile.address} onChange={e=>update('address',e.target.value)} /></label>
+   <label>City<input value={profile.city} onChange={e=>update('city',e.target.value)} /></label>
+   <label>PIN code<input inputMode="numeric" maxLength={6} value={profile.pincode} onChange={e=>update('pincode',e.target.value)} /></label>
+   <label>Service areas / work areas<input value={profile.serviceAreas} onChange={e=>update('serviceAreas',e.target.value)} placeholder="Areas you can travel to" /></label>
+   <label>Skills / services you can handle<textarea value={profile.skills} onChange={e=>update('skills',e.target.value)} placeholder="AC repair, electrician, plumbing..." /></label>
+   <label>Work experience (years)<input type="number" min="0" max="60" value={profile.experienceYears} onChange={e=>update('experienceYears',Number(e.target.value))} /></label>
+   <button className="workspace-primary" disabled={busy} onClick={()=>void save()}><Save size={15}/> {busy?'Saving…':'Save profile'}</button>
+   <p className="workspace-muted">Approval: {profile.approvalStatus} · KYC: {profile.kycStatus}</p>
+  </>:<>
+   <p className="workspace-muted">Upload clear ID proof or qualification document. Files are private and visible only to authorized Owner review and your own account.</p>
+   <label>Document type<select value={type} onChange={e=>setType(e.target.value)}><option value="identity">Identity proof</option><option value="address">Address proof</option><option value="qualification">Qualification / certificate</option><option value="other">Other</option></select></label>
+   <label>Choose document<input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={e=>setFile(e.target.files?.[0]||null)} /></label>
+   {file&&<p className="workspace-muted">{file.name} · {(file.size/1024/1024).toFixed(2)} MB</p>}
+   <button className="workspace-primary" disabled={busy} onClick={()=>void upload()}><Upload size={15}/> {busy?'Uploading…':'Submit document'}</button>
+   <h4>Submitted documents</h4>
+   {docs.map(d=><div className="workspace-list-row" key={d.id}><span><b>{d.documentType}</b><small>{new Date(d.created).toLocaleDateString('en-IN')} · {d.reviewReason||''}</small></span><em>{d.reviewStatus}</em></div>)}
+   {!docs.length&&<p className="workspace-muted">No documents submitted yet.</p>}
+  </>}
+  <p className="workspace-muted"><ShieldCheck size={14}/> Job access remains locked until the Owner approves your mechanic account and KYC.</p>
+ </section>
+}
