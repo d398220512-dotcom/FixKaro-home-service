@@ -8,8 +8,8 @@ import { ArrowLeft, ShieldCheck, Wrench, UserPlus } from 'lucide-react'
 import './Workspaces.css'
 
 type PortalState = 'checking' | 'signed-out' | 'pending' | 'approved' | 'blocked'
-type Registration = { email:string; fullName:string; phone:string; address:string; city:string; pincode:string; serviceAreas:string; skills:string; experienceYears:number }
-const blankRegistration:Registration={email:'',fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0}
+type Registration = { email:string; fullName:string; phone:string; address:string; city:string; pincode:string; serviceAreas:string; skills:string; experienceYears:number | '' }
+const blankRegistration:Registration={email:'',fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:''}
 const serviceSkillOptions=['AC Repair & Service','Refrigerator Repair','Washing Machine Repair','Electrician','Plumbing','RO & Water Purifier Repair','Carpenter','Painting','Home Cleaning','Other Home Repairs']
 
 export default function MechanicPortal() {
@@ -121,7 +121,7 @@ export default function MechanicPortal() {
         <IndiaLocationPicker onChange={handleLocationChange}/>
         <label>PIN code<input type="text" inputMode="numeric" minLength={6} maxLength={6} pattern="[0-9]{6}" title="Enter a 6-digit PIN code" value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\D/g,'').slice(0,6))} required/></label>
         <fieldset className="mechanic-skill-picker"><legend>Skills / services you can do</legend><p>Select all services you can provide.</p><div>{serviceSkillOptions.map(skill=><label key={skill}><input type="checkbox" checked={registration.skills.split(',').map(x=>x.trim()).includes(skill)} onChange={e=>{const selected=registration.skills.split(',').map(x=>x.trim()).filter(Boolean);const next=e.target.checked?[...selected,skill]:selected.filter(x=>x!==skill);updateRegistration('skills',next.join(', '))}}/><span>{skill}</span></label>)}</div></fieldset>
-        <label>Work experience (years)<input type="number" min={0} max={60} value={registration.experienceYears} onChange={e=>updateRegistration('experienceYears',Number(e.target.value))}/></label>
+        <label>Work experience (years)<input type="number" min={0} max={60} value={registration.experienceYears} placeholder="Enter years (e.g. 2)" onChange={e=>updateRegistration('experienceYears',e.target.value===''?'':Number(e.target.value))}/></label>
         {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending OTP…':'Verify email & submit application'}</button>
       </form> : <form onSubmit={verifyRegistrationCode}>
