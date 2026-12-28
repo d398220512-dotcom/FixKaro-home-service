@@ -6,7 +6,7 @@ type Profile = { fullName:string; phone:string; address:string; city:string; pin
 type DocumentRow = { id:string; documentType:string; reviewStatus:string; reviewReason:string; created:string }
 const blank:Profile={fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0,approvalStatus:'pending',kycStatus:'pending'}
 
-export default function MechanicOnboarding({section}:{section:'Profile'|'Documents'}) {
+export default function Service PartnerOnboarding({section}:{section:'Profile'|'Documents'}) {
  const [profile,setProfile]=useState<Profile>(blank),[docs,setDocs]=useState<DocumentRow[]>([])
  const [type,setType]=useState('aadhaar'),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const load=async()=>{
@@ -27,7 +27,7 @@ export default function MechanicOnboarding({section}:{section:'Profile'|'Documen
  }
  const upload=async()=>{
   const user=pocketbase?.authStore.model as {id?:string;role?:string}|null
-  if(!pocketbase||!user?.id||user.role!=='mechanic')return setNotice('Mechanic login required.')
+  if(!pocketbase||!user?.id||user.role!=='mechanic')return setNotice('Service Partner login required.')
   if(!file)return setNotice('Please select Aadhaar Card or PAN Card.')
   if(file.size>10*1024*1024)return setNotice('File must be 10 MB or smaller.')
   if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type))return setNotice('Upload JPG, PNG, WEBP or PDF only.')
@@ -39,7 +39,7 @@ export default function MechanicOnboarding({section}:{section:'Profile'|'Documen
   }catch(e){setNotice(e instanceof Error?e.message:'Document upload failed.')}finally{setBusy(false)}
  }
  return <section className="workspace-panel">
-  <h3>{section==='Profile'?'Mechanic registration details':'KYC & identity documents'}</h3>
+  <h3>{section==='Profile'?'Service Partner registration details':'KYC & identity documents'}</h3>
   {notice&&<p className="workspace-notice" role="status">{notice}</p>}
   {section==='Profile'?<>
    <p className="workspace-muted">Apni details sahi bharein. Owner approval ke baad hi jobs milengi.</p>
@@ -63,6 +63,6 @@ export default function MechanicOnboarding({section}:{section:'Profile'|'Documen
    {docs.map(d=><div className="workspace-list-row" key={d.id}><span><b>{d.documentType==='aadhaar'?'Aadhaar Card':d.documentType==='pan'?'PAN Card':d.documentType}</b><small>{new Date(d.created).toLocaleDateString('en-IN')} · {d.reviewReason||''}</small></span><em>{d.reviewStatus}</em></div>)}
    {!docs.length&&<p className="workspace-muted">No documents submitted yet. Upload at least one: Aadhaar Card or PAN Card.</p>}
   </>}
-  <p className="workspace-muted"><ShieldCheck size={14}/> Job access remains locked until the Owner approves your mechanic account and KYC.</p>
+  <p className="workspace-muted"><ShieldCheck size={14}/> Job access remains locked until the Owner approves your Service Partner account and KYC.</p>
  </section>
 }
