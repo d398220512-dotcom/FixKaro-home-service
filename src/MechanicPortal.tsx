@@ -51,7 +51,7 @@ export default function MechanicPortal() {
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setNotice('')
     if (!pocketbase || !otpId) return
-    if (!/^\\d{6}$/.test(otp)) { setNotice('Enter the 6-digit code sent to your email.'); return }
+    if (!/^\d{6}$/.test(otp)) { setNotice('Enter the 6-digit code sent to your email.'); return }
     setBusy(true)
     try { await pocketbase.collection('users').authWithOTP(otpId, otp); setOtpId(''); setOtp(''); await checkSession() }
     catch { pocketbase.authStore.clear(); setNotice('The code is incorrect or expired. Request a new code.'); setState('signed-out') }
@@ -73,7 +73,7 @@ export default function MechanicPortal() {
   const verifyRegistrationCode=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setNotice('')
     if(!pocketbase)return
-    if(!/^\\d{6}$/.test(registrationOtp)){setNotice('Enter the 6-digit code sent to your email.');return}
+    if(!/^\d{6}$/.test(registrationOtp)){setNotice('Enter the 6-digit code sent to your email.');return}
     setBusy(true)
     try{
       const result=await pocketbase.send<{ok:boolean;registered:boolean;message:string}>('/api/fixkaro/service-partner/register/verify-code',{method:'POST',body:{email:registration.email.trim().toLowerCase(),code:registrationOtp}})
@@ -103,7 +103,7 @@ export default function MechanicPortal() {
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending code…':'Send login code to email'}</button>
       </form>:<form onSubmit={verifyCode}>
         <p className="workspace-notice">Enter the 6-digit code sent to <b>{email}</b>.</p>
-        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
         {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Verifying…':'Verify code & sign in'}</button>
         <button className="text-link" type="button" onClick={()=>{setOtpId('');setOtp('');setNotice('')}}>Change email / request a new code</button>
@@ -112,7 +112,7 @@ export default function MechanicPortal() {
         <label>Email address<input type="email" value={registration.email} onChange={e=>updateRegistration('email',e.target.value)} autoComplete="email" placeholder="name@example.com" required/></label>
         <label>Mobile number (no mobile OTP)<input type="tel" inputMode="tel" value={registration.phone} onChange={e=>updateRegistration('phone',e.target.value)} placeholder="+91 98765 43210" required/></label>
         <label>Full address<textarea value={registration.address} onChange={e=>updateRegistration('address',e.target.value)} required maxLength={500}/></label>
-        <div className="workspace-form-grid"><label>City<input value={registration.city} onChange={e=>updateRegistration('city',e.target.value)} required/></label><label>PIN code<input inputMode="numeric" maxLength={6} value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\\D/g,'').slice(0,6))} required/></label></div>
+        <div className="workspace-form-grid"><label>City<input value={registration.city} onChange={e=>updateRegistration('city',e.target.value)} required/></label><label>PIN code<input inputMode="numeric" maxLength={6} value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\D/g,'').slice(0,6))} required/></label></div>
         <label>Work areas / localities<input value={registration.serviceAreas} onChange={e=>updateRegistration('serviceAreas',e.target.value)} placeholder="Areas where you can take jobs"/></label>
         <label>Skills / services you can do<textarea value={registration.skills} onChange={e=>updateRegistration('skills',e.target.value)} placeholder="AC repair, electrician, plumbing…" required maxLength={2000}/></label>
         <label>Work experience (years)<input type="number" min={0} max={60} value={registration.experienceYears} onChange={e=>updateRegistration('experienceYears',Number(e.target.value))}/></label>
@@ -120,7 +120,7 @@ export default function MechanicPortal() {
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending OTP…':'Verify email & submit application'}</button>
       </form> : <form onSubmit={verifyRegistrationCode}>
         <p className="workspace-notice">Enter the 6-digit code sent to <b>{registration.email}</b>. This is email verification only; your mobile number is for Owner contact.</p>
-        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={registrationOtp} onChange={e=>setRegistrationOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={registrationOtp} onChange={e=>setRegistrationOtp(e.target.value.replace(/\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
         {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Verifying…':'Verify email & submit application'}</button>
         <button className="text-link" type="button" onClick={()=>{setRegistrationCodeSent(false);setRegistrationOtp('');setNotice('')}}>Edit registration details</button>
