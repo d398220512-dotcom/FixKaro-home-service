@@ -72,7 +72,7 @@ export default function MechanicPortal() {
     event.preventDefault()
     setNotice('')
     if (!pocketbase || !otpId) return
-    if (!/^\\d{6}$/.test(otp)) {
+    if (!/^\d{6}$/.test(otp)) {
       setNotice('Enter the 6-digit code sent to your email.')
       return
     }
@@ -116,7 +116,7 @@ export default function MechanicPortal() {
         <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Send login code to email'}</button>
       </form> : <form onSubmit={verifyCode}>
         <p className="mechanic-auth-notice">Enter the 6-digit code sent to <b>{email}</b>.</p>
-        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="6-digit code" required /></label>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" required /></label>
         {notice && <p className="mechanic-auth-notice" role="alert">{notice}</p>}
         <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Verifying…' : 'Verify code & sign in'}</button>
         <button className="text-link" type="button" onClick={() => { setOtpId(''); setOtp(''); setNotice('') }}>Change email / request a new code</button>
