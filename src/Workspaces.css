@@ -21,3 +21,46 @@
 @media(max-width:600px){.mechanic-auth-page{padding:18px}.mechanic-auth-card{padding:26px 21px}.mechanic-auth-back{top:14px;left:16px}}
 
 .workspace-swipe{margin:14px 0;padding:14px;background:#fff3e8;border:1px solid #ffd5b5;border-radius:10px}.workspace-swipe b,.workspace-swipe small{display:block}.workspace-swipe input{width:100%;accent-color:#f07824;margin:13px 0}.workspace-swipe small{font-size:10px;color:#805b43;line-height:1.5}
+
+
+.mechanic-preview-shell{width:min(1180px,96vw);margin:22px auto;min-height:calc(100vh - 44px);max-height:none}
+.mechanic-preview-shell .workspace-main{min-width:0}
+.mechanic-preview-online{display:flex;align-items:center;gap:9px;margin-top:20px;font-size:12px;color:#fff}
+.mechanic-preview-online>span{width:9px;height:9px;border-radius:50%;background:#f7b267}
+.mechanic-preview-online>span.is-online-dot{background:#5bd28b}
+.mechanic-preview-online button{margin-left:auto;border:1px solid #ffffff66;background:#ffffff16;color:#fff;border-radius:8px;padding:9px 12px;font-weight:700}
+.mechanic-preview-empty{min-height:145px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;color:#e87525;padding:18px}
+.mechanic-preview-empty b{color:#303640;font-size:13px}
+.mechanic-preview-empty span{color:#818995;font-size:11px;line-height:1.6;max-width:360px}
+.mechanic-preview-steps{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
+.mechanic-preview-steps>span{display:grid;gap:6px;flex:1}
+.mechanic-preview-steps i{font-style:normal;background:#fff0e5;color:#d96012;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
+.mechanic-preview-steps b{font-size:12px}
+.mechanic-preview-steps small{font-size:10px;line-height:1.5;color:#818995}
+.mechanic-preview-steps>svg{color:#c1c6cc;flex-shrink:0}
+.mechanic-preview-rule{display:flex;gap:9px;align-items:center;padding:12px;background:#f1f8f3;color:#427451;border-radius:9px;font-size:11px;line-height:1.5}
+.mechanic-preview-payments{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mechanic-preview-payments button{display:grid;justify-items:start;gap:7px;padding:16px;border:1px solid #e5e7eb;border-radius:11px;background:#fff;text-align:left;color:#303640}
+.mechanic-preview-payments button.selected{border:2px solid #f07824;background:#fff8f2}
+.mechanic-preview-payments svg{color:#e87525}
+.mechanic-preview-payments b{font-size:13px}
+.mechanic-preview-payments small{font-size:10px;color:#818995;line-height:1.5}
+.mechanic-preview-footer{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:20px 2px;color:#818995;font-size:10px}
+.mechanic-preview-footer span,.mechanic-preview-footer a{display:flex;align-items:center;gap:6px}
+.mechanic-preview-footer a{color:#d96012;text-decoration:none;font-weight:700}
+@media(max-width:760px){.mechanic-preview-shell{width:100%;margin:0;min-height:100vh}.mechanic-preview-steps{align-items:flex-start;flex-direction:column}.mechanic-preview-steps>svg{transform:rotate(90deg);margin-left:5px}.mechanic-preview-payments{grid-template-columns:1fr}.mechanic-preview-footer{flex-direction:column;align-items:flex-start}}
+
+/* Service Partner email registration form */
+.mechanic-auth-card form textarea{width:100%;min-height:76px;resize:vertical;margin-top:7px;border:1px solid #e2e5e9;border-radius:9px;padding:12px;font:13px 'DM Sans',sans-serif;outline-color:#f07824}
+.mechanic-auth-card form .workspace-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mechanic-auth-card form .workspace-primary{width:100%;margin-top:12px;padding:14px;font-size:13px;cursor:pointer}
+.mechanic-auth-card form .workspace-primary:disabled{opacity:.65;cursor:wait}
+.mechanic-auth-card .workspace-tabs{display:flex;gap:7px;padding:4px;background:#f5f6f8;border-radius:9px;margin:0 0 15px}
+.mechanic-auth-card .workspace-tabs button{flex:1;border:0;border-radius:7px;padding:10px;background:transparent;color:#66707a;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
+.mechanic-auth-card .workspace-tabs button.active{background:#fff;color:#d96012;box-shadow:0 1px 4px #00000010}
+.mechanic-auth-card .text-link{border:0;background:none;color:#d96012;margin-top:13px;cursor:pointer;font-size:11px}
+@media(max-width:600px){.mechanic-auth-card form .workspace-form-grid{grid-template-columns:1fr;gap:0}}
+
+.mechanic-form-hint{display:block;margin-top:5px;color:#858b94;font-size:10px;font-weight:500}.mechanic-skill-picker{border:1px solid #e2e5e9;border-radius:10px;padding:12px;margin:16px 0}.mechanic-skill-picker legend{font-size:11px;font-weight:800;color:#555;padding:0 4px}.mechanic-skill-picker>p{font-size:10px;color:#858b94;margin:0 0 9px}.mechanic-skill-picker>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mechanic-auth-card form .mechanic-skill-picker label{display:flex;align-items:center;gap:8px;margin:0;padding:9px;border:1px solid #edf0f2;border-radius:8px;font-size:10px;font-weight:600;color:#4c535c}.mechanic-auth-card form .mechanic-skill-picker input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#f07824}.mechanic-skill-picker label:has(input:checked){border-color:#f4b17f;background:#fff8f2;color:#b95412}@media(max-width:600px){.mechanic-skill-picker>div{grid-template-columns:1fr}}
+
+.india-location-picker{border:1px solid #e7e9ed;border-radius:12px;padding:14px;margin:14px 0}.india-location-picker h3{font-size:13px;margin:0 0 5px;color:#30343b}.india-location-picker>label{display:block;margin-top:12px}.india-location-picker select,.india-location-picker input:not([type=checkbox]){width:100%;min-height:44px;border:1px solid #dfe3e8;border-radius:9px;padding:10px 12px;background:#fff;color:#30343b;font:inherit}.india-location-options{max-height:220px;overflow:auto;border:1px solid #e6e9ed;border-radius:9px;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:5px}.india-location-options label{display:flex;align-items:center;gap:7px;padding:7px;border-radius:7px;background:#fafafa;font-size:11px}.india-location-options input{accent-color:#f07824}.mechanic-skill-picker{border:1px solid #e2e5e9;border-radius:10px;padding:12px;margin:16px 0}.mechanic-skill-picker legend{font-size:11px;font-weight:800;color:#555;padding:0 4px}.mechanic-skill-picker>p{font-size:10px;color:#858b94;margin:0 0 9px}.mechanic-skill-picker>div{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mechanic-auth-card form .mechanic-skill-picker label{display:flex;align-items:center;gap:8px;margin:0;padding:9px;border:1px solid #edf0f2;border-radius:8px;font-size:10px;font-weight:600;color:#4c535c}.mechanic-auth-card form .mechanic-skill-picker input{width:16px;height:16px;flex:0 0 16px;margin:0;accent-color:#f07824}.mechanic-skill-picker label:has(input:checked){border-color:#f4b17f;background:#fff8f2;color:#b95412}@media(max-width:600px){.india-location-options{grid-template-columns:1fr}.mechanic-skill-picker>div{grid-template-columns:1fr}}

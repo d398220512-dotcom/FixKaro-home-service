@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
+import MechanicDashboardPreview from './MechanicDashboardPreview'
 import CustomerBookService from './CustomerBookService'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
@@ -31,8 +32,9 @@ function PublicApp() {
           <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
+          <a className="nav-partner-link" href="/service-partner/login" onClick={() => setMenuOpen(false)}>Service Partner Login</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="partner-link" href="/service-partner/login"><Wrench size={15} /> Service Partner</a><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -75,11 +77,11 @@ function PublicApp() {
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
-      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/mechanic/login">Mechanic Login</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
+      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/service-partner/login">Service Partner Login</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
 }
 
-export default function App() { const path=window.location.pathname; if(path.startsWith('/mechanic')) return <MechanicPortal />; if(path==='/book-service' || path==='/book-service/') return <CustomerBookService />; return <PublicApp /> }
+export default function App() { const path=window.location.pathname; if(path==='/service-partner/preview' || path==='/mechanic/preview') return <MechanicDashboardPreview />; if(path.startsWith('/service-partner') || path.startsWith('/mechanic')) return <MechanicPortal />; if(path==='/book-service' || path==='/book-service/') return <CustomerBookService />; return <PublicApp /> }
