@@ -27,14 +27,14 @@ export default function MechanicPortal() {
       setState('signed-out')
       return
     }
-    if (user.role !== 'Service Partner') {
+    if (user.role !== 'mechanic') {
       pocketbase.authStore.clear()
       setNotice('This account does not have Service Partner access.')
       setState('signed-out')
       return
     }
     try {
-      const profile = await pocketbase.collection('Service Partner_profiles').getFirstListItem<{ approvalStatus: string }>(`user = "${user.id}"`)
+      const profile = await pocketbase.collection('mechanic_profiles').getFirstListItem<{ approvalStatus: string }>(`user = "${user.id}"`)
       if (profile.approvalStatus === 'approved') setState('approved')
       else if (profile.approvalStatus === 'pending') setState('pending')
       else setState('blocked')
