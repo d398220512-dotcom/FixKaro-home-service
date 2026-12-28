@@ -32,8 +32,9 @@ function PublicApp() {
           <a href="#services" onClick={() => setMenuOpen(false)}>Services</a>
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
+          <a className="nav-partner-link" href="/service-partner/login" onClick={() => setMenuOpen(false)}>Service Partner Login</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="partner-link" href="/service-partner/login"><Wrench size={15} /> Service Partner</a><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
