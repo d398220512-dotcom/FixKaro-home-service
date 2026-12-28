@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import MechanicDashboard from './MechanicDashboard'
+import MechanicOnboarding from './MechanicOnboarding'
 import { ArrowLeft, ShieldCheck, Wrench } from 'lucide-react'
 
 type PortalState = 'checking' | 'signed-out' | 'pending' | 'approved' | 'blocked'
@@ -13,6 +14,7 @@ export default function MechanicPortal() {
   const [otp, setOtp] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [pendingSection, setPendingSection] = useState<'Profile'|'Documents'>('Profile')
 
   const checkSession = async () => {
     if (!pocketbase) {
@@ -101,7 +103,8 @@ export default function MechanicPortal() {
 
   if (state === 'checking') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><Wrench /></span><h1>FixKaro Mechanic</h1><p>Checking your secure session…</p></div></div>
   if (state === 'approved') return <MechanicDashboard onClose={logout} />
-  if (state === 'pending' || state === 'blocked') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">MECHANIC ACCOUNT</span><h1>{state === 'pending' ? 'Approval in progress' : 'Access unavailable'}</h1><p>{state === 'pending' ? 'Your registration is waiting for FixKaro Owner approval. You can access jobs after your profile and documents are verified.' : 'Your mechanic profile is not approved for job access. Please contact FixKaro support.'}</p>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></div></div>
+  if (state === 'pending') return <div className="mechanic-auth-page"><main className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">MECHANIC REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your account is waiting for Owner approval. Complete your profile and upload Aadhaar Card or PAN Card. You will receive job access only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></main></div>
+  if (state === 'blocked') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">MECHANIC ACCOUNT</span><h1>Access unavailable</h1><p>Your mechanic profile is not approved for job access. Please contact FixKaro support.</p>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></div></div>
 
   return <div className="mechanic-auth-page">
     <a className="mechanic-auth-back" href="/"><ArrowLeft size={17} /> Back to FixKaro</a>
