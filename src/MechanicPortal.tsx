@@ -3,9 +3,12 @@ import type { FormEvent } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import MechanicDashboard from './MechanicDashboard'
 import MechanicOnboarding from './MechanicOnboarding'
-import { ArrowLeft, ShieldCheck, Wrench } from 'lucide-react'
+import { ArrowLeft, ShieldCheck, Wrench, UserPlus } from 'lucide-react'
+import './Workspaces.css'
 
 type PortalState = 'checking' | 'signed-out' | 'pending' | 'approved' | 'blocked'
+type Registration = { email:string; fullName:string; phone:string; address:string; city:string; pincode:string; serviceAreas:string; skills:string; experienceYears:number }
+const blankRegistration:Registration={email:'',fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0}
 
 export default function MechanicPortal() {
   const [state, setState] = useState<PortalState>('checking')
@@ -15,117 +18,115 @@ export default function MechanicPortal() {
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [pendingSection, setPendingSection] = useState<'Profile'|'Documents'>('Profile')
+  const [mode,setMode]=useState<'login'|'register'>('login')
+  const [registration,setRegistration]=useState<Registration>(blankRegistration)
+  const [registrationCodeSent,setRegistrationCodeSent]=useState(false)
+  const [registrationOtp,setRegistrationOtp]=useState('')
 
   const checkSession = async () => {
-    if (!pocketbase) {
-      setNotice('Service Partner portal is not connected to PocketBase yet. Please contact FixKaro support.')
-      setState('signed-out')
-      return
-    }
+    if (!pocketbase) { setNotice('Service Partner portal is not connected to PocketBase yet. Please contact FixKaro support.'); setState('signed-out'); return }
     const user = pocketbase.authStore.model as { id?: string; role?: string } | null
-    if (!pocketbase.authStore.isValid || !user?.id) {
-      setState('signed-out')
-      return
-    }
-    if (user.role !== 'mechanic') {
-      pocketbase.authStore.clear()
-      setNotice('This account does not have Service Partner access.')
-      setState('signed-out')
-      return
-    }
+    if (!pocketbase.authStore.isValid || !user?.id) { setState('signed-out'); return }
+    if (user.role !== 'mechanic') { pocketbase.authStore.clear(); setNotice('This account does not have Service Partner access.'); setState('signed-out'); return }
     try {
       const profile = await pocketbase.collection('mechanic_profiles').getFirstListItem<{ approvalStatus: string }>(`user = "${user.id}"`)
       if (profile.approvalStatus === 'approved') setState('approved')
       else if (profile.approvalStatus === 'pending') setState('pending')
       else setState('blocked')
-    } catch {
-      setNotice('Mechanic profile was not found. Please contact FixKaro support.')
-      setState('blocked')
-    }
+    } catch { setNotice('Service Partner profile was not found. Please contact FixKaro support.'); setState('blocked') }
   }
-
   useEffect(() => { void checkSession() }, [])
 
   const requestCode = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setNotice('')
-    if (!pocketbase) {
-      setNotice('PocketBase connection is not configured. Email login is unavailable.')
-      return
-    }
-    if (!email.trim()) {
-      setNotice('Enter your registered email address.')
-      return
-    }
+    event.preventDefault(); setNotice('')
+    if (!pocketbase) { setNotice('PocketBase connection is not configured. Email login is unavailable.'); return }
+    if (!email.trim()) { setNotice('Enter your registered email address.'); return }
     setBusy(true)
     try {
       const result = await pocketbase.collection('users').requestOTP(email.trim().toLowerCase())
-      setOtpId(result.otpId)
-      setOtp('')
-      setNotice('If this email belongs to a FixKaro Service Partner account, a one-time code has been sent. Check your inbox and spam folder.')
-    } catch {
-      setNotice('Could not request an email code. Please try again later.')
-    } finally {
-      setBusy(false)
-    }
+      setOtpId(result.otpId); setOtp(''); setNotice('If this email belongs to a FixKaro Service Partner account, a one-time code has been sent. Check your inbox and spam folder.')
+    } catch { setNotice('Could not request an email code. Please try again later.') }
+    finally { setBusy(false) }
   }
-
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setNotice('')
+    event.preventDefault(); setNotice('')
     if (!pocketbase || !otpId) return
-    if (!/^\d{6}$/.test(otp)) {
-      setNotice('Enter the 6-digit code sent to your email.')
-      return
-    }
+    if (!/^\\d{6}$/.test(otp)) { setNotice('Enter the 6-digit code sent to your email.'); return }
     setBusy(true)
-    try {
-      await pocketbase.collection('users').authWithOTP(otpId, otp)
-      setOtpId('')
-      setOtp('')
-      await checkSession()
-    } catch {
-      pocketbase.authStore.clear()
-      setNotice('The code is incorrect or expired. Request a new code.')
-      setState('signed-out')
-    } finally {
-      setBusy(false)
-    }
+    try { await pocketbase.collection('users').authWithOTP(otpId, otp); setOtpId(''); setOtp(''); await checkSession() }
+    catch { pocketbase.authStore.clear(); setNotice('The code is incorrect or expired. Request a new code.'); setState('signed-out') }
+    finally { setBusy(false) }
   }
 
-  const logout = () => {
-    pocketbase?.authStore.clear()
-    setOtp('')
-    setOtpId('')
-    setNotice('You have been signed out safely.')
-    setState('signed-out')
+  const updateRegistration=(key:keyof Registration,value:string|number)=>setRegistration(old=>({...old,[key]:value}))
+  const requestRegistrationCode=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();setNotice('')
+    if(!pocketbase){setNotice('PocketBase connection is not configured. Registration is unavailable.');return}
+    setBusy(true)
+    try{
+      const result=await pocketbase.send<{ok:boolean;message:string}>('/api/fixkaro/service-partner/register/request-code',{method:'POST',body:registration})
+      setRegistrationCodeSent(true);setRegistrationOtp('')
+      setNotice(result.message||'If this email can be registered, a verification code will be sent.')
+    }catch(e){setNotice(e instanceof Error?e.message:'Could not send verification code. Please try again.')}
+    finally{setBusy(false)}
   }
+  const verifyRegistrationCode=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();setNotice('')
+    if(!pocketbase)return
+    if(!/^\\d{6}$/.test(registrationOtp)){setNotice('Enter the 6-digit code sent to your email.');return}
+    setBusy(true)
+    try{
+      const result=await pocketbase.send<{ok:boolean;registered:boolean;message:string}>('/api/fixkaro/service-partner/register/verify-code',{method:'POST',body:{email:registration.email.trim().toLowerCase(),code:registrationOtp}})
+      setNotice(result.message||'Email verified. Your application has been submitted for Owner review.')
+      setRegistrationCodeSent(false);setRegistration(blankRegistration);setRegistrationOtp('');setEmail(registration.email.trim().toLowerCase());setMode('login')
+    }catch(e){setNotice(e instanceof Error?e.message:'Verification failed. Check the code or request a new one.')}
+    finally{setBusy(false)}
+  }
+  const logout = () => { pocketbase?.authStore.clear(); setOtp(''); setOtpId(''); setNotice('You have been signed out safely.'); setState('signed-out') }
 
-  if (state === 'checking') return <div className="Service Partner-auth-page"><div className="Service Partner-auth-card"><span className="Service Partner-auth-mark"><Wrench /></span><h1>FixKaro Service Partner</h1><p>Checking your secure session…</p></div></div>
-  if (state === 'approved') return <MechanicDashboard onClose={logout} />
-  if (state === 'pending') return <div className="Service Partner-auth-page"><main className="Service Partner-auth-card"><span className="Service Partner-auth-mark"><ShieldCheck /></span><span className="Service Partner-auth-kicker">SERVICE PARTNER REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your account is waiting for Owner approval. Complete your profile and upload Aadhaar Card or PAN Card. You will receive job access only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/>{notice && <p className="Service Partner-auth-notice">{notice}</p>}<button className="Service Partner-auth-button" onClick={logout}>Sign out</button></main></div>
-  if (state === 'blocked') return <div className="Service Partner-auth-page"><div className="Service Partner-auth-card"><span className="Service Partner-auth-mark"><ShieldCheck /></span><span className="Service Partner-auth-kicker">SERVICE PARTNER ACCOUNT</span><h1>Access unavailable</h1><p>Your Service Partner profile is not approved for job access. Please contact FixKaro support.</p>{notice && <p className="Service Partner-auth-notice">{notice}</p>}<button className="Service Partner-auth-button" onClick={logout}>Sign out</button></div></div>
+  if (state === 'checking') return <div className="workspace-auth-page"><div className="workspace-auth-card"><span className="workspace-auth-mark"><Wrench/></span><h1>FixKaro Service Partner</h1><p>Checking your secure session…</p></div></div>
+  if (state === 'approved') return <MechanicDashboard onClose={logout}/>
+  if (state === 'pending') return <div className="workspace-auth-page"><main className="workspace-auth-card"><span className="workspace-auth-mark"><ShieldCheck/></span><span className="workspace-auth-kicker">SERVICE PARTNER REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your application is waiting for Owner approval. Upload Aadhaar Card or PAN Card. Job access starts only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/><button className="workspace-primary" onClick={logout}>Sign out</button></main></div>
+  if (state === 'blocked') return <div className="workspace-auth-page"><div className="workspace-auth-card"><span className="workspace-auth-mark"><ShieldCheck/></span><span className="workspace-auth-kicker">SERVICE PARTNER ACCOUNT</span><h1>Access unavailable</h1><p>Your Service Partner profile is not approved for job access. Please contact FixKaro support.</p>{notice&&<p className="workspace-notice">{notice}</p>}<button className="workspace-primary" onClick={logout}>Sign out</button></div></div>
 
-  return <div className="Service Partner-auth-page">
-    <a className="Service Partner-auth-back" href="/"><ArrowLeft size={17} /> Back to FixKaro</a>
-    <main className="Service Partner-auth-card">
-      <span className="Service Partner-auth-mark"><Wrench /></span>
-      <span className="Service Partner-auth-kicker">SERVICE PARTNER WORKSPACE</span>
-      <h1>Service Partner Login</h1>
-      <p>Sign in to manage your assigned jobs, availability and earnings.</p>
-      {!otpId ? <form onSubmit={requestCode}>
-        <label>Registered email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
-        {notice && <p className="Service Partner-auth-notice" role="alert">{notice}</p>}
-        <button className="Service Partner-auth-button" type="submit" disabled={busy}>{busy ? 'Sending code…' : 'Send login code to email'}</button>
-      </form> : <form onSubmit={verifyCode}>
-        <p className="Service Partner-auth-notice">Enter the 6-digit code sent to <b>{email}</b>.</p>
-        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-digit code" required /></label>
-        {notice && <p className="Service Partner-auth-notice" role="alert">{notice}</p>}
-        <button className="Service Partner-auth-button" type="submit" disabled={busy}>{busy ? 'Verifying…' : 'Verify code & sign in'}</button>
-        <button className="text-link" type="button" onClick={() => { setOtpId(''); setOtp(''); setNotice('') }}>Change email / request a new code</button>
-      </form>}
-      <div className="Service Partner-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved Service Partner accounts can access customer jobs.</span></div>
-      <p className="Service Partner-auth-help">New Service Partner registration is opened by FixKaro Owner after identity verification. Use your registered email to receive a login code.</p>
+  return <div className="workspace-auth-page">
+    <a className="workspace-auth-back" href="/"><ArrowLeft size={17}/> Back to FixKaro</a>
+    <main className="workspace-auth-card">
+      <span className="workspace-auth-mark"><Wrench/></span>
+      <span className="workspace-auth-kicker">SERVICE PARTNER WORKSPACE</span>
+      <h1>{mode==='login'?'Service Partner Login':'Join FixKaro'}</h1>
+      <p>{mode==='login'?'Sign in with the email address approved for your Service Partner account.':'Submit your details. Verify your email with OTP; Owner will review your application.'}</p>
+      <div className="workspace-tabs"><button className={mode==='login'?'active':''} onClick={()=>{setMode('login');setNotice('');setOtpId('')}}>Login</button><button className={mode==='register'?'active':''} onClick={()=>{setMode('register');setNotice('');setOtpId('')}}><UserPlus size={14}/> Register</button></div>
+      {mode==='login' ? (!otpId ? <form onSubmit={requestCode}>
+        <label>Registered email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="name@example.com" required/></label>
+        {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
+        <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending code…':'Send login code to email'}</button>
+      </form>:<form onSubmit={verifyCode}>
+        <p className="workspace-notice">Enter the 6-digit code sent to <b>{email}</b>.</p>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
+        {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
+        <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Verifying…':'Verify code & sign in'}</button>
+        <button className="text-link" type="button" onClick={()=>{setOtpId('');setOtp('');setNotice('')}}>Change email / request a new code</button>
+      </form>) : (!registrationCodeSent ? <form onSubmit={requestRegistrationCode}>
+        <label>Full name<input value={registration.fullName} onChange={e=>updateRegistration('fullName',e.target.value)} autoComplete="name" required maxLength={120}/></label>
+        <label>Email address<input type="email" value={registration.email} onChange={e=>updateRegistration('email',e.target.value)} autoComplete="email" placeholder="name@example.com" required/></label>
+        <label>Mobile number (no mobile OTP)<input type="tel" inputMode="tel" value={registration.phone} onChange={e=>updateRegistration('phone',e.target.value)} placeholder="+91 98765 43210" required/></label>
+        <label>Full address<textarea value={registration.address} onChange={e=>updateRegistration('address',e.target.value)} required maxLength={500}/></label>
+        <div className="workspace-form-grid"><label>City<input value={registration.city} onChange={e=>updateRegistration('city',e.target.value)} required/></label><label>PIN code<input inputMode="numeric" maxLength={6} value={registration.pincode} onChange={e=>updateRegistration('pincode',e.target.value.replace(/\\D/g,'').slice(0,6))} required/></label></div>
+        <label>Work areas / localities<input value={registration.serviceAreas} onChange={e=>updateRegistration('serviceAreas',e.target.value)} placeholder="Areas where you can take jobs"/></label>
+        <label>Skills / services you can do<textarea value={registration.skills} onChange={e=>updateRegistration('skills',e.target.value)} placeholder="AC repair, electrician, plumbing…" required maxLength={2000}/></label>
+        <label>Work experience (years)<input type="number" min={0} max={60} value={registration.experienceYears} onChange={e=>updateRegistration('experienceYears',Number(e.target.value))}/></label>
+        {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
+        <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Sending OTP…':'Verify email & submit application'}</button>
+      </form> : <form onSubmit={verifyRegistrationCode}>
+        <p className="workspace-notice">Enter the 6-digit code sent to <b>{registration.email}</b>. This is email verification only; your mobile number is for Owner contact.</p>
+        <label>Email verification code<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={registrationOtp} onChange={e=>setRegistrationOtp(e.target.value.replace(/\\D/g,'').slice(0,6))} placeholder="6-digit code" required/></label>
+        {notice&&<p className="workspace-notice" role="alert">{notice}</p>}
+        <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Verifying…':'Verify email & submit application'}</button>
+        <button className="text-link" type="button" onClick={()=>{setRegistrationCodeSent(false);setRegistrationOtp('');setNotice('')}}>Edit registration details</button>
+      </form>)}
+      <div className="workspace-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved Service Partners can access customer jobs.</span></div>
+      <p className="workspace-auth-help">Your mobile number is shared with FixKaro Owner for application review and contact. No mobile OTP is used.</p>
     </main>
   </div>
 }
