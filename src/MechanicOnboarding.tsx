@@ -7,7 +7,7 @@ type PayoutProfile={accountHolderName:string;bankAccountNumber:string;ifsc:strin
 type DocumentRow = { id:string; documentType:string; reviewStatus:string; reviewReason:string; created:string }
 const blank:Profile={fullName:'',phone:'',address:'',city:'Hyderabad',pincode:'',serviceAreas:'',skills:'',experienceYears:0,approvalStatus:'pending',kycStatus:'pending'}
 
-export default function Service PartnerOnboarding({section}:{section:'Profile'|'Documents'}) {
+export default function ServicePartnerOnboarding({section}:{section:'Profile'|'Documents'}) {
  const [profile,setProfile]=useState<Profile>(blank),[docs,setDocs]=useState<DocumentRow[]>([]),[payout,setPayout]=useState<PayoutProfile>({accountHolderName:'',bankAccountNumber:'',ifsc:'',upiId:'',payoutMethod:'upi'})
  const [type,setType]=useState('aadhaar'),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState('')
  const load=async()=>{
