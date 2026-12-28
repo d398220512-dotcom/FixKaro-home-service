@@ -84,16 +84,16 @@ export default function MechanicPortal() {
   }
   const logout = () => { pocketbase?.authStore.clear(); setOtp(''); setOtpId(''); setNotice('You have been signed out safely.'); setState('signed-out') }
 
-  if (state === 'checking') return <div className="workspace-auth-page"><div className="workspace-auth-card"><span className="workspace-auth-mark"><Wrench/></span><h1>FixKaro Service Partner</h1><p>Checking your secure session…</p></div></div>
+  if (state === 'checking') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><Wrench/></span><h1>FixKaro Service Partner</h1><p>Checking your secure session…</p></div></div>
   if (state === 'approved') return <MechanicDashboard onClose={logout}/>
-  if (state === 'pending') return <div className="workspace-auth-page"><main className="workspace-auth-card"><span className="workspace-auth-mark"><ShieldCheck/></span><span className="workspace-auth-kicker">SERVICE PARTNER REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your application is waiting for Owner approval. Upload Aadhaar Card or PAN Card. Job access starts only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/><button className="workspace-primary" onClick={logout}>Sign out</button></main></div>
-  if (state === 'blocked') return <div className="workspace-auth-page"><div className="workspace-auth-card"><span className="workspace-auth-mark"><ShieldCheck/></span><span className="workspace-auth-kicker">SERVICE PARTNER ACCOUNT</span><h1>Access unavailable</h1><p>Your Service Partner profile is not approved for job access. Please contact FixKaro support.</p>{notice&&<p className="workspace-notice">{notice}</p>}<button className="workspace-primary" onClick={logout}>Sign out</button></div></div>
+  if (state === 'pending') return <div className="mechanic-auth-page"><main className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck/></span><span className="mechanic-auth-kicker">SERVICE PARTNER REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your application is waiting for Owner approval. Upload Aadhaar Card or PAN Card. Job access starts only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/><button className="workspace-primary" onClick={logout}>Sign out</button></main></div>
+  if (state === 'blocked') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck/></span><span className="mechanic-auth-kicker">SERVICE PARTNER ACCOUNT</span><h1>Access unavailable</h1><p>Your Service Partner profile is not approved for job access. Please contact FixKaro support.</p>{notice&&<p className="workspace-notice">{notice}</p>}<button className="workspace-primary" onClick={logout}>Sign out</button></div></div>
 
-  return <div className="workspace-auth-page">
-    <a className="workspace-auth-back" href="/"><ArrowLeft size={17}/> Back to FixKaro</a>
-    <main className="workspace-auth-card">
-      <span className="workspace-auth-mark"><Wrench/></span>
-      <span className="workspace-auth-kicker">SERVICE PARTNER WORKSPACE</span>
+  return <div className="mechanic-auth-page">
+    <a className="mechanic-auth-back" href="/"><ArrowLeft size={17}/> Back to FixKaro</a>
+    <main className="mechanic-auth-card">
+      <span className="mechanic-auth-mark"><Wrench/></span>
+      <span className="mechanic-auth-kicker">SERVICE PARTNER WORKSPACE</span>
       <h1>{mode==='login'?'Service Partner Login':'Join FixKaro'}</h1>
       <p>{mode==='login'?'Sign in with the email address approved for your Service Partner account.':'Submit your details. Verify your email with OTP; Owner will review your application.'}</p>
       <div className="workspace-tabs"><button className={mode==='login'?'active':''} onClick={()=>{setMode('login');setNotice('');setOtpId('')}}>Login</button><button className={mode==='register'?'active':''} onClick={()=>{setMode('register');setNotice('');setOtpId('')}}><UserPlus size={14}/> Register</button></div>
@@ -125,8 +125,8 @@ export default function MechanicPortal() {
         <button className="workspace-primary" type="submit" disabled={busy}>{busy?'Verifying…':'Verify email & submit application'}</button>
         <button className="text-link" type="button" onClick={()=>{setRegistrationCodeSent(false);setRegistrationOtp('');setNotice('')}}>Edit registration details</button>
       </form>)}
-      <div className="workspace-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved Service Partners can access customer jobs.</span></div>
-      <p className="workspace-auth-help">Your mobile number is shared with FixKaro Owner for application review and contact. No mobile OTP is used.</p>
+      <div className="mechanic-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved Service Partners can access customer jobs.</span></div>
+      <p className="mechanic-auth-help">Your mobile number is shared with FixKaro Owner for application review and contact. No mobile OTP is used.</p>
     </main>
   </div>
 }
