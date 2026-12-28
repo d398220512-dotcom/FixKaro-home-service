@@ -28,6 +28,30 @@ function fkAuthRequirePartnerOps(e) {
   const rows=e.app.findRecordsByFilter('employee_profiles', "user = {:u} && employmentStatus = 'active' && department = 'mechanic_operations'", '', 1, 0, {u:e.auth.id});
   if (!rows.length) throw new ForbiddenError('Service Partner operations permission required.');
 }
+// Review one KYC document. The document must belong to the selected Service Partner profile.
+routerAdd("POST", "/api/fixkaro/owner/service-partners/{profileId}/kyc-documents/{documentId}/review", (e) => {
+  fkAuthRequirePartnerOps(e);
+  const data = fkAuthBody(e, { decision: "", reason: "" });
+  if (["approved", "rejected", "pending"].indexOf(data.decision) < 0) throw new BadRequestError("Invalid document review decision.");
+  const reason = String(data.reason || "").trim().slice(0, 1000);
+  if (data.decision === "rejected" && reason.length < 3) throw new BadRequestError("Please provide a short reason when rejecting a document.");
+  const profile = e.app.findRecordById("mechanic_profiles", e.request.pathValue("profileId"));
+  const doc = e.app.findRecordById("mechanic_kyc_documents", e.request.pathValue("documentId"));
+  if (doc.get("mechanic") !== profile.get("user")) throw new NotFoundError("KYC document not found for this Service Partner.");
+  doc.set("reviewStatus", data.decision);
+  doc.set("reviewReason", reason);
+  e.app.runInTransaction((txApp) => {
+    txApp.save(doc);
+    const docs = txApp.findRecordsByFilter("mechanic_kyc_documents", "mechanic = {:u} && reviewStatus = 'approved' && (documentType = 'aadhaar' || documentType = 'pan')", "", 1, 0, {u:profile.get("user")});
+    const p = txApp.findRecordById("mechanic_profiles", profile.id);
+    p.set("kycStatus", docs.length ? "approved" : "pending");
+    if (!docs.length && p.get("approvalStatus") === "approved") p.set("approvalStatus", "pending");
+    txApp.save(p);
+    fkAuthAudit(txApp, e.auth.id, "service_partner.kyc_document_" + data.decision, "mechanic_kyc_documents", doc.id, JSON.stringify({ profileId:profile.id, documentType:doc.get("documentType"), reason:reason }));
+  });
+  return e.json(200, { id:doc.id, reviewStatus:data.decision, reviewReason:reason });
+}, $apis.requireAuth());
+
 // Owner-controlled Service Partner approval. KYC document bytes remain private; this endpoint only changes review state.
 routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
   fkAuthRequirePartnerOps(e);
@@ -37,13 +61,13 @@ routerAdd("POST", "/api/fixkaro/mechanics/{id}/kyc/review", (e) => {
   if (data.decision === "approved") {
     const approvedDocs = e.app.findRecordsByFilter(
       "mechanic_kyc_documents",
-      "mechanic = {:mechanic} && reviewStatus = 'approved'",
+      "mechanic = {:mechanic} && reviewStatus = 'approved' && (documentType = 'aadhaar' || documentType = 'pan')",
       "", 1, 0, { mechanic: profile.get("user") }
     );
-    if (!approvedDocs.length) throw new BadRequestError("Approve at least one Aadhaar Card or PAN Card document before approving this mechanic.");
+    if (!approvedDocs.length) throw new BadRequestError("Approve at least one Aadhaar Card or PAN Card document before approving this Service Partner.");
   }
   profile.set("approvalStatus", data.decision);
-  profile.set("kycStatus", data.decision);
+  if (data.decision === "rejected") profile.set("kycStatus", "rejected");
   profile.set("profilePhotoApproved", false);
   e.app.runInTransaction((txApp) => {
     txApp.save(profile);
