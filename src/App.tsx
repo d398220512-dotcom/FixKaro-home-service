@@ -6,7 +6,6 @@ import CustomerBookService from './CustomerBookService'
 import { useEffect } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
-import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
