@@ -41,10 +41,10 @@ function PublicApp() {
         if (!active) return
         const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
         const media = mediaResult.status === 'fulfilled' ? mediaResult.value.filter(item => item.isActive === true) : []
-        const publishedRows = rows.filter(service => service.isActive === true)
+        const publishedRows = rows
         const liveRows = publishedRows.map(service => {
           const price = approvedPrices.filter(item => item.serviceId === (service.serviceId || service.id) && item.status === 'approved' && item.source === 'catalog' && !item.mechanic && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now()).sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
-          const directPrice = typeof service.startingPricePaise === 'number' ? service.startingPricePaise : typeof service.price === 'number' ? service.price * 100 : undefined
+          const directPrice = typeof service.price === 'number' ? service.price * 100 : typeof service.startingPricePaise === 'number' ? service.startingPricePaise : undefined
           return { ...service, priceLabel: price ? '₹' + (price.amountPaise / 100).toLocaleString('en-IN') : directPrice ? '₹' + (directPrice / 100).toLocaleString('en-IN') : 'Price not published' }
         })
         setServices(liveRows)
@@ -75,9 +75,8 @@ function PublicApp() {
     const category = categoryLabel(service).trim().toLowerCase()
     const media = servicePhotos.find(item => item.mediaType === 'service' && item.title.trim().toLowerCase() === name) || servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category)
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
-    if (pocketbase && service.photo) return pocketbase.files.getURL(service, service.photo)
     if (pocketbase && service.file) return pocketbase.files.getURL(service, service.file)
-    return service.image_url || service.url || ''
+    return service.image_url || service.url || service.image || service.photo || ''
   }
 
   return (
