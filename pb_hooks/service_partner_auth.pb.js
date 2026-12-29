@@ -112,6 +112,9 @@ routerAdd("POST", "/api/fixkaro/service-partner/auth/verify-otp", (e) => {
   }
   const account = accounts[0];
   if (account.get("accountStatus") === "blocked") throw new ForbiddenError("This Service Partner account is blocked.");
+  if (account.get("accountStatus") !== "approved") {
+    return e.json(200, { ok: true, registrationRequired: false, accountStatus: "pending", message: "Your registration is awaiting Owner approval. You cannot receive jobs yet." });
+  }
   const token = $tokens.newRecordAuthToken(e.app, account);
   return e.json(200, {
     ok: true, verified: true, registrationRequired: false,
