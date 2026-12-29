@@ -84,7 +84,8 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
   const email = fkEmailOtpNormalize(data.email);
   const purpose = String(data.purpose || "login");
   const otp = String(data.otp || "");
-  if (["login", "signup"].indexOf(purpose) < 0 || !/^\d{6}$/.test(otp)) throw new BadRequestError("Enter the six-digit OTP.");
+  const role = String(data.role || "");
+  if (purpose !== "login" || role !== "mechanic" || !/^\d{6}$/.test(otp)) throw new BadRequestError("OTP is invalid or expired. Request a new code.");
   const challenge = fkEmailOtpChallenge(e.app, email, purpose);
   if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
     throw new BadRequestError("OTP expired or invalid. Request a new code.");
