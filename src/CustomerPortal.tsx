@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { RecordModel } from 'pocketbase'
 import { ArrowRight, CalendarDays, MapPin, RefreshCw, ShieldCheck, Wrench } from 'lucide-react'
 import { pocketbase } from './lib/pocketbase'
 import { requestCustomerOtp, verifyCustomerOtp } from './services/auth'
@@ -51,7 +52,7 @@ export default function CustomerPortal() {
     try {
       const result = await verifyCustomerOtp(phone,otp)
       if (result && typeof result === 'object' && 'token' in result && 'record' in result) {
-        pocketbase?.authStore.save(String((result as {token:string}).token),(result as {record:Record<string,unknown>}).record)
+        pocketbase?.authStore.save(String((result as {token:string}).token),(result as {record:RecordModel}).record)
       }
       if (pocketbase?.authStore.isValid) { setOtpSent(false);setOtp('');setNotice('You are signed in.');await refresh() }
       else setNotice('OTP verified by the service, but no customer session was returned. Please contact FixKaro support; booking has not been enabled.')
