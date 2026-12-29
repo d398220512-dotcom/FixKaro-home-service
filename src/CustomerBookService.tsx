@@ -18,15 +18,6 @@ export default function CustomerBookService() {
   const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId')
   useEffect(()=>{ if(requestedServiceId && services.length) setSelected(services.find(s=>s.serviceId===requestedServiceId || s.id===requestedServiceId) || null) },[requestedServiceId,services])
 
-  const refresh=async()=>{
-    if(!pocketbase) throw new Error('Customer service catalogue abhi connect nahi hai. PocketBase URL configure karein.')
-    const [rows,approved]=await Promise.all([
-      pocketbase.collection('services').getFullList<ServiceRecord>({filter:'isActive = true',sort:'sortOrder,name',expand:'category'}),
-      loadApprovedPrices()
-    ])
-    setServices(rows)
-    setPrices(approved)
-  }
   useEffect(()=>{let live=true;Promise.all([
     pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({filter:'isActive = true',sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
     loadApprovedPrices()
@@ -66,7 +57,7 @@ export default function CustomerBookService() {
       <button disabled={!activePrice(selected)} onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%',opacity:activePrice(selected)?1:.5}}>Book Now <ArrowRight size={16}/></button>
       {!activePrice(selected)&&<small style={{display:'block',marginTop:10,color:'#9a5b32'}}>Booking tabhi khulega jab Owner approved price publish karega.</small>}
     </section></div>}
-    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)} onAuthenticated={()=>{setShowLogin(false);setSignedIn(true);setShowDashboard(true)}}/></div></div>}
+    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)} onAuthenticated={()=>{setShowLogin(false);setShowDashboard(true)}}/></div></div>}
   </main>
 }
 const primary:React.CSSProperties={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8,background:'#f07824',color:'#fff',border:0,borderRadius:10,padding:'12px 16px',fontWeight:800,cursor:'pointer'}
