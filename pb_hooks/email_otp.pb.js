@@ -18,7 +18,7 @@ function fkEmailOtpHash(email, otp, purpose) {
   return $security.sha256(email + ":" + purpose + ":" + otp + ":" + pepper);
 }
 function fkEmailOtpCode() {
-  return String(parseInt($security.sha256($security.randomString(32)).slice(0, 8), 16) % 1000000).padStart(6, "0");
+  return $security.randomStringWithAlphabet(6, "0123456789");
 }
 function fkEmailOtpChallenge(app, email, purpose) {
   const rows = app.findRecordsByFilter("auth_challenges",
@@ -38,17 +38,14 @@ function fkEmailOtpSend(app, email, otp) {
   app.newMailClient().send(message);
 }
 routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
-  const data = fkEmailOtpBody(e, { email: "", purpose: "login", role: "customer", fullName: "" });
+  const data = fkEmailOtpBody(e, { email: "", purpose: "login", role: "mechanic", fullName: "" });
   const email = fkEmailOtpNormalize(data.email);
   const purpose = String(data.purpose || "login");
   const role = String(data.role || "customer");
   const fullName = String(data.fullName || "").trim().slice(0, 120);
   if (["login", "signup"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
-  if (purpose === "signup" && ["customer", "mechanic"].indexOf(role) < 0) throw new BadRequestError("Invalid account type.");
-  if (purpose === "signup" && fullName.length < 2) throw new BadRequestError("Enter your full name.");
+  if (purpose !== "login" || role !== "mechanic") throw new BadRequestError("This email login route is only for registered Service Partners.");
   const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
-  if (purpose === "signup" && users.length) throw new BadRequestError("An account already exists. Please log in.");
-  if (purpose === "login" && !users.length) throw new BadRequestError("No account found. Please sign up first.");
   const now = Date.now();
   const recent = e.app.findRecordsByFilter("auth_challenges",
     "email = {:email} && created >= {:since}", "-created", 10, 0,
@@ -57,6 +54,11 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
   const previous = fkEmailOtpChallenge(e.app, email, purpose);
   if (previous && now - new Date(previous.get("created")).getTime() < 30 * 1000) {
     throw new BadRequestError("Please wait 30 seconds before requesting another OTP.");
+  }
+  // Return the same outward response for unknown emails and non-partner accounts.
+  // Do not send a code unless the email belongs to a Service Partner account.
+  if (!users.length || String(users[0].get("role") || "") !== "mechanic") {
+    return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
   }
   const otp = fkEmailOtpCode();
   // Send first; persist the challenge only after SMTP accepts the message.
@@ -71,14 +73,14 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
     r.set("expiresAt", new Date(now + 5 * 60 * 1000).toISOString());
     r.set("attempts", 0);
     r.set("consumed", false);
-    r.set("role", purpose === "signup" ? role : "");
-    r.set("fullName", purpose === "signup" ? fullName : "");
+    r.set("role", "mechanic");
+    r.set("fullName", "");
     txApp.save(r);
   });
   return e.json(200, { ok: true, expiresInSeconds: 300, resendAfterSeconds: 30 });
 });
 routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
-  const data = fkEmailOtpBody(e, { email: "", purpose: "login", otp: "" });
+  const data = fkEmailOtpBody(e, { email: "", purpose: "login", otp: "", role: "mechanic" });
   const email = fkEmailOtpNormalize(data.email);
   const purpose = String(data.purpose || "login");
   const otp = String(data.otp || "");
@@ -94,38 +96,10 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
   }
   const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
   let user = users.length ? users[0] : null;
-  if (purpose === "signup") {
-    if (user) throw new BadRequestError("An account already exists. Please log in.");
-    const role = String(challenge.get("role") || "");
-    const fullName = String(challenge.get("fullName") || "");
-    if (["customer", "mechanic"].indexOf(role) < 0 || fullName.length < 2) throw new BadRequestError("Signup details are invalid. Request a new OTP.");
-    user = new Record(e.app.findCollectionByNameOrId("users"));
-    user.setEmail(email);
-    user.setEmailVisibility(true);
-    user.setVerified(true);
-    user.set("role", role);
-    user.set("name", fullName);
-    user.setRandomPassword();
-    e.app.runInTransaction((txApp) => {
-      txApp.save(user);
-      const collectionName = role === "mechanic" ? "mechanic_profiles" : "customer_profiles";
-      const profile = new Record(txApp.findCollectionByNameOrId(collectionName));
-      profile.set("user", user.id);
-      profile.set("fullName", fullName);
-      if (role === "mechanic") {
-        profile.set("approvalStatus", "pending");
-        profile.set("kycStatus", "pending");
-        profile.set("profilePhotoApproved", false);
-        profile.set("isAvailable", false);
-      }
-      txApp.save(profile);
-      challenge.set("consumed", true);
-      txApp.save(challenge);
-    });
-  } else {
-    if (!user) throw new BadRequestError("No account found. Please sign up first.");
-    challenge.set("consumed", true);
-    e.app.save(challenge);
+  if (!user || String(user.get("role") || "") !== role || String(challenge.get("role") || "") !== role) {
+    throw new BadRequestError("OTP is invalid or expired. Request a new code.");
   }
+  challenge.set("consumed", true);
+  e.app.save(challenge);
   return $apis.recordAuthResponse(e, user, "email_otp");
 });
