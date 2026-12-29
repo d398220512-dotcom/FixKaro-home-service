@@ -24,10 +24,10 @@ export default function CustomerBookService() {
     pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
     loadApprovedPrices(),
     pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({filter:'isActive = true && (mediaType = "service" || mediaType = "category")',sort:'sortOrder,-created'}) : Promise.resolve([])
-  ]).then(([rows,approved,media])=>{if(live){const active=rows.filter(row=>row.isActive===true);setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
+  ]).then(([rows,approved,media])=>{if(live){const active=rows;setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
   const visible=useMemo(()=>services.filter(s=>(s.name+' '+(s.description||'')+' '+(s.expand?.category?.name||'')).toLowerCase().includes(query.toLowerCase())),[services,query])
   const categoryName=(s:ServiceRecord)=>typeof s.category==='string'?s.category:s.expand?.category?.name||s.category?.name||'Service'
-  const imageFor=(s:ServiceRecord)=>{const n=s.name.trim().toLowerCase(),c=categoryName(s).trim().toLowerCase();const m=photos.find(x=>x.mediaType==='service'&&x.title.trim().toLowerCase()===n)||photos.find(x=>x.mediaType==='category'&&x.title.trim().toLowerCase()===c);if(m&&pocketbase)return pocketbase.files.getURL(m,m.image);if(pocketbase&&s.photo)return pocketbase.files.getURL(s,s.photo);if(pocketbase&&s.file)return pocketbase.files.getURL(s,s.file);return s.image_url||s.url||''}
+  const imageFor=(s:ServiceRecord)=>{const n=s.name.trim().toLowerCase(),c=categoryName(s).trim().toLowerCase();const m=photos.find(x=>x.mediaType==='service'&&x.title.trim().toLowerCase()===n)||photos.find(x=>x.mediaType==='category'&&x.title.trim().toLowerCase()===c);if(m&&pocketbase)return pocketbase.files.getURL(m,m.image);if(pocketbase&&s.file)return pocketbase.files.getURL(s,s.file);return s.image_url||s.url||s.image||s.photo||''}
   const activePrice=(s:ServiceRecord)=>prices.filter(p=>p.serviceId===(s.serviceId||s.id) && p.source==='catalog' && !p.mechanic && p.status==='approved' && p.effectiveAt && Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const isCustomer=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
   if(showDashboard && isCustomer) return <CustomerDashboard onClose={()=>setShowDashboard(false)}/>
@@ -45,11 +45,11 @@ export default function CustomerBookService() {
     </section>
     <section style={{padding:'8px clamp(18px,5vw,64px) 60px'}}>
       {loading?<p>Published services load ho rahi hain…</p>:error?<p role="alert" style={{color:'#a33'}}>{error}</p>:services.length===0?<div style={panel}><Wrench/><h3>Abhi koi service publish nahi hui hai</h3><p>Owner ya authorized Employee service publish karega to yahan dikhegi.</p></div>:visible.length===0?<p>Koi matching service nahi mili.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:16}}>
-        {visible.map(s=>{const price=activePrice(s);return <article key={s.id} style={panel}>
+        {visible.map(s=>{const price=activePrice(s);const directPrice=typeof s.price==='number'?s.price:typeof s.startingPricePaise==='number'?s.startingPricePaise/100:undefined;return <article key={s.id} style={panel}>
           <div style={{fontSize:11,color:'#f07824',fontWeight:800}}>{categoryName(s)}</div>
           <h3 style={{fontSize:20,margin:'10px 0'}}>{s.name}</h3>{imageFor(s)&&<img src={imageFor(s)} alt={s.name} style={{width:'100%',height:150,objectFit:'cover',borderRadius:10}}/>}<p style={{color:'#727982',lineHeight:1.6,minHeight:48}}>{s.description||'Service details FixKaro team se confirm karein.'}</p>
           <div style={{borderTop:'1px solid #f0e6df',paddingTop:14,marginTop:12,display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
-            <span style={{fontSize:13}}>{price?<><small>Approved price</small><b style={{display:'block',fontSize:20}}>₹{(price.amountPaise/100).toLocaleString('en-IN')}</b></>:<small>Price not published</small>}</span>
+            <span style={{fontSize:13}}>{price?<><small>Approved price</small><b style={{display:'block',fontSize:20}}>₹{(price.amountPaise/100).toLocaleString('en-IN')}</b></>:directPrice!==undefined?<><small>Listed price</small><b style={{display:'block',fontSize:20}}>₹{directPrice.toLocaleString('en-IN')}</b></>:<small>Price not published</small>}</span>
             <button onClick={()=>setSelected(s)} style={primary}>View details <ArrowRight size={15}/></button>
           </div>
         </article>})}
@@ -59,8 +59,8 @@ export default function CustomerBookService() {
       <button onClick={()=>setSelected(null)} style={{position:'absolute',right:14,top:14,border:0,background:'#f4eee9',borderRadius:8,padding:8}}>✕</button>
       <small style={{color:'#f07824',fontWeight:800}}>{categoryName(selected)}</small><h2>{selected.name}</h2><p style={{color:'#6e7680',lineHeight:1.7}}>{selected.description||'Service details will be confirmed by FixKaro.'}</p>
       <p><b>Price: </b>{activePrice(selected)?'₹'+(activePrice(selected)!.amountPaise/100).toLocaleString('en-IN'):'Owner-approved price not available yet'}</p>
-      <button disabled={!activePrice(selected)} onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%',opacity:activePrice(selected)?1:.5}}>Book Now <ArrowRight size={16}/></button>
-      {!activePrice(selected)&&<small style={{display:'block',marginTop:10,color:'#9a5b32'}}>Booking tabhi khulega jab Owner approved price publish karega.</small>}
+      <button onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%'}}>Book Now <ArrowRight size={16}/></button>
+      
     </section></div>}
     {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)}/></div></div>}
   </main>
