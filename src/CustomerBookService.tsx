@@ -5,23 +5,28 @@ import CustomerDashboard from './CustomerDashboard'
 import { pocketbase } from './lib/pocketbase'
 import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
 
-type ServiceRecord = { id:string; serviceId:string; name:string; description?:string; category:string; expand?:{category?:{name?:string;categoryId?:string}}; photo?:string }
+type ServiceRecord = { id:string; serviceId?:string; name:string; description?:string; category:string | {id?:string;name?:string}; expand?:{category?:{id?:string;name?:string}}; photo?:string; image?:string; file?:string; image_url?:string; url?:string; startingPricePaise?:number; price?:number; isActive?:boolean } & Record<string, any>
+type ServicePhoto = {id:string;title:string;mediaType:string;image:string;isActive:boolean}
 export default function CustomerBookService() {
   const [services,setServices]=useState<ServiceRecord[]>([])
   const [prices,setPrices]=useState<PersistedPrice[]>([])
+  const [photos,setPhotos]=useState<ServicePhoto[]>([])
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [query,setQuery]=useState('')
   const [selected,setSelected]=useState<ServiceRecord|null>(null)
   const [showLogin,setShowLogin]=useState(false)
   const [showDashboard,setShowDashboard]=useState(false)
+  const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId') || ''
+  const requestedServiceName = new URLSearchParams(window.location.search).get('service') || ''
   const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId')
   useEffect(()=>{ if(requestedServiceId && services.length) setSelected(services.find(s=>s.serviceId===requestedServiceId || s.id===requestedServiceId) || null) },[requestedServiceId,services])
 
   useEffect(()=>{let live=true;Promise.all([
-    pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({filter:'isActive = true',sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
-    loadApprovedPrices()
-  ]).then(([rows,approved])=>{if(live){setServices(rows);setPrices(approved)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
+    pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
+    loadApprovedPrices(),
+    pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({filter:'isActive = true && (mediaType = "service" || mediaType = "category")',sort:'sortOrder,-created'}) : Promise.resolve([])
+  ]).then(([rows,approved,media])=>{if(live){const active=rows.filter(row=>row.isActive===true);setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
   const visible=useMemo(()=>services.filter(s=>(s.name+' '+(s.description||'')+' '+(s.expand?.category?.name||'')).toLowerCase().includes(query.toLowerCase())),[services,query])
   const activePrice=(s:ServiceRecord)=>prices.filter(p=>p.serviceId===(s.serviceId||s.id) && p.status==='approved' && p.effectiveAt && Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const isCustomer=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
@@ -41,8 +46,8 @@ export default function CustomerBookService() {
     <section style={{padding:'8px clamp(18px,5vw,64px) 60px'}}>
       {loading?<p>Published services load ho rahi hain…</p>:error?<p role="alert" style={{color:'#a33'}}>{error}</p>:services.length===0?<div style={panel}><Wrench/><h3>Abhi koi service publish nahi hui hai</h3><p>Owner ya authorized Employee service publish karega to yahan dikhegi.</p></div>:visible.length===0?<p>Koi matching service nahi mili.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:16}}>
         {visible.map(s=>{const price=activePrice(s);return <article key={s.id} style={panel}>
-          <div style={{fontSize:11,color:'#f07824',fontWeight:800}}>{s.expand?.category?.name||'Service'}</div>
-          <h3 style={{fontSize:20,margin:'10px 0'}}>{s.name}</h3><p style={{color:'#727982',lineHeight:1.6,minHeight:48}}>{s.description||'Service details FixKaro team se confirm karein.'}</p>
+          <div style={{fontSize:11,color:'#f07824',fontWeight:800}}>{categoryName(s)}</div>
+          <h3 style={{fontSize:20,margin:'10px 0'}}>{s.name}</h3>{imageFor(s)&&<img src={imageFor(s)} alt={s.name} style={{width:'100%',height:150,objectFit:'cover',borderRadius:10}}/>}<p style={{color:'#727982',lineHeight:1.6,minHeight:48}}>{s.description||'Service details FixKaro team se confirm karein.'}</p>
           <div style={{borderTop:'1px solid #f0e6df',paddingTop:14,marginTop:12,display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
             <span style={{fontSize:13}}>{price?<><small>Approved price</small><b style={{display:'block',fontSize:20}}>₹{(price.amountPaise/100).toLocaleString('en-IN')}</b></>:<small>Price not published</small>}</span>
             <button onClick={()=>setSelected(s)} style={primary}>View details <ArrowRight size={15}/></button>
@@ -52,7 +57,7 @@ export default function CustomerBookService() {
     </section>
     {selected&&<div style={overlay}><section style={{...panel,width:'min(520px,94vw)',position:'relative'}}>
       <button onClick={()=>setSelected(null)} style={{position:'absolute',right:14,top:14,border:0,background:'#f4eee9',borderRadius:8,padding:8}}>✕</button>
-      <small style={{color:'#f07824',fontWeight:800}}>{selected.expand?.category?.name||'Service'}</small><h2>{selected.name}</h2><p style={{color:'#6e7680',lineHeight:1.7}}>{selected.description||'Service details will be confirmed by FixKaro.'}</p>
+      <small style={{color:'#f07824',fontWeight:800}}>{categoryName(selected)}</small><h2>{selected.name}</h2><p style={{color:'#6e7680',lineHeight:1.7}}>{selected.description||'Service details will be confirmed by FixKaro.'}</p>
       <p><b>Price: </b>{activePrice(selected)?'₹'+(activePrice(selected)!.amountPaise/100).toLocaleString('en-IN'):'Owner-approved price not available yet'}</p>
       <button disabled={!activePrice(selected)} onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%',opacity:activePrice(selected)?1:.5}}>Book Now <ArrowRight size={16}/></button>
       {!activePrice(selected)&&<small style={{display:'block',marginTop:10,color:'#9a5b32'}}>Booking tabhi khulega jab Owner approved price publish karega.</small>}
