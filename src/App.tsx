@@ -31,14 +31,17 @@ function PublicApp() {
     async function loadServices() {
       try {
         if (!pocketbase) throw new Error('Service catalogue abhi PocketBase se connect nahi hai.')
-        const [rows, approved, media] = await Promise.all([
-          pocketbase.collection('services').getFullList<PublicService>({ sort: 'sortOrder,name', expand: 'category' }),
+        // The public catalogue must not disappear when the optional price API or media collection is unavailable.
+        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'sortOrder,name' })
+        if (!active) return
+        const [approvedResult, mediaResult] = await Promise.allSettled([
           loadApprovedPrices(),
-          pocketbase.collection('website_media').getFullList<PublicMedia>({ filter: 'isActive = true && (mediaType = "service" || mediaType = "category")', sort: 'sortOrder,-created' }),
+          pocketbase.collection('website_media').getFullList<PublicMedia>({ sort: '-created' }),
         ])
         if (!active) return
+        const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
+        const media = mediaResult.status === 'fulfilled' ? mediaResult.value.filter(item => item.isActive === true) : []
         const publishedRows = rows.filter(service => service.isActive === true)
-        const approvedPrices = approved as PersistedPrice[]
         const liveRows = publishedRows.map(service => {
           const price = approvedPrices.filter(item => item.serviceId === (service.serviceId || service.id) && item.status === 'approved' && item.source === 'catalog' && !item.mechanic && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now()).sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
           const directPrice = typeof service.startingPricePaise === 'number' ? service.startingPricePaise : typeof service.price === 'number' ? service.price * 100 : undefined
@@ -46,6 +49,8 @@ function PublicApp() {
         })
         setServices(liveRows)
         setServicePhotos(media)
+        if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
+        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
       } catch (error) {
         if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
       } finally {
