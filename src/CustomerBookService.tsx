@@ -20,11 +20,21 @@ export default function CustomerBookService() {
   const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId') || ''
   const requestedServiceName = new URLSearchParams(window.location.search).get('service') || ''
 
-  useEffect(()=>{let live=true;Promise.all([
-    pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'name'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
-    loadApprovedPrices(),
-    pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({sort:'-created'}) : Promise.resolve([])
-  ]).then(([rows,approved,media])=>{if(live){const active=rows;setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
+  useEffect(()=>{let live=true;(async()=>{try{
+    if(!pocketbase)throw new Error('PocketBase URL configured nahi hai.')
+    const rows=await pocketbase.collection('services').getFullList<ServiceRecord>({sort:'name'})
+    if(!live)return
+    setServices(rows)
+    const [approvedResult,mediaResult]=await Promise.allSettled([
+      loadApprovedPrices(),
+      pocketbase.collection('website_media').getFullList<ServicePhoto>({sort:'-created'})
+    ])
+    if(!live)return
+    setPrices(approvedResult.status==='fulfilled'?approvedResult.value:[])
+    setPhotos(mediaResult.status==='fulfilled'?mediaResult.value:[])
+    const chosen=rows.find(row=>(row.serviceId||row.id)===requestedServiceId||(requestedServiceName&&row.name.trim().toLowerCase()===requestedServiceName.trim().toLowerCase()))
+    if(chosen)setSelected(chosen)
+  }catch(e){if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}finally{if(live)setLoading(false)}})();return()=>{live=false}},[])
   const visible=useMemo(()=>services.filter(s=>(s.name+' '+(s.description||'')+' '+(s.expand?.category?.name||'')).toLowerCase().includes(query.toLowerCase())),[services,query])
   const categoryName=(s:ServiceRecord)=>typeof s.category==='string'?s.category:s.expand?.category?.name||s.category?.name||'Service'
   const imageFor=(s:ServiceRecord)=>{const n=s.name.trim().toLowerCase(),c=categoryName(s).trim().toLowerCase();const m=photos.find(x=>x.mediaType==='service'&&x.title.trim().toLowerCase()===n)||photos.find(x=>x.mediaType==='category'&&x.title.trim().toLowerCase()===c);if(m&&pocketbase)return pocketbase.files.getURL(m,m.image);if(pocketbase&&s.file)return pocketbase.files.getURL(s,s.file);return s.image_url||s.url||s.image||s.photo||''}
