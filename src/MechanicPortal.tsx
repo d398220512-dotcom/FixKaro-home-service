@@ -81,7 +81,7 @@ export default function MechanicPortal() {
     }
     setBusy(true)
     try {
-      await verifyEmailOtp({ email, otp, purpose: 'login' })
+      await verifyEmailOtp({ email, otp, purpose: 'login', role: 'mechanic' })
       setOtpId('')
       setOtp('')
       await checkSession()
