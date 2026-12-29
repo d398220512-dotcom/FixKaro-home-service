@@ -46,7 +46,7 @@ routerAdd("POST", "/api/fixkaro/service-partner/auth/request-otp", (e) => {
     throw new TooManyRequestsError("Please wait 60 seconds before requesting another code.");
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000));
+  const entropy = $security.randomString(48);\n  let code = "";\n  for (let i = 0; i < 6; i++) code += String(entropy.charCodeAt(i) % 10);
   const challenge = new Record(app.findCollectionByNameOrId("service_partner_otp_challenges"));
   challenge.set("email", email);
   challenge.set("codeHash", spHash(code));
