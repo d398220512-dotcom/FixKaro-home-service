@@ -12,3 +12,12 @@
 @media(max-width:700px){.customer-header{height:auto;min-height:68px;padding:12px 16px;flex-wrap:wrap}.customer-location{display:none}.customer-partner-link{font-size:11px}.customer-main{padding:22px 14px 50px}.customer-welcome{padding:25px 20px;align-items:flex-start;flex-direction:column}.customer-shield{min-width:0;width:100%;padding:14px;display:grid;grid-template-columns:auto 1fr;align-items:center}.customer-shield svg{grid-row:span 2}.customer-tabs{overflow:auto}.customer-tabs button{white-space:nowrap;padding:10px 13px}.customer-panel{padding:18px}.customer-service-grid{grid-template-columns:1fr}.customer-panel-heading{align-items:flex-start;flex-direction:column}.customer-booking{align-items:flex-start;flex-direction:column;gap:7px}.customer-booking small{margin-left:0}}
 
 .partner-join-card{display:flex;align-items:center;gap:9px;padding:6px 11px 6px 6px;border:1px solid #f1e2d6;border-radius:999px;background:#fffaf6;color:#303030;box-shadow:0 3px 12px #6c3b1710;white-space:nowrap;transition:.2s}.partner-join-card:hover{border-color:#F07824;transform:translateY(-1px);box-shadow:0 6px 18px #6c3b1720}.partner-join-card img{width:38px;height:38px;object-fit:cover;object-position:center 30%;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #f0d5c2}.partner-join-card span{display:flex;flex-direction:column;gap:2px}.partner-join-card strong{font-size:12px;font-weight:800}.partner-join-card small{font-size:10px;color:#858585}.partner-join-card>svg{color:#F07824;margin-left:2px}@media(max-width:760px){.header{padding:0 12px;height:72px}.header-actions{gap:8px}.partner-join-card{gap:6px;padding:4px 7px 4px 4px}.partner-join-card img{width:32px;height:32px}.partner-join-card strong{font-size:10px}.partner-join-card small{font-size:9px}.header-actions .phone-link{display:none}.header-actions .btn-small{padding:9px 10px;font-size:10px}.nav{display:none}.menu-toggle{display:block}}
+
+
+/* Keep PocketBase service photos inside the service icon tile. */
+.service-icon{overflow:hidden;flex:0 0 47px;padding:0}
+.service-icon img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;border-radius:inherit}
+@media(max-width:640px){
+  .service-icon{flex-basis:41px}
+  .service-icon img{width:100%;height:100%;object-fit:cover}
+}
