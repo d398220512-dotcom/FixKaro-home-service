@@ -21,9 +21,9 @@ export default function CustomerBookService() {
   const requestedServiceName = new URLSearchParams(window.location.search).get('service') || ''
 
   useEffect(()=>{let live=true;Promise.all([
-    pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
+    pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'name'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
     loadApprovedPrices(),
-    pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({filter:'isActive = true && (mediaType = "service" || mediaType = "category")',sort:'sortOrder,-created'}) : Promise.resolve([])
+    pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({sort:'-created'}) : Promise.resolve([])
   ]).then(([rows,approved,media])=>{if(live){const active=rows;setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
   const visible=useMemo(()=>services.filter(s=>(s.name+' '+(s.description||'')+' '+(s.expand?.category?.name||'')).toLowerCase().includes(query.toLowerCase())),[services,query])
   const categoryName=(s:ServiceRecord)=>typeof s.category==='string'?s.category:s.expand?.category?.name||s.category?.name||'Service'
