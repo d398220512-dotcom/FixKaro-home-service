@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
+import CustomerPortal from './CustomerPortal'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -81,4 +82,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; return <PublicApp /> }
+export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; return <PublicApp /> }
