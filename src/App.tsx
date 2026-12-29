@@ -2,6 +2,10 @@ import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
 import CustomerPortal from './CustomerPortal'
+import CustomerBookService from './CustomerBookService'
+import { useEffect } from 'react'
+import { pocketbase } from './lib/pocketbase'
+import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -9,13 +13,49 @@ import {
   Home, UserRound
 } from 'lucide-react'
 
-const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
+type PublicService = { id:string; serviceId:string; name:string; description?:string; category?:string; photo?:string; image?:string; expand?:{category?:{name?:string}} }
+type PublicCardService = PublicService & { priceLabel:string }
+
 
 function PublicApp() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
+  const [services, setServices] = useState<PublicCardService[]>([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [servicesError, setServicesError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function loadServices() {
+      try {
+        if (!pocketbase) throw new Error('Service catalogue abhi PocketBase se connect nahi hai.')
+        const [rows, approved] = await Promise.all([
+          pocketbase.collection('services').getFullList<PublicService>({
+            filter: 'isActive = true',
+            sort: 'sortOrder,name',
+            expand: 'category',
+          }),
+          loadApprovedPrices(),
+        ])
+        if (!active) return
+        const liveRows = rows.map((service) => {
+          const price = (approved as PersistedPrice[])
+            .filter((item) => item.serviceId === service.serviceId && item.status === 'approved' && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now())
+            .sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
+          return { ...service, priceLabel: price ? '₹' + (price.amountPaise / 100).toLocaleString('en-IN') : 'Price not published' }
+        })
+        setServices(liveRows)
+      } catch (error) {
+        if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
+      } finally {
+        if (active) setServicesLoading(false)
+      }
+    }
+    void loadServices()
+    return () => { active = false }
+  }, [])
 
   const startBooking = (service = '') => {
     setSelectedService(service)
@@ -56,7 +96,7 @@ function PublicApp() {
         <section className="booking-band" id="booking">
           <div><span className="booking-kicker">GET STARTED</span><h2>What does your home need?</h2><p>Choose a service and your city to begin.</p></div>
           <div className="booking-controls">
-            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
+            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
             <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
           </div>
@@ -82,4 +122,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; return <PublicApp /> }
+export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
