@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Banknote, Bell, BriefcaseBusiness, CalendarDays, CheckCircle2, ChevronRight, CircleUserRound, Clock3, CreditCard, IndianRupee, ShieldCheck, Wallet, Wrench } from 'lucide-react'
+import { ArrowLeft, Banknote, BriefcaseBusiness, CalendarDays, ChevronRight, CircleUserRound, Clock3, CreditCard, ShieldCheck, Wallet, Wrench } from 'lucide-react'
 import './Workspaces.css'
 
 const tabs = [
@@ -14,7 +14,6 @@ export default function MechanicDashboardPreview() {
   const [tab, setTab] = useState('Overview')
   const [availability, setAvailability] = useState(false)
   const [payment, setPayment] = useState<'cash' | 'online' | ''>('')
-  const [swipe, setSwipe] = useState(0)
 
   return <div className="workspace-shell mechanic-preview-shell">
     <aside className="workspace-side">
