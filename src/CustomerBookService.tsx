@@ -19,8 +19,6 @@ export default function CustomerBookService() {
   const [showDashboard,setShowDashboard]=useState(false)
   const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId') || ''
   const requestedServiceName = new URLSearchParams(window.location.search).get('service') || ''
-  const requestedServiceId = new URLSearchParams(window.location.search).get('serviceId')
-  useEffect(()=>{ if(requestedServiceId && services.length) setSelected(services.find(s=>s.serviceId===requestedServiceId || s.id===requestedServiceId) || null) },[requestedServiceId,services])
 
   useEffect(()=>{let live=true;Promise.all([
     pocketbase ? pocketbase.collection('services').getFullList<ServiceRecord>({sort:'sortOrder,name',expand:'category'}) : Promise.reject(new Error('PocketBase URL configured nahi hai.')),
@@ -28,7 +26,9 @@ export default function CustomerBookService() {
     pocketbase ? pocketbase.collection('website_media').getFullList<ServicePhoto>({filter:'isActive = true && (mediaType = "service" || mediaType = "category")',sort:'sortOrder,-created'}) : Promise.resolve([])
   ]).then(([rows,approved,media])=>{if(live){const active=rows.filter(row=>row.isActive===true);setServices(active);setPrices(approved);setPhotos(media);const chosen=active.find(row=>(row.serviceId||row.id)===requestedServiceId || (requestedServiceName && row.name.toLowerCase()===requestedServiceName.toLowerCase()));if(chosen)setSelected(chosen)}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Services load nahi ho paayi.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[])
   const visible=useMemo(()=>services.filter(s=>(s.name+' '+(s.description||'')+' '+(s.expand?.category?.name||'')).toLowerCase().includes(query.toLowerCase())),[services,query])
-  const activePrice=(s:ServiceRecord)=>prices.filter(p=>p.serviceId===(s.serviceId||s.id) && p.status==='approved' && p.effectiveAt && Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
+  const categoryName=(s:ServiceRecord)=>typeof s.category==='string'?s.category:s.expand?.category?.name||s.category?.name||'Service'
+  const imageFor=(s:ServiceRecord)=>{const n=s.name.trim().toLowerCase(),c=categoryName(s).trim().toLowerCase();const m=photos.find(x=>x.mediaType==='service'&&x.title.trim().toLowerCase()===n)||photos.find(x=>x.mediaType==='category'&&x.title.trim().toLowerCase()===c);if(m&&pocketbase)return pocketbase.files.getURL(m,m.image);if(pocketbase&&s.photo)return pocketbase.files.getURL(s,s.photo);if(pocketbase&&s.file)return pocketbase.files.getURL(s,s.file);return s.image_url||s.url||''}
+  const activePrice=(s:ServiceRecord)=>prices.filter(p=>p.serviceId===(s.serviceId||s.id) && p.source==='catalog' && !p.mechanic && p.status==='approved' && p.effectiveAt && Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const isCustomer=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
   if(showDashboard && isCustomer) return <CustomerDashboard onClose={()=>setShowDashboard(false)}/>
   return <main style={{minHeight:'100vh',background:'#fffaf6',color:'#252a31',fontFamily:'DM Sans, sans-serif'}}>
@@ -62,7 +62,7 @@ export default function CustomerBookService() {
       <button disabled={!activePrice(selected)} onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%',opacity:activePrice(selected)?1:.5}}>Book Now <ArrowRight size={16}/></button>
       {!activePrice(selected)&&<small style={{display:'block',marginTop:10,color:'#9a5b32'}}>Booking tabhi khulega jab Owner approved price publish karega.</small>}
     </section></div>}
-    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)} onAuthenticated={()=>{setShowLogin(false);setShowDashboard(true)}}/></div></div>}
+    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)}/></div></div>}
   </main>
 }
 const primary:React.CSSProperties={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8,background:'#f07824',color:'#fff',border:0,borderRadius:10,padding:'12px 16px',fontWeight:800,cursor:'pointer'}
