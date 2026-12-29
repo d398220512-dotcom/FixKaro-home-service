@@ -42,8 +42,6 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/request", (e) => {
   const email = fkEmailOtpNormalize(data.email);
   const purpose = String(data.purpose || "login");
   const role = String(data.role || "customer");
-  const fullName = String(data.fullName || "").trim().slice(0, 120);
-  if (["login", "signup"].indexOf(purpose) < 0) throw new BadRequestError("Unsupported OTP purpose.");
   if (purpose !== "login" || role !== "mechanic") throw new BadRequestError("This email login route is only for registered Service Partners.");
   const users = e.app.findRecordsByFilter("users", "email = {:email}", "", 2, 0, { email: email });
   const now = Date.now();
@@ -90,7 +88,7 @@ routerAdd("POST", "/api/fixkaro/auth/email-otp/verify", (e) => {
   if (!challenge || new Date(challenge.get("expiresAt")).getTime() <= Date.now() || challenge.get("attempts") >= 5) {
     throw new BadRequestError("OTP expired or invalid. Request a new code.");
   }
-  if (String(challenge.get("codeHash")) !== fkEmailOtpHash(email, otp, purpose)) {
+  if (!$security.equal(String(challenge.get("codeHash")), fkEmailOtpHash(email, otp, purpose))) {
     challenge.set("attempts", challenge.get("attempts") + 1);
     e.app.save(challenge);
     throw new BadRequestError("OTP is incorrect.");
