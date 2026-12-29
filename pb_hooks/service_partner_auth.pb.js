@@ -98,7 +98,18 @@ routerAdd("POST", "/api/fixkaro/service-partner/auth/verify-otp", (e) => {
   const accounts = e.app.findRecordsByFilter(
     "service_partner_accounts", "email = {:email}", "", 1, 0, { email: email }
   );
-  if (!accounts.length) return e.json(200, { ok: true, verified: true, registrationRequired: true });
+  if (!accounts.length) {
+    // A verified email gets a short-lived, single-use registration handoff.
+    // The raw token is returned once; only its SHA-256 hash is stored.
+    const rawToken = $security.randomString(64);
+    const handoff = new Record(e.app.findCollectionByNameOrId("service_partner_registration_handoffs"));
+    handoff.set("email", email);
+    handoff.set("tokenHash", $security.sha256(rawToken + ":" + spPepper()));
+    handoff.set("expiresAt", new Date(Date.now() + 10 * 60 * 1000).toISOString());
+    handoff.set("consumed", false);
+    e.app.save(handoff);
+    return e.json(200, { ok: true, registrationRequired: true, registrationToken: rawToken, expiresInSeconds: 600 });
+  }
   const account = accounts[0];
   if (account.get("accountStatus") === "blocked") throw new ForbiddenError("This Service Partner account is blocked.");
   const token = $tokens.newRecordAuthToken(e.app, account);
@@ -106,4 +117,65 @@ routerAdd("POST", "/api/fixkaro/service-partner/auth/verify-otp", (e) => {
     ok: true, verified: true, registrationRequired: false,
     token: token, record: account.publicExport()
   });
+});\n
+// Complete first-time registration using the one-time handoff issued after email OTP verification.
+// All profile fields are validated on the server; Customer collections are not accessed.
+routerAdd("POST", "/api/fixkaro/service-partner/auth/register", (e) => {
+  const data = spBody(e, { registrationToken: "", fullName: "", mobile: "", address: "", dateOfBirth: "" });
+  const rawToken = String(data.registrationToken || "");
+  const fullName = String(data.fullName || "").trim();
+  const mobile = String(data.mobile || "").replace(/[\\s()-]/g, "");
+  const address = String(data.address || "").trim();
+  const dobText = String(data.dateOfBirth || "").trim();
+  if (rawToken.length < 32 || rawToken.length > 256) throw new BadRequestError("Registration verification expired. Verify your email again.");
+  if (fullName.length < 2 || fullName.length > 120) throw new BadRequestError("Enter your full name.");
+  if (!/^(?:\\+91)?[6-9]\\d{9}$/.test(mobile)) throw new BadRequestError("Enter a valid Indian mobile number.");
+  if (address.length < 8 || address.length > 1000) throw new BadRequestError("Enter your complete address.");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dobText)) throw new BadRequestError("Enter a valid date of birth.");
+  const dob = new Date(dobText + "T00:00:00.000Z");
+  if (isNaN(dob.getTime()) || dob.toISOString().slice(0,10) !== dobText) throw new BadRequestError("Enter a valid date of birth.");
+  const today = new Date();
+  let age = today.getUTCFullYear() - dob.getUTCFullYear();
+  const monthDiff = today.getUTCMonth() - dob.getUTCMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getUTCDate() < dob.getUTCDate())) age--;
+  if (age < 18 || age > 100) throw new BadRequestError("Service Partner registration is available only to adults aged 18 or above.");
+
+  const tokenHash = $security.sha256(rawToken + ":" + spPepper());
+  let createdAccount = null;
+  e.app.runInTransaction((txApp) => {
+    const handoffs = txApp.findRecordsByFilter(
+      "service_partner_registration_handoffs",
+      "tokenHash = {:hash} && consumed = false",
+      "-created", 1, 0, { hash: tokenHash }
+    );
+    if (!handoffs.length || new Date(handoffs[0].get("expiresAt")).getTime() <= Date.now()) {
+      throw new BadRequestError("Registration verification expired. Verify your email again.");
+    }
+    const handoff = handoffs[0];
+    const existing = txApp.findRecordsByFilter("service_partner_accounts", "email = {:email}", "", 1, 0, { email: handoff.get("email") });
+    if (existing.length) throw new BadRequestError("An account already exists. Please sign in.");
+    const account = new Record(txApp.findCollectionByNameOrId("service_partner_accounts"));
+    account.set("email", handoff.get("email"));
+    account.set("emailVisibility", false);
+    account.set("verified", true);
+    account.set("role", "service_partner");
+    account.set("accountStatus", "pending");
+    account.set("passkeyRequired", false);
+    txApp.save(account);
+
+    const profile = new Record(txApp.findCollectionByNameOrId("service_partner_profiles"));
+    profile.set("account", account.id);
+    profile.set("fullName", fullName);
+    profile.set("mobile", mobile);
+    profile.set("address", address);
+    profile.set("dateOfBirth", dobText);
+    profile.set("profileComplete", true);
+    profile.set("approvalStatus", "pending");
+    txApp.save(profile);
+
+    handoff.set("consumed", true);
+    txApp.save(handoff);
+    createdAccount = account;
+  });
+  return e.json(201, { ok: true, registered: true, accountStatus: "pending", message: "Registration submitted. Owner approval is required before jobs can be received." });
 });
