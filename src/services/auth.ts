@@ -58,7 +58,7 @@ export async function requestEmailOtp(input: { email: string; purpose: 'login' |
   })
 }
 
-export async function verifyEmailOtp(input: { email: string; otp: string; purpose: 'login' | 'signup' }) {
+export async function verifyEmailOtp(input: { email: string; otp: string; purpose: 'login' | 'signup'; role?: 'customer' | 'mechanic' }) {
   const client = requirePocketBase()
   const email = input.email.trim().toLowerCase()
   if (!/^\d{6}$/.test(input.otp)) throw new Error('Enter the six-digit OTP.')
