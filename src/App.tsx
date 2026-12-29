@@ -32,7 +32,7 @@ function PublicApp() {
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="text-link" href="/customer">Customer Dashboard</a><a className="text-link" href="/mechanic/login">Service Partner Login</a><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -82,4 +82,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/home') return <PublicApp />; return <CustomerPortal /> }
+export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path.startsWith('/customer')) return <CustomerPortal />; return <PublicApp /> }
