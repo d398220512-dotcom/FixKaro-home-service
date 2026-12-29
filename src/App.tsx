@@ -82,4 +82,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/home') return <PublicApp />; return <CustomerPortal /> }
