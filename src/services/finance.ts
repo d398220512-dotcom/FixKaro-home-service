@@ -59,3 +59,33 @@ export async function recordCashCommissionRemittance(reconciliationId: string, a
   const { client } = requireRole('owner')
   return client.send<{ id: string; companyRemittedPaise: number; outstandingPaise: number; status: string }>(`/api/fixkaro/owner/cash-reconciliation/${encodeURIComponent(reconciliationId)}/record`, { method: 'POST', body: { amountPaise, note } })
 }
+
+export type OwnerPayout = {
+  id: string
+  servicePartnerId: string
+  amountPaise: number
+  currency: 'INR'
+  provider: string
+  status: 'requested' | 'approved' | 'processing' | 'paid' | 'failed' | 'rejected'
+  providerReference?: string
+  failureReason?: string
+  requestedAt?: string
+  paidAt?: string
+}
+export async function loadOwnerPayouts() {
+  const { client } = requireRole('owner')
+  const result = await client.send<{ items: OwnerPayout[] }>('/api/fixkaro/owner/payouts', { method: 'GET' })
+  return result.items
+}
+export async function reviewOwnerPayout(id: string, decision: 'approve' | 'reject', reason = '') {
+  const { client } = requireRole('owner')
+  return client.send<{ id: string; status: string }>(`/api/fixkaro/owner/payouts/${encodeURIComponent(id)}/review`, {
+    method: 'POST', body: { decision, reason },
+  })
+}
+export async function completeOwnerPayout(id: string, transferReference: string) {
+  const { client } = requireRole('owner')
+  return client.send<{ id: string; status: string; amountPaise: number; transferReference: string }>(`/api/fixkaro/owner/payouts/${encodeURIComponent(id)}/complete`, {
+    method: 'POST', body: { transferReference },
+  })
+}
