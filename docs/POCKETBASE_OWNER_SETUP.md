@@ -15,10 +15,10 @@ Fields:
 - `revision`: number, required.
 - `updatedBy`: text (authenticated Owner record ID).
 
-Rules for list, view, create and update:
+Rules for list and view:
 `@request.auth.id != "" && @request.auth.role = "owner"`
 
-Delete rule: locked (null). Do not expose delete to the browser.
+Create/update/delete rules: locked (null). The browser must not write this collection directly. The trusted `POST /api/fixkaro/owner/settings/save` route is the only settings writer; it validates the Owner role, allowed configuration keys, commission split and deposit target, checks the expected revision again inside a transaction, and appends the audit entry in the same transaction.
 
 ### `audit_logs`
 Fields:
@@ -33,6 +33,10 @@ Rules:
 - List/view: Owner-only using the same rule above.
 - Create: Owner-only using the same rule above.
 - Update/delete: locked (null), so audit entries are append-only from the client.
+
+## Owner settings save API
+
+Install `pb_hooks/owner_settings.pb.js` alongside the other PocketBase hooks. The `app_settings` and `audit_logs` collections described above must exist before loading the hook. The route is Owner-role protected on the server; it does not replace Cloudflare Access, rate limiting, MFA or collection API rules. Verify that direct client create/update/delete requests to `app_settings` are denied, while the route can save settings and append the audit row in one transaction. Verify stale revisions are rejected without changing either record.
 
 ## Service Partner refundable security deposit ledger
 
@@ -66,7 +70,7 @@ Business rules:
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
 - Keep payment credentials, SMS secrets, admin credentials and server tokens out of browser code and environment variables prefixed with `VITE_`.
-- The current frontend settings service is only the first persistence slice. Before production, add server-side validation for allowed config keys, commission totals, immutable finance records, audit consistency and version rollback.
+- Owner settings saves use the trusted `POST /api/fixkaro/owner/settings/save` hook. It validates allowed config keys, requires company and Service Partner shares to total 100%, validates the whole-rupee security deposit, checks the expected revision inside a transaction, and appends an audit entry atomically. The frontend must not have direct create/update access to `app_settings`. Version rollback and live integration tests remain separate work.
 - The trusted finance hook reads the Owner-configured target and enforces deposit/refund ledger bounds server-side. This does not collect payments automatically; an Owner must independently verify the receipt before recording a ledger entry. Live PocketBase collection configuration and end-to-end tests are still required.
 - The UI must not be treated as production-ready until the collections, auth role, HTTPS endpoint and collection rules have been configured and tested.
 
