@@ -23,7 +23,7 @@ const tabs:Tab[] = [
  {label:'Overview',group:'BUSINESS',icon:LayoutDashboard},
  {label:'Bookings',group:'BUSINESS',icon:CalendarDays},
  {label:'Customers',group:'BUSINESS',icon:Users},
- {label:'Mechanics',group:'BUSINESS',icon:Wrench},
+ {label:'Service Partners',group:'BUSINESS',icon:Wrench},
  {label:'Employees & Roles',group:'BUSINESS',icon:UserCog},
  {label:'Services & Categories',group:'CATALOG',icon:ClipboardList},
  {label:'Pricing & Taxes',group:'CATALOG',icon:IndianRupee},
@@ -52,10 +52,10 @@ const initialConfig = {
  brandName:'FixKaro', tagline:'Your Home, Our Care', primary:'#F07824', secondary:'#FFFFFF',
  background:'#F7F8FA', text:'#242424', companyShare:20, mechanicShare:80,
  securityDeposit:2000, visitingCharge:99, taxRate:18, bookingWindow:30,
- cancellationHours:2, supportEmail:'support@fixkaro.in', supportPhone:'',
+ cancellationHours:2, supportEmail:'support@fixkaro.store', supportPhone:'',
  currency:'INR (₹)', defaultCity:'Hyderabad', defaultCountry:'India',
  languages:'English, Hindi, Telugu', allowCash:true, allowOnline:true,
- requireMechanicApproval:true, requireArrivalOtp:true, requireCompletionOtp:true
+ requireMechanicApproval:true, requireArrivalOtp:true, requireCompletionOtp:false
 }
 const emptyRows:Record<string,string[][]> = {}
 const columns:Record<string,string[]> = {
@@ -64,7 +64,7 @@ const columns:Record<string,string[]> = {
  Mechanics:['Mechanic ID','Name','Skills','Service area','Approval'],
  'Employees & Roles':['Employee ID','Name','Permissions','Status'],
  'Payments & Wallets':['Transaction','Booking','Amount','Method','Reconciliation'],
- 'Security Deposits':['Mechanic','Name','Balance','Type','Ledger status'],
+ 'Security Deposits':['Service Partner','Name','Balance','Type','Ledger status'],
  'Payouts & Refunds':['Reference','Recipient','Amount','Method','Status'],
  'Cancellations & Disputes':['Case','Booking','Reason','Status'],
  'Offers & Referrals':['Code','Offer','Audience','Status'],
@@ -75,8 +75,8 @@ const fieldSets:Record<string,{key:string;label:string;type?:string}[]> = {
  'Branding & Logo':[{key:'brandName',label:'Website / brand name'},{key:'tagline',label:'Tagline'}],
  'Theme & Colors':[{key:'primary',label:'Primary color',type:'color'},{key:'secondary',label:'Secondary color',type:'color'},{key:'background',label:'Background color',type:'color'},{key:'text',label:'Text color',type:'color'}],
  'Pricing & Taxes':[{key:'visitingCharge',label:'Visiting charge (₹)',type:'number'},{key:'taxRate',label:'Tax rate (%)',type:'number'}],
- 'Commission Rules':[{key:'companyShare',label:'FixKaro company share (%)',type:'number'},{key:'mechanicShare',label:'Mechanic share (%)',type:'number'}],
- 'Booking & Assignment Rules':[{key:'bookingWindow',label:'Advance booking window (days)',type:'number'},{key:'requireMechanicApproval',label:'Require admin approval for mechanics',type:'checkbox'},{key:'requireArrivalOtp',label:'Require arrival OTP before work',type:'checkbox'},{key:'requireCompletionOtp',label:'Require completion OTP',type:'checkbox'}],
+ 'Commission Rules':[{key:'companyShare',label:'FixKaro company share (%)',type:'number'},{key:'mechanicShare',label:'Service Partner share (%)',type:'number'}],
+ 'Booking & Assignment Rules':[{key:'bookingWindow',label:'Advance booking window (days)',type:'number'},{key:'requireMechanicApproval',label:'Require Owner approval for Service Partners',type:'checkbox'},{key:'requireArrivalOtp',label:'Require arrival OTP before work',type:'checkbox'},{key:'requireCompletionOtp',label:'Completion by Service Partner swipe',type:'checkbox'}],
  'Cancellations & Disputes':[{key:'cancellationHours',label:'Free cancellation cutoff (hours)',type:'number'}],
  'Support Center':[{key:'supportEmail',label:'Support email'},{key:'supportPhone',label:'Support phone'}],
  'Languages':[{key:'languages',label:'Enabled languages (comma separated)'}],
@@ -86,16 +86,16 @@ const moduleCopy:Record<string,string> = {
  'Homepage Builder':'Manage customer homepage sections, visibility and display order.',
  'Banners & Photos':'Upload and manage homepage banners, service photography and promotional media.',
  'Content & Pages':'Edit About Us, Contact Us, FAQs, Privacy Policy and Terms & Conditions.',
- 'Notifications & Templates':'Manage customer and mechanic email, SMS and in-app notification templates.',
+ 'Notifications & Templates':'Manage customer and Service Partner email, SMS and in-app notification templates.',
  'Reports & Analytics':'Business reporting widgets, booking trends, revenue and mechanic performance.',
- 'Service Areas & Locations':'Configure states, cities, districts, areas, pincodes and mechanic coverage.',
+ 'Service Areas & Locations':'Configure states, cities, districts, areas, pincodes and Service Partner coverage.',
  'Booking & Assignment Rules':'Set booking windows, time slots, mechanic matching and OTP requirements.',
  'Employees & Roles':'Create employee accounts and grant only the permissions required for their work.',
- 'Mechanics':'Review KYC, approve or suspend mechanics and manage skills and service areas.',
+ 'Service Partners':'Review KYC, approve or suspend Service Partners and manage skills and service areas.',
  'Payments & Wallets':'Review company and mechanic ledgers, payment methods and reconciliation.',
- 'Security Deposits':'Track the refundable ₹2,000 mechanic deposit separately from earnings.',
+ 'Security Deposits':'Track each refundable ₹2,000 Service Partner deposit separately from earnings.',
  'Payouts & Refunds':'Review payout requests, refund cases and settlement status.',
- 'Commission Rules':'Company and mechanic shares must total exactly 100%. Effective dates and history belong in the backend.',
+ 'Commission Rules':'Company and Service Partner shares must total exactly 100%. Effective dates and history belong in the backend.',
  'Audit Logs & Versions':'Track who changed settings, what changed and when. Restore a previous saved configuration.'
 }
 export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
