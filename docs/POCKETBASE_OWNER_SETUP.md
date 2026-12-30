@@ -84,7 +84,7 @@ Create `finance_ledger` with the fields used by the finance hook: `user` (relati
 
 Create `cash_reconciliations` with a required `booking` relation, `mechanic` relation, `recordedBy`, `grossAmountPaise`, `companyCommissionPaise`, `mechanicSharePaise`, `companyRemittedPaise`, `status`, unique `reference`, `note`, and `reconciledAt`. Add a **unique database index on `booking`** and another on `reference`. Lock client-side create/update/delete; only the trusted finance hook should create or update these records. The settlement hook rejects a second cash settlement for the same booking and stores the commission amounts calculated at the original settlement, so later Owner commission changes do not rewrite an existing cash due.
 
-Before launch, verify that the unique indexes exist in the actual PocketBase database and run concurrent duplicate-settlement and duplicate-remittance tests. A source-code check alone does not prove database-level protection.
+Before launch, verify that the unique indexes exist in the actual PocketBase database and run concurrent duplicate-settlement and duplicate-remittance tests. A source-code check alone does not prove database-level protection. The remittance route also accepts entries only while a reconciliation is pending or partially remitted, validates the stored commission/remitted totals as safe integer paise, and rejects an amount above the remaining due. A completed reconciliation cannot accept another remittance.
 
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
