@@ -63,3 +63,28 @@ export async function replaceWebsiteMedia(id:string,file:File) {
   form.set('image', file)
   return pb.collection('website_media').update<WebsiteMedia>(id, form)
 }
+
+export type ServicePartnerKycReview = RecordModel & {
+  fullName: string
+  phone: string
+  city: string
+  skills: string
+  approvalStatus: string
+  kycStatus: string
+  user: string
+}
+
+export async function listServicePartnerKycReviews() {
+  const pb = requireOwnerSession()
+  return pb.collection('mechanic_profiles').getFullList<ServicePartnerKycReview>({
+    sort: '-updated'
+  })
+}
+
+export async function reviewServicePartnerKyc(id: string, decision: 'approved'|'rejected'|'pending', reason = '') {
+  const pb = requireOwnerSession()
+  return pb.send('/api/fixkaro/mechanics/' + encodeURIComponent(id) + '/kyc/review', {
+    method: 'POST',
+    body: { decision, reason: reason.trim().slice(0, 1000) }
+  })
+}
