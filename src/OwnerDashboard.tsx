@@ -116,7 +116,6 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [search,setSearch]=useState('')
  const [notice,setNotice]=useState('PocketBase connection and Owner sign-in are required to load or save persistent settings.')
  const [preview,setPreview]=useState(false)
- const [rows,setRows]=useState(sampleRows)
  const [category,setCategory]=useState(serviceCatalog[0].name)
  const [priceDrafts,setPriceDrafts]=useState<Record<string,string>>({})
  const [activePriceOverrides,setActivePriceOverrides]=useState<Record<string,number>>({})
@@ -138,7 +137,7 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [depositPreviewEntries,setDepositPreviewEntries]=useState<DepositEntry[]>([])
  const depositSummary=getDepositSummary(depositPreviewEntries,depositServicePartnerId)
  useEffect(()=>{let active=true;loadOwnerSettings().then(record=>{if(!active)return;if(record){setConfig({...initialConfig,...record.config});setSaved({...initialConfig,...record.config});setSettingsRevision(record.revision)}}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load Owner settings.')}).finally(()=>{if(active)setBackendLoading(false)});return()=>{active=false}},[])
- useEffect(()=>{let active=true;loadOwnerFinanceSummary().then(data=>{if(active)setFinanceSummary(data)}).catch(()=>{if(active)setFinanceSummary(null)});return()=>{active=false}},[])
+ useEffect(()=>{let active=true;loadOwnerFinanceSummary().then(data=>{if(active)setFinanceSummary(data as {companyBalancePaise:number;servicePartnerWallets:Array<{servicePartnerId:string;balancePaise:number}>})}).catch(()=>{if(active)setFinanceSummary(null)});return()=>{active=false}},[])
  useEffect(()=>{let active=true;loadPendingServicePartnerPriceProposals().then(records=>{if(!active)return;setServicePartnerPriceProposals(records.map(p=>({id:p.id,servicePartnerId:p.mechanic||'',category:p.categoryId,service:p.serviceId,amount:p.amountPaise/100,reason:p.reason||'',status:'pending' as const,createdAt:p.created||''}))) }).catch(()=>{if(active)setNotice('Live Service Partner price proposals are unavailable. Check PocketBase connection and collection rules.')});return()=>{active=false}},[])
  useEffect(()=>{let active=true;loadPriceAuditHistory().then(records=>{if(!active)return;setPriceHistory(records.map(record=>{let summary:Record<string,unknown>={};try{summary=JSON.parse(record.summary||'{}')}catch{};return{id:record.id,service:String(summary.serviceId||summary.categoryId||record.entityId||'Price change'),oldPrice:Number(summary.oldAmountPaise||0)/100,newPrice:Number(summary.newAmountPaise||summary.amountPaise||0)/100,scope:String(summary.servicePartnerId||'All Service Partners · catalog'),actor:record.actor,at:record.created,status:record.action}}))}).catch(()=>{});return()=>{active=false}},[])
  const groups=[...new Set(tabs.map(t=>t.group))]
@@ -148,7 +147,6 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const flash=(message:string)=>setNotice(message)
  const save=async()=>{if(Number(config.companyShare)+Number(config.servicePartnerShare)!==100){flash('Save blocked: company and Service Partner commission must total exactly 100%.');return}const payload={...config};try{const record=await saveOwnerSettings(payload,settingsRevision);setSettingsRevision(record.revision);setSaved({...config});flash('Owner settings saved to PocketBase and audit entry created.')}catch(error){flash(error instanceof Error?error.message:'Unable to save Owner settings. No success was reported.')}}
  const restore=()=>{setConfig({...saved});flash('Restored the last in-session saved preview values.')}
- const addRow=()=>{if(!newItem.trim()){flash('Enter a name first.');return}setNewItem('');flash('Record creation is disabled until a verified Owner-only backend endpoint is connected.')}
  const Field=({field}:{field:{key:string;label:string;type?:string}})=> <label className="owner-field">{field.label}{field.type==='checkbox'?<input type="checkbox" checked={!!config[field.key]} onChange={e=>setField(field.key,e.target.checked)}/>:<input type={field.type||'text'} value={config[field.key]??''} onChange={e=>setField(field.key,field.type==='number'?Number(e.target.value):e.target.value)}/>}</label>
  return <div className="owner-shell">
   <aside className={'owner-sidebar '+(showMobileNav?'owner-sidebar-open':'')}>
