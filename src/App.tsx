@@ -13,7 +13,8 @@ import {
 } from 'lucide-react'
 
 type PublicService = { id:string; serviceId?:string; name:string; description?:string; category?:string | {id?:string;name?:string}; photo?:string; image?:string; image_url?:string; file?:string; url?:string; isActive?:boolean; startingPricePaise?:number; price?:number; sortOrder?:number; expand?:{category?:{id?:string;name?:string}}; priceLabel?:string } & Record<string, any>
-type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }\ntype PublicCategory = { id:string; name:string; isActive?:boolean }
+type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }
+type PublicCategory = { id:string; name:string; isActive?:boolean }
 
 
 function PublicApp() {
@@ -22,7 +23,8 @@ function PublicApp() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
-  const [services, setServices] = useState<PublicService[]>([])\n  const [catalogCategories, setCatalogCategories] = useState<PublicCategory[]>([])
+  const [services, setServices] = useState<PublicService[]>([])
+  const [catalogCategories, setCatalogCategories] = useState<PublicCategory[]>([])
   const [servicePhotos, setServicePhotos] = useState<PublicMedia[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
   const [servicesError, setServicesError] = useState('')
@@ -35,14 +37,17 @@ function PublicApp() {
         // The public catalogue must not disappear when the optional price API or media collection is unavailable.
         const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name' })
         if (!active) return
-        const [approvedResult, mediaResult] = await Promise.allSettled([
+        const [approvedResult, mediaResult, categoriesResult] = await Promise.allSettled([
           loadApprovedPrices(),
           pocketbase.collection('website_media').getFullList<PublicMedia>({ sort: '-created' }),
+          pocketbase.collection('categories').getFullList<PublicCategory>({ sort: 'name' }),
         ])
         if (!active) return
         const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
         const media = mediaResult.status === 'fulfilled' ? mediaResult.value.filter(item => item.isActive === true) : []
-        const publishedRows = rows
+        const categoryRows = categoriesResult.status === 'fulfilled' ? categoriesResult.value.filter(item => item.isActive !== false) : []
+        setCatalogCategories(categoryRows)
+        const publishedRows = rows.filter(service => service.isActive !== false && !['draft','inactive','archived','pending'].includes(String(service.status || '').toLowerCase()))
         const liveRows = publishedRows.map(service => {
           const price = approvedPrices.filter(item => item.serviceId === (service.serviceId || service.id) && item.status === 'approved' && item.source === 'catalog' && !item.mechanic && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now()).sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
           const directPrice = typeof service.price === 'number' ? service.price * 100 : typeof service.startingPricePaise === 'number' ? service.startingPricePaise : undefined
@@ -51,7 +56,9 @@ function PublicApp() {
         setServices(liveRows)
         setServicePhotos(media)
         if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
-        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)\n        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
+        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
+        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
+        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
       } catch (error) {
         if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
       } finally {
@@ -70,7 +77,14 @@ function PublicApp() {
     if (serviceName) params.set('service', serviceName)
     window.location.href = '/book-service' + (params.toString() ? '?' + params.toString() : '')
   }
-  const categoryLabel = (service: PublicService) => {\n    const value = service.category\n    if (typeof value === 'string') {\n      const match = catalogCategories.find(item => item.id === value)\n      return match?.name || value || 'Other services'\n    }\n    return service.expand?.category?.name || value?.name || catalogCategories.find(item => item.id === value?.id)?.name || 'Other services'\n  }
+  const categoryLabel = (service: PublicService) => {
+    const value = service.category
+    if (typeof value === 'string') {
+      const match = catalogCategories.find(item => item.id === value)
+      return match?.name || value || 'Other services'
+    }
+    return service.expand?.category?.name || value?.name || catalogCategories.find(item => item.id === value?.id)?.name || 'Other services'
+  }
   const categoryPhoto = (category: string, rows: PublicService[]) => {
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
