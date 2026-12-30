@@ -78,16 +78,22 @@ function PublicApp() {
   }
   const categoryLabel = (service: PublicService) => {
     const value = service.category
-    // Prefer the expanded PocketBase relation name. A relation ID must never
-    // become a second visible category beside its human-readable name.
     const expandedName = service.expand?.category?.name
-    if (expandedName?.trim()) return expandedName.trim()
-    if (typeof value === 'string') {
-      const match = catalogCategories.find(item => item.id === value)
-      return match?.name?.trim() || value || 'Other services'
-    }
-    const relatedName = value?.name?.trim() || catalogCategories.find(item => item.id === value?.id)?.name?.trim()
-    return relatedName || 'Other services'
+    const raw = (expandedName?.trim() || (typeof value === 'string'
+      ? catalogCategories.find(item => item.id === value)?.name?.trim() || value
+      : value?.name?.trim() || catalogCategories.find(item => item.id === value?.id)?.name?.trim() || 'Other services'))
+    const key = raw.toLocaleLowerCase('en-IN').replace(/[^a-z0-9]+/g, ' ').trim()
+    // Collapse legacy/alternate PocketBase category labels into one customer-facing card.
+    if (/\b(ac|air conditioner|air conditioning)\b/.test(key)) return 'AC Repair & Service'
+    if (/\b(ro|water purifier|water filter)\b/.test(key)) return 'RO & Water Purifier'
+    if (/washing machine|washer/.test(key)) return 'Washing Machine'
+    if (/refrigerator|fridge/.test(key)) return 'Refrigerator Repair'
+    if (/home cleaning|cleaning|deep clean/.test(key)) return 'Home Cleaning'
+    if (/plumb/.test(key)) return 'Plumbing'
+    if (/electric/.test(key)) return 'Electrician'
+    if (/carpent/.test(key)) return 'Carpenter'
+    if (/paint/.test(key)) return 'Painting'
+    return raw.replace(/\s+/g, ' ').trim()
   }
   const categoryPhoto = (category: string, rows: PublicService[]) => {
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
@@ -95,7 +101,7 @@ function PublicApp() {
     // Use a category-specific fallback before service uploads: one broken
     // service image must not leave the whole category card without a photo.
     const name = category.toLowerCase()
-    if (name.includes('ac')) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('ac')) return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=85'
     if (name.includes('refrigerator')) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
     if (name.includes('washing')) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
     if (name.includes('electric')) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
