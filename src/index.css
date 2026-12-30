@@ -21,3 +21,5 @@
   .service-icon{flex-basis:41px}
   .service-icon img{width:100%;height:100%;object-fit:cover}
 }
+
+.service-category-list{display:flex;gap:10px;overflow-x:auto;padding:2px 0 20px;margin-top:-12px;scrollbar-width:thin}.service-category-chip{flex:0 0 auto;border:1px solid #eee0d5;background:#fff;border-radius:24px;padding:11px 18px;color:#555;font-size:12px;font-weight:700;transition:.2s}.service-category-chip:hover,.service-category-chip.active{background:#F07824;border-color:#F07824;color:#fff;box-shadow:0 5px 14px #f0782426}.service-category-chip:focus-visible{outline:3px solid #f7bd94;outline-offset:2px}@media(max-width:640px){.service-category-list{gap:8px;padding-bottom:16px;margin-top:-8px}.service-category-chip{padding:10px 15px;font-size:11px}}
