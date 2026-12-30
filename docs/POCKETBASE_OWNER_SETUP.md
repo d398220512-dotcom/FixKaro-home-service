@@ -78,6 +78,14 @@ For the `mechanic_deposit_ledger` collection, create a unique database index on 
 
 The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history. The Service Partner deposit endpoint returns only the latest 500 entry details, but calculates the balance separately from up to 10,000 ledger rows so older entries are not omitted from the displayed balance. Add pagination or a maintained summary before either ledger exceeds its read cap.
 
+### Payout completion duplicate protection
+
+For `payout_requests`, require a positive integer `amountPaise`, a valid Service Partner relation, and a controlled status transition. The completion route accepts only `approved` or `processing`, validates the payout amount and a 1–150 character transfer reference, checks that the reference is not already used, reserves other open requests, then records one deterministic finance-ledger reference (`payout:<payout-id>:debit`) and marks the payout paid in the same transaction.
+
+Add a unique database index on `finance_ledger.reference` (as above) and a unique index for non-empty `payout_requests.providerReference` values, so concurrent completion requests cannot reuse a transfer reference. If the database/index strategy cannot support a partial unique index, use a nullable field for unrecorded provider references and verify that the chosen PocketBase/SQLite index permits multiple nulls. Keep payout request create/update/delete locked to clients; only trusted routes may write these records.
+
+Test two simultaneous completion requests for one payout, two different payouts using the same transfer reference, insufficient unreserved balance, invalid amount, and retry after a successful completion. Confirm only one debit ledger row and one paid transition exist. The route records a transfer after the Owner independently verifies the bank/UPI payment; it does not initiate a transfer.
+
 ### Finance settlement collections and duplicate protection
 
 Create `finance_ledger` with the fields used by the finance hook: `user` (relation), `walletType`, `entryType`, `amountPaise` (positive integer), `currency`, `reference`, `sourceType`, `sourceId`, `description`, and `effectiveAt`. Lock client-side create/update/delete. Add a **unique database index on `finance_ledger.reference`**. The hook's lookup-before-create makes repeated sequential requests idempotent, while the unique index is the final protection against concurrent duplicate credits/debits.
