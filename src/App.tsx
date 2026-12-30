@@ -19,7 +19,7 @@ type PublicMedia = { id:string; title:string; mediaType:string; image:string; is
 function PublicApp() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
   const [services, setServices] = useState<PublicService[]>([])
@@ -71,8 +71,25 @@ function PublicApp() {
     window.location.href = '/book-service' + (params.toString() ? '?' + params.toString() : '')
   }
   const categoryLabel = (service: PublicService) => typeof service.category === 'string' ? service.category : service.expand?.category?.name || service.category?.name || 'Home service'
-  const categoryNames = ['All', ...Array.from(new Set(services.map(categoryLabel).filter(Boolean))).sort((a, b) => a.localeCompare(b))]
-  const visibleServices = selectedCategory === 'All' ? services : services.filter(service => categoryLabel(service) === selectedCategory)
+  const categoryNames = Array.from(new Set(services.map(categoryLabel).filter(Boolean))).sort((a, b) => a.localeCompare(b))
+  const visibleServices = selectedCategory ? services.filter(service => categoryLabel(service) === selectedCategory) : []
+  const categoryFallbackPhoto = (category: string) => {
+    const value = category.toLowerCase()
+    if (/ac|air.?condition/.test(value)) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
+    if (/plumb|pipe|tap/.test(value)) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+    if (/wash|laundry/.test(value)) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+    if (/ro|water.?purif/.test(value)) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (/electric/.test(value)) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+    if (/carpent|wood/.test(value)) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+    if (/paint/.test(value)) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (/clean/.test(value)) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    if (/refrigerat|fridge/.test(value)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+    return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
+  }
+  const categoryImageFor = (category: string) => {
+    const sample = services.find(service => categoryLabel(service) === category)
+    return sample ? (imageFor(sample) || categoryFallbackPhoto(category)) : categoryFallbackPhoto(category)
+  }
   const imageFor = (service: PublicService) => {
     const name = service.name.trim().toLowerCase()
     const category = categoryLabel(service).trim().toLowerCase()
@@ -124,8 +141,9 @@ function PublicApp() {
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          {!servicesLoading && !servicesError && services.length > 0 && <div className="service-category-list" aria-label="Choose a service category">{categoryNames.map(category => <button type="button" key={category} className={selectedCategory === category ? 'service-category-chip active' : 'service-category-chip'} aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}>{category === 'All' ? 'All Services' : category}</button>)}</div>}
-          <div className="service-grid">{servicesLoading ? <p>Loading published services…</p> : servicesError ? <p role="alert">{servicesError}</p> : services.length === 0 ? <p>No services are currently published. Owner/Employee active karega to yahan dikhegi.</p> : visibleServices.length === 0 ? <p>No services in this category yet.</p> : visibleServices.map(service => { const photo = imageFor(service); return <button className="service-card" key={service.id} onClick={() => startBooking(service)}><span className="service-icon">{photo ? <img src={photo} alt={service.name} loading="lazy" /> : <Wrench size={25} />}</span><span className="service-name">{service.name}</span><span className="service-detail">{service.description || categoryLabel(service)}</span><span className="service-bottom"><span>{service.priceLabel === 'Price not published' ? 'Price not published' : <>Starting at <b>{service.priceLabel}</b></>}</span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>})}</div>
+          {!servicesLoading && !servicesError && services.length > 0 && <div className="service-category-grid" aria-label="Choose a service category">{categoryNames.map(category => <button type="button" key={category} className={selectedCategory === category ? 'service-category-card active' : 'service-category-card'} aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}><img src={categoryImageFor(category)} alt={category + ' service category'} loading="lazy" /><span className="service-category-overlay"><strong>{category}</strong><small>View services <ArrowRight size={14} /></small></span></button>)}</div>}
+          {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory} Services</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
+          {selectedCategory && <div className="service-grid">{servicesLoading ? <p>Loading published services…</p> : servicesError ? <p role="alert">{servicesError}</p> : visibleServices.length === 0 ? <p>No services in this category yet.</p> : visibleServices.map(service => { const photo = imageFor(service); return <button className="service-card" key={service.id} onClick={() => startBooking(service)}><span className="service-icon">{photo ? <img src={photo} alt={service.name} loading="lazy" /> : <Wrench size={25} />}</span><span className="service-name">{service.name}</span><span className="service-detail">{service.description || categoryLabel(service)}</span><span className="service-bottom"><span>{service.priceLabel === 'Price not published' ? 'Price not published' : <>Starting at <b>{service.priceLabel}</b></>}</span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>})}</div>}
         </section>
 
         <section className="how-section" id="how"><div className="section"><div className="section-heading"><div><span className="eyebrow">SIMPLE PROCESS</span><h2>Help is just a few<br />steps away.</h2></div><p>A clear, convenient journey from choosing a service to getting the work done.</p></div><div className="steps-grid"><div className="step"><span>01</span><CalendarDays /><h3>Choose a service</h3><p>Find the service your home needs and share a few details.</p></div><div className="step"><span>02</span><UserRound /><h3>Get connected</h3><p>Connect with a service professional for your request.</p></div><div className="step"><span>03</span><CheckCircle2 /><h3>Get it done</h3><p>Track the job journey and review the service experience.</p></div></div></div></section>
