@@ -60,7 +60,7 @@ Access rules:
 Business rules:
 - The required target is read by the trusted finance hook from `app_settings` record `key = "global"`, field `config.securityDeposit`, in whole rupees. The hook converts it to integer paise for ledger checks.
 - If the global settings record or `securityDeposit` value is not present, the server falls back to ₹2,000 (200000 paise). A configured value must be a whole number from ₹0 through ₹10,000,000.
-- Partial collection may be recorded; outstanding amount is target minus total collected.
+- Partial collection may be recorded; outstanding amount is the current target minus the current refundable balance (verified deposits less refunds). A refund therefore increases the amount still outstanding.
 - Do not collect more than the currently Owner-configured target. The server re-reads the target during the transaction before accepting a deposit.
 - Refunds must be positive and cannot exceed the current refundable balance.
 - The deposit remains refundable and is not spendable earnings or payout money.
@@ -76,7 +76,7 @@ The Owner dashboard loads this ledger on entry and provides a manual refresh. It
 
 For the `mechanic_deposit_ledger` collection, create a unique database index on `reference` (for example, a unique index over the `reference` field) in addition to the field's required validation. The hook also checks for an existing reference inside its transaction, but the database unique index is the final protection against simultaneous duplicate submissions. Keep Owner list/view access restricted to Owner accounts and lock all client-side create/update/delete rules.
 
-The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history.
+The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history. The Service Partner deposit endpoint returns only the latest 500 entry details, but calculates the balance separately from up to 10,000 ledger rows so older entries are not omitted from the displayed balance. Add pagination or a maintained summary before either ledger exceeds its read cap.
 
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
