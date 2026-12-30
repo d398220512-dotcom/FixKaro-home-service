@@ -20,5 +20,11 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Check PocketBase hook JavaScript syntax
+        run: |
+          for file in pb_hooks/*.pb.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
       - name: TypeScript and production build
         run: npm run build
