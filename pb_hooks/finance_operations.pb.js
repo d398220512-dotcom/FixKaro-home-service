@@ -16,7 +16,7 @@ function fkFinanceSplit(gross, app) {
     throw new BadRequestError("Owner commission setting is invalid.");
   }
   const company = Math.round(gross * configuredShare / 100);
-  return { gross: gross, company: company, mechanic: gross - company };
+  return { gross: gross, company: company, mechanic: gross - company, companyShare: configuredShare, mechanicShare: 100 - configuredShare };
 }
 function fkFinanceLedger(app, userId, walletType, entryType, amount, reference, sourceType, sourceId, description) {
   const existing = app.findRecordsByFilter("finance_ledger", "reference = {:r}", "", 1, 0, {r:reference});
@@ -63,7 +63,7 @@ routerAdd("GET","/api/fixkaro/owner/finance/summary",(e)=>{
   return e.json(200,{companyBalancePaise:ownerBalance,mechanicWallets:Object.keys(mechanicBalances).map(id=>({mechanicId:id,balancePaise:mechanicBalances[id]}))});
 },$apis.requireAuth());
 
-// Owner finalizes a completed, payment-confirmed job into two immutable wallet credits (20/80).
+// Owner finalizes a completed, payment-confirmed job using the configured commission split.
 // Cash jobs are settled as receivable until the mechanic remits the company's commission.
 routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
   fkFinanceRole(e,["owner"]);
@@ -76,8 +76,8 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
   e.app.runInTransaction(tx=>{
     if(ps==="paid"){
       // Online payment: both shares become ledger balances after confirmed receipt.
-      fkFinanceLedger(tx,e.auth.id,"company","credit",split.company,"booking:"+b.id+":company","booking",b.id,"20% FixKaro commission");
-      fkFinanceLedger(tx,mechanic,"mechanic","credit",split.mechanic,"booking:"+b.id+":mechanic","booking",b.id,"80% Service Partner earning");
+      fkFinanceLedger(tx,e.auth.id,"company","credit",split.company,"booking:"+b.id+":company","booking",b.id,split.companyShare + "% FixKaro commission");
+      fkFinanceLedger(tx,mechanic,"mechanic","credit",split.mechanic,"booking:"+b.id+":mechanic","booking",b.id,split.mechanicShare + "% Service Partner earning");
     }
     if(ps==="customer_confirmed_cash"){
       const existing=tx.findRecordsByFilter("cash_reconciliations","booking = {:b}","",1,0,{b:b.id});
@@ -90,7 +90,7 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
       }
     }
   });
-  return e.json(200,{bookingId:b.id,grossAmountPaise:split.gross,companyCommissionPaise:split.company,mechanicSharePaise:split.mechanic,settled:true,cashReconciliation:ps==="customer_confirmed_cash"?"pending":"not_required"});
+  return e.json(200,{bookingId:b.id,grossAmountPaise:split.gross,companyCommissionPaise:split.company,mechanicSharePaise:split.mechanic,companySharePercent:split.companyShare,servicePartnerSharePercent:split.mechanicShare,settled:true,cashReconciliation:ps==="customer_confirmed_cash"?"pending":"not_required"});
 },$apis.requireAuth());
 
 // Owner records cash commission remittance against a previously settled cash booking.
