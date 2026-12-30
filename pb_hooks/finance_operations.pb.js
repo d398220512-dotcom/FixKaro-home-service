@@ -60,7 +60,11 @@ routerAdd("GET","/api/fixkaro/owner/finance/summary",(e)=>{
   const rows=e.app.findRecordsByFilter("finance_ledger","walletType = 'mechanic'","-effectiveAt",10000,0);
   const mechanicBalances={};
   rows.forEach(r=>{const id=r.get("user");mechanicBalances[id]=(mechanicBalances[id]||0)+(r.get("entryType")==="credit"?1:-1)*r.get("amountPaise");});
-  return e.json(200,{companyBalancePaise:ownerBalance,mechanicWallets:Object.keys(mechanicBalances).map(id=>({mechanicId:id,balancePaise:mechanicBalances[id]}))});
+  const settings=e.app.findRecordsByFilter("app_settings", 'key = "global"', "", 1, 0);
+  const config=settings.length?(settings[0].get("config")||{}):{};
+  const companySharePercent=config.companyShare===undefined?20:Number(config.companyShare);
+  if(!Number.isSafeInteger(companySharePercent)||companySharePercent<0||companySharePercent>100)throw new BadRequestError("Owner commission setting is invalid.");
+  return e.json(200,{companyBalancePaise:ownerBalance,companySharePercent:companySharePercent,servicePartnerSharePercent:100-companySharePercent,mechanicWallets:Object.keys(mechanicBalances).map(id=>({mechanicId:id,balancePaise:mechanicBalances[id]})),servicePartnerLedgerRowsRead:rows.length,servicePartnerLedgerMayBeTruncated:rows.length===10000});
 },$apis.requireAuth());
 
 // Owner finalizes a completed, payment-confirmed job using the configured commission split.
