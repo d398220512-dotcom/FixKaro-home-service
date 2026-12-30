@@ -38,6 +38,10 @@ Rules:
 
 Install `pb_hooks/owner_settings.pb.js` alongside the other PocketBase hooks. The `app_settings` and `audit_logs` collections described above must exist before loading the hook. The route is Owner-role protected on the server; it does not replace Cloudflare Access, rate limiting, MFA or collection API rules. Verify that direct client create/update/delete requests to `app_settings` are denied, while the route can save settings and append the audit row in one transaction. Verify stale revisions are rejected without changing either record.
 
+## Owner finance summary limits
+
+`GET /api/fixkaro/owner/finance/summary` returns the company wallet balance, the currently configured company/Service Partner commission percentages, and Service Partner wallet balances aggregated from up to 10,000 finance-ledger rows. It reports `servicePartnerLedgerMayBeTruncated: true` when the query reaches that limit. The Owner dashboard must display a warning and must not present capped totals as a complete financial report. Before launch or when the ledger approaches the cap, implement server-side pagination or a maintained, transactionally updated balance summary and reconcile it against the immutable ledger. Company balance calculation currently has the same 10,000-row cap in `fkFinanceBalance`; add an equivalent completeness signal/pagination before treating company totals as complete at scale.
+
 ## Service Partner refundable security deposit ledger
 
 Create a PocketBase collection named `mechanic_deposit_ledger` (legacy internal collection name). This is a separate refundable liability ledger; never combine it with Service Partner job earnings, the 80% wallet balance, FixKaro's 20% commission, or payout balance.
