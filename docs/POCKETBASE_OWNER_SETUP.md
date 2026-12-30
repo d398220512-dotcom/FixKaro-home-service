@@ -78,6 +78,14 @@ For the `mechanic_deposit_ledger` collection, create a unique database index on 
 
 The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history. The Service Partner deposit endpoint returns only the latest 500 entry details, but calculates the balance separately from up to 10,000 ledger rows so older entries are not omitted from the displayed balance. Add pagination or a maintained summary before either ledger exceeds its read cap.
 
+### Finance settlement collections and duplicate protection
+
+Create `finance_ledger` with the fields used by the finance hook: `user` (relation), `walletType`, `entryType`, `amountPaise` (positive integer), `currency`, `reference`, `sourceType`, `sourceId`, `description`, and `effectiveAt`. Lock client-side create/update/delete. Add a **unique database index on `finance_ledger.reference`**. The hook's lookup-before-create makes repeated sequential requests idempotent, while the unique index is the final protection against concurrent duplicate credits/debits.
+
+Create `cash_reconciliations` with a required `booking` relation, `mechanic` relation, `recordedBy`, `grossAmountPaise`, `companyCommissionPaise`, `mechanicSharePaise`, `companyRemittedPaise`, `status`, unique `reference`, `note`, and `reconciledAt`. Add a **unique database index on `booking`** and another on `reference`. Lock client-side create/update/delete; only the trusted finance hook should create or update these records. The settlement hook rejects a second cash settlement for the same booking and stores the commission amounts calculated at the original settlement, so later Owner commission changes do not rewrite an existing cash due.
+
+Before launch, verify that the unique indexes exist in the actual PocketBase database and run concurrent duplicate-settlement and duplicate-remittance tests. A source-code check alone does not prove database-level protection.
+
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
 - Keep payment credentials, SMS secrets, admin credentials and server tokens out of browser code and environment variables prefixed with `VITE_`.
