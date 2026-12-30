@@ -51,7 +51,7 @@ function fkSupersedePrior(txApp, categoryId, serviceId, mechanicId, exceptId, ac
   }
 }
 
-// Mechanic submits a proposal. The server derives mechanic identity and pending status.
+// Service Partner submits a proposal. The server derives Service Partner identity and pending status.
 routerAdd("POST", "/api/fixkaro/prices/propose", (e) => {
   fkRequireRole(e, "mechanic");
   const data = fkReadBody(e, { categoryId: "", serviceId: "", amountPaise: 0, reason: "" });
@@ -70,8 +70,7 @@ routerAdd("POST", "/api/fixkaro/prices/propose", (e) => {
   return e.json(200, { id: record.id, status: "pending" });
 }, $apis.requireAuth());
 
-// Owner creates a new global or mechanic-specific approved price.
-// The transaction preserves history and switches the active record atomically.
+// Owner creates a new global or Service Partner-specific approved price.
 routerAdd("POST", "/api/fixkaro/prices/owner-change", (e) => {
   fkRequireRole(e, "owner");
   const data = fkReadBody(e, {
@@ -101,14 +100,13 @@ routerAdd("POST", "/api/fixkaro/prices/owner-change", (e) => {
   return e.json(200, { id: createdId, status: "approved" });
 }, $apis.requireAuth());
 
-// Owner approves a mechanic proposal. The proposal becomes the active approved record
-// for that mechanic; prior approved mechanic-specific price is superseded atomically.
+// Owner approves a Service Partner proposal.
 routerAdd("POST", "/api/fixkaro/prices/{id}/approve", (e) => {
   fkRequireRole(e, "owner");
   const data = fkReadBody(e, { effectiveAt: "" });
   const proposal = e.app.findRecordById("price_records", e.request.pathValue("id"));
   if (proposal.get("source") !== "mechanic" || proposal.get("status") !== "pending") {
-    throw new BadRequestError("Only a pending mechanic proposal can be approved.");
+    throw new BadRequestError("Only a pending Service Partner proposal can be approved.");
   }
   const effectiveAt = data.effectiveAt || new Date().toISOString();
   if (!Number.isFinite(Date.parse(effectiveAt))) throw new BadRequestError("Invalid effective date.");
@@ -130,7 +128,7 @@ routerAdd("POST", "/api/fixkaro/prices/{id}/reject", (e) => {
   const data = fkReadBody(e, { reason: "" });
   const proposal = e.app.findRecordById("price_records", e.request.pathValue("id"));
   if (proposal.get("source") !== "mechanic" || proposal.get("status") !== "pending") {
-    throw new BadRequestError("Only a pending mechanic proposal can be rejected.");
+    throw new BadRequestError("Only a pending Service Partner proposal can be rejected.");
   }
   e.app.runInTransaction((txApp) => {
     const current = txApp.findRecordById("price_records", proposal.id);
@@ -174,19 +172,22 @@ routerAdd("POST", "/api/fixkaro/bookings/price-snapshot", (e) => {
   }
   const data = fkReadBody(e, { bookingId: "", priceRecordId: "", mechanicId: "" });
   if (!data.bookingId || !data.priceRecordId || !data.mechanicId) {
-    throw new BadRequestError("Booking, approved price and assigned mechanic are required.");
+    throw new BadRequestError("Booking, approved price and assigned Service Partner are required.");
   }
   const booking = e.app.findRecordById("bookings", data.bookingId);
   if (booking.get("customer") !== e.auth.id || booking.get("status") !== "confirmed" || booking.get("mechanic") !== data.mechanicId) {
     throw new ForbiddenError("Only the owner of a confirmed booking can freeze its price.");
   }
-  const price = e.app.findRecordById("price_records", data.priceRecordId);\n  if (booking.get("categoryId") !== price.get("categoryId") || booking.get("serviceId") !== price.get("serviceId")) {\n    throw new BadRequestError("The approved price does not match the confirmed booking service.");\n  }
+  const price = e.app.findRecordById("price_records", data.priceRecordId);
+  if (booking.get("categoryId") !== price.get("categoryId") || booking.get("serviceId") !== price.get("serviceId")) {
+    throw new BadRequestError("The approved price does not match the confirmed booking service.");
+  }
   if (price.get("status") !== "approved" || !Number.isFinite(Date.parse(price.get("effectiveAt") || "")) || Date.parse(price.get("effectiveAt") || "") > Date.now()) {
     throw new BadRequestError("The selected price is not currently approved and effective.");
   }
   const scopedMechanic = price.get("mechanic") || "";
   if (scopedMechanic && scopedMechanic !== data.mechanicId) {
-    throw new BadRequestError("This approved price does not apply to the assigned mechanic.");
+    throw new BadRequestError("This approved price does not apply to the assigned Service Partner.");
   }
   let snapshotId = "";
   e.app.runInTransaction((txApp) => {
@@ -217,7 +218,6 @@ onRecordUpdateRequest((e) => {
 onRecordDeleteRequest((e) => {
   throw new ForbiddenError("Confirmed booking price snapshots cannot be deleted.");
 }, "booking_price_snapshots");
-
 
 // All price mutations must use the custom trusted routes above, never built-in CRUD.
 onRecordCreateRequest((e) => {
