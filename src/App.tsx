@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 
 type PublicService = { id:string; serviceId?:string; name:string; description?:string; category?:string | {id?:string;name?:string}; photo?:string; image?:string; image_url?:string; file?:string; url?:string; isActive?:boolean; startingPricePaise?:number; price?:number; sortOrder?:number; expand?:{category?:{id?:string;name?:string}}; priceLabel?:string } & Record<string, any>
-type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }
+type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }\ntype PublicCategory = { id:string; name:string; isActive?:boolean }
 
 
 function PublicApp() {
@@ -22,7 +22,7 @@ function PublicApp() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
-  const [services, setServices] = useState<PublicService[]>([])
+  const [services, setServices] = useState<PublicService[]>([])\n  const [catalogCategories, setCatalogCategories] = useState<PublicCategory[]>([])
   const [servicePhotos, setServicePhotos] = useState<PublicMedia[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
   const [servicesError, setServicesError] = useState('')
@@ -51,7 +51,7 @@ function PublicApp() {
         setServices(liveRows)
         setServicePhotos(media)
         if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
-        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
+        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)\n        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
       } catch (error) {
         if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
       } finally {
@@ -70,7 +70,7 @@ function PublicApp() {
     if (serviceName) params.set('service', serviceName)
     window.location.href = '/book-service' + (params.toString() ? '?' + params.toString() : '')
   }
-  const categoryLabel = (service: PublicService) => typeof service.category === 'string' ? service.category : service.expand?.category?.name || service.category?.name || 'Home service'
+  const categoryLabel = (service: PublicService) => {\n    const value = service.category\n    if (typeof value === 'string') {\n      const match = catalogCategories.find(item => item.id === value)\n      return match?.name || value || 'Other services'\n    }\n    return service.expand?.category?.name || value?.name || catalogCategories.find(item => item.id === value?.id)?.name || 'Other services'\n  }
   const categoryPhoto = (category: string, rows: PublicService[]) => {
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
