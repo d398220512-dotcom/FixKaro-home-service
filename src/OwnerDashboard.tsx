@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   LayoutDashboard, CalendarDays, Users, Wrench, IndianRupee, Wallet,
   ShieldCheck, Settings, Palette, Image, PanelsTopLeft, MapPin, Bell,
@@ -57,19 +57,7 @@ const initialConfig = {
  languages:'English, Hindi, Telugu', allowCash:true, allowOnline:true,
  requireMechanicApproval:true, requireArrivalOtp:true, requireCompletionOtp:true
 }
-const sampleRows:Record<string,string[][]> = {
- Bookings:[['FK1024','AC Repair & Service','Customer demo','Hyderabad','Today · 4:00 PM','Assigned'],['FK1023','Plumbing','Customer demo','Hyderabad','Yesterday','Completed']],
- Customers:[['CU1001','Demo Customer','customer@example.com','Hyderabad','Active'],['CU1002','Sample User','—','Secunderabad','Active']],
- Mechanics:[['ME2001','Demo Mechanic','AC · Electrical','Hyderabad','Pending review'],['ME2002','Sample Technician','Plumbing','Secunderabad','Approved']],
- 'Employees & Roles':[['EM3001','Operations Manager','Bookings, Mechanics','Active'],['EM3002','Support Executive','Customers, Complaints','Active']],
- 'Payments & Wallets':[['TX5001','FK1024','₹1,000','Cash','Pending reconciliation'],['TX5002','FK1023','₹650','Online','Recorded']],
- 'Security Deposits':[['ME2001','Demo Mechanic','₹2,000','Refundable','Held'],['ME2002','Sample Technician','₹2,000','Refundable','Held']],
- 'Payouts & Refunds':[['PO7001','ME2002','₹520','UPI','Queued'],['RF8001','FK1023','₹100','Original method','Review']],
- 'Cancellations & Disputes':[['CS9001','FK1024','Schedule change','Open'],['CS9002','FK1018','Service quality','Under review']],
- 'Offers & Referrals':[['WELCOME10','10% off','New customers','Draft'],['REFER100','₹100 credit','Referral','Draft']],
- 'Service Areas & Locations':[['Telangana','Hyderabad','Madhapur · 500081','Enabled'],['Telangana','Secunderabad','All areas','Draft']],
- 'Audit Logs & Versions':[['—','No live audit events','Connect secure backend','Not available']]
-}
+const emptyRows:Record<string,string[][]> = {}
 const columns:Record<string,string[]> = {
  Bookings:['Booking ID','Service','Customer','City','Schedule','Status'],
  Customers:['Customer ID','Name','Email','City','Account'],
@@ -115,6 +103,8 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [config,setConfig]=useState<Record<string,any>>(initialConfig)
  const [saved,setSaved]=useState<Record<string,any>>(initialConfig)
  const [search,setSearch]=useState('')
+ const [newItem,setNewItem]=useState('')
+ const [rows,setRows]=useState<Record<string,string[][]>>(emptyRows)
  const [notice,setNotice]=useState('PocketBase connection and Owner sign-in are required to load or save persistent settings.')
  const [preview,setPreview]=useState(false)
  const [managedCategories,setManagedCategories]=useState<Array<{id:string;name:string;categoryId:string;description?:string;isActive?:boolean;photo?:string}>>([])
