@@ -220,11 +220,14 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/review",(e)=>{
 routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{transferReference:"",note:""});
   const transferReference=String(d.transferReference||"").trim();
-  if(!transferReference)throw new BadRequestError("Verified bank/UPI transfer reference is required.");
+  if(!transferReference||transferReference.length>150||/[\\r\\n\\u0000-\\u001f]/.test(transferReference))throw new BadRequestError("A valid verified bank/UPI transfer reference (1-150 characters) is required.");
   let result;
   e.app.runInTransaction(tx=>{
     const row=tx.findRecordById("payout_requests",e.request.pathValue("id"));
     if(row.get("status")!=="approved"&&row.get("status")!=="processing")throw new BadRequestError("Only approved or processing payouts can be completed.");
+    const amount=row.get("amountPaise");
+    if(!Number.isSafeInteger(amount)||amount<=0)throw new BadRequestError("Payout amount is invalid.");
+    if(!row.get("mechanic"))throw new BadRequestError("Payout has no Service Partner account.");
     const duplicate=tx.findRecordsByFilter("payout_requests","providerReference = {:r} && id != {:id}","",1,0,{r:transferReference,id:row.id});
     if(duplicate.length)throw new BadRequestError("This transfer reference has already been used.");
     const mechanic=row.get("mechanic"),amount=row.get("amountPaise");
