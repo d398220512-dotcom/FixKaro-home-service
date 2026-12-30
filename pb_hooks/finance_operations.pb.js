@@ -122,14 +122,20 @@ routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
 // Mechanic requests payout only from positive earned wallet balance; refundable deposit is never considered.
 routerAdd("POST","/api/fixkaro/mechanic/payouts/request",(e)=>{
   fkFinanceRole(e,["mechanic"]);const d=fkFinanceBody(e,{amountPaise:0});
-  const amount=fkFinancePositive(d.amountPaise,"Payout amount"),balance=fkFinanceBalance(e.app,e.auth.id,"mechanic");
-  const pending=e.app.findRecordsByFilter("payout_requests",'mechanic = {:m} && (status = "requested" || status = "approved" || status = "processing")',"",100,0,{m:e.auth.id});
-  const reserved=pending.reduce((sum,r)=>sum+r.get("amountPaise"),0);
-  if(amount>balance-reserved)throw new BadRequestError("Payout exceeds available mechanic wallet balance.");
-  const row=new Record(e.app.findCollectionByNameOrId("payout_requests"));
-  row.set("mechanic",e.auth.id);row.set("amountPaise",amount);row.set("currency","INR");row.set("provider","manual");
-  row.set("status","requested");row.set("requestedAt",new Date().toISOString());e.app.save(row);
-  return e.json(200,{id:row.id,status:"requested",amountPaise:amount});
+  const amount=fkFinancePositive(d.amountPaise,"Payout amount");
+  let result;
+  e.app.runInTransaction(tx=>{
+    // Recheck wallet balance and reserved requests atomically with request creation.
+    const balance=fkFinanceBalance(tx,e.auth.id,"mechanic");
+    const pending=tx.findRecordsByFilter("payout_requests",'mechanic = {:m} && (status = "requested" || status = "approved" || status = "processing")',"",1000,0,{m:e.auth.id});
+    const reserved=pending.reduce((sum,r)=>sum+r.get("amountPaise"),0);
+    if(amount>balance-reserved)throw new BadRequestError("Payout exceeds available mechanic wallet balance.");
+    const row=new Record(tx.findCollectionByNameOrId("payout_requests"));
+    row.set("mechanic",e.auth.id);row.set("amountPaise",amount);row.set("currency","INR");row.set("provider","manual");
+    row.set("status","requested");row.set("requestedAt",new Date().toISOString());tx.save(row);
+    result={id:row.id,status:"requested",amountPaise:amount};
+  });
+  return e.json(200,result);
 },$apis.requireAuth());
 
 // Owner approves or rejects a payout request. Actual bank/UPI transfer is not claimed here.
