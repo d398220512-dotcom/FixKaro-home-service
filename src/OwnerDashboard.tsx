@@ -57,17 +57,17 @@ const initialConfig = {
  requireMechanicApproval:true, requireArrivalOtp:true, requireCompletionOtp:true
 }
 const sampleRows:Record<string,string[][]> = {
- Bookings:[['FK1024','AC Repair & Service','Customer demo','Hyderabad','Today · 4:00 PM','Assigned'],['FK1023','Plumbing','Customer demo','Hyderabad','Yesterday','Completed']],
- Customers:[['CU1001','Demo Customer','customer@example.com','Hyderabad','Active'],['CU1002','Sample User','—','Secunderabad','Active']],
+ Bookings:[],
+ Customers:[],
  'Service Partners':[],
- 'Employees & Roles':[['EM3001','Operations Manager','Bookings, Mechanics','Active'],['EM3002','Support Executive','Customers, Complaints','Active']],
- 'Payments & Wallets':[['TX5001','FK1024','₹1,000','Cash','Pending reconciliation'],['TX5002','FK1023','₹650','Online','Recorded']],
- 'Security Deposits':[['ME2001','Demo Mechanic','₹2,000','Refundable','Held'],['ME2002','Sample Technician','₹2,000','Refundable','Held']],
- 'Payouts & Refunds':[['PO7001','ME2002','₹520','UPI','Queued'],['RF8001','FK1023','₹100','Original method','Review']],
- 'Cancellations & Disputes':[['CS9001','FK1024','Schedule change','Open'],['CS9002','FK1018','Service quality','Under review']],
- 'Offers & Referrals':[['WELCOME10','10% off','New customers','Draft'],['REFER100','₹100 credit','Referral','Draft']],
- 'Service Areas & Locations':[['Telangana','Hyderabad','Madhapur · 500081','Enabled'],['Telangana','Secunderabad','All areas','Draft']],
- 'Audit Logs & Versions':[['—','No live audit events','Connect secure backend','Not available']]
+ 'Employees & Roles':[],
+ 'Payments & Wallets':[],
+ 'Security Deposits':[],
+ 'Payouts & Refunds':[],
+ 'Cancellations & Disputes':[],
+ 'Offers & Referrals':[],
+ 'Service Areas & Locations':[],
+ 'Audit Logs & Versions':[]
 }
 const columns:Record<string,string[]> = {
  Bookings:['Booking ID','Service','Customer','City','Schedule','Status'],
@@ -75,7 +75,7 @@ const columns:Record<string,string[]> = {
  'Service Partners':['Service Partner ID','Name','Skills','Service area','Approval'],
  'Employees & Roles':['Employee ID','Name','Permissions','Status'],
  'Payments & Wallets':['Transaction','Booking','Amount','Method','Reconciliation'],
- 'Security Deposits':['Mechanic','Name','Balance','Type','Ledger status'],
+ 'Security Deposits':['Service Partner','Name','Balance','Type','Ledger status'],
  'Payouts & Refunds':['Reference','Recipient','Amount','Method','Status'],
  'Cancellations & Disputes':['Case','Booking','Reason','Status'],
  'Offers & Referrals':['Code','Offer','Audience','Status'],
@@ -86,7 +86,7 @@ const fieldSets:Record<string,{key:string;label:string;type?:string}[]> = {
  'Branding & Logo':[{key:'brandName',label:'Website / brand name'},{key:'tagline',label:'Tagline'}],
  'Theme & Colors':[{key:'primary',label:'Primary color',type:'color'},{key:'secondary',label:'Secondary color',type:'color'},{key:'background',label:'Background color',type:'color'},{key:'text',label:'Text color',type:'color'}],
  'Pricing & Taxes':[{key:'visitingCharge',label:'Visiting charge (₹)',type:'number'},{key:'taxRate',label:'Tax rate (%)',type:'number'}],
- 'Commission Rules':[{key:'companyShare',label:'FixKaro company share (%)',type:'number'},{key:'mechanicShare',label:'Mechanic share (%)',type:'number'}],
+ 'Commission Rules':[{key:'companyShare',label:'FixKaro company share (%)',type:'number'},{key:'mechanicShare',label:'Service Partner share (%)',type:'number'}],
  'Booking & Assignment Rules':[{key:'bookingWindow',label:'Advance booking window (days)',type:'number'},{key:'requireMechanicApproval',label:'Require admin approval for mechanics',type:'checkbox'},{key:'requireArrivalOtp',label:'Require arrival OTP before work',type:'checkbox'},{key:'requireCompletionOtp',label:'Require completion OTP',type:'checkbox'}],
  'Cancellations & Disputes':[{key:'cancellationHours',label:'Free cancellation cutoff (hours)',type:'number'}],
  'Support Center':[{key:'supportEmail',label:'Support email'},{key:'supportPhone',label:'Support phone'}],
@@ -122,7 +122,7 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [activePriceOverrides,setActivePriceOverrides]=useState<Record<string,number>>({})
  const [priceHistory,setPriceHistory]=useState<Array<{id:string;service:string;oldPrice:number;newPrice:number;scope:string;actor:string;at:string;status:string}>>([])
  const [mechanicPriceProposals,setMechanicPriceProposals]=useState<Array<{id:string;mechanicId:string;category:string;service:string;amount:number;reason:string;status:'pending'|'approved'|'rejected';createdAt:string}>>([])
- const [overrideMechanicId,setOverrideMechanicId]=useState('ME2001')
+ const [overrideMechanicId,setOverrideMechanicId]=useState('')
  const [overrideCategory,setOverrideCategory]=useState(serviceCatalog[0].name)
  const [overrideService,setOverrideService]=useState(serviceCatalog[0].subcategories[0].name)
  const [overrideAmount,setOverrideAmount]=useState('')
