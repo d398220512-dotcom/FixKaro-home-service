@@ -14,14 +14,17 @@ import {
 
 type PublicService = { id:string; serviceId?:string; name:string; description?:string; category?:string | {id?:string;name?:string}; photo?:string; image?:string; image_url?:string; file?:string; url?:string; isActive?:boolean; startingPricePaise?:number; price?:number; sortOrder?:number; expand?:{category?:{id?:string;name?:string}}; priceLabel?:string } & Record<string, any>
 type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }
+type PublicCategory = { id:string; name:string; isActive?:boolean }
 
 
 function PublicApp() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
   const [services, setServices] = useState<PublicService[]>([])
+  const [catalogCategories, setCatalogCategories] = useState<PublicCategory[]>([])
   const [servicePhotos, setServicePhotos] = useState<PublicMedia[]>([])
   const [servicesLoading, setServicesLoading] = useState(true)
   const [servicesError, setServicesError] = useState('')
@@ -32,16 +35,19 @@ function PublicApp() {
       try {
         if (!pocketbase) throw new Error('Service catalogue abhi PocketBase se connect nahi hai.')
         // The public catalogue must not disappear when the optional price API or media collection is unavailable.
-        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name' })
+        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name', expand: 'category' })
         if (!active) return
-        const [approvedResult, mediaResult] = await Promise.allSettled([
+        const [approvedResult, mediaResult, categoriesResult] = await Promise.allSettled([
           loadApprovedPrices(),
           pocketbase.collection('website_media').getFullList<PublicMedia>({ sort: '-created' }),
+          pocketbase.collection('categories').getFullList<PublicCategory>({ sort: 'name' }),
         ])
         if (!active) return
         const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
         const media = mediaResult.status === 'fulfilled' ? mediaResult.value.filter(item => item.isActive === true) : []
-        const publishedRows = rows
+        const categoryRows = categoriesResult.status === 'fulfilled' ? categoriesResult.value.filter(item => item.isActive !== false) : []
+        setCatalogCategories(categoryRows)
+        const publishedRows = rows.filter(service => service.isActive !== false && !['draft','inactive','archived','pending'].includes(String(service.status || '').toLowerCase()))
         const liveRows = publishedRows.map(service => {
           const price = approvedPrices.filter(item => item.serviceId === (service.serviceId || service.id) && item.status === 'approved' && item.source === 'catalog' && !item.mechanic && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now()).sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
           const directPrice = typeof service.price === 'number' ? service.price * 100 : typeof service.startingPricePaise === 'number' ? service.startingPricePaise : undefined
@@ -51,6 +57,7 @@ function PublicApp() {
         setServicePhotos(media)
         if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
         if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
+        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
       } catch (error) {
         if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
       } finally {
@@ -69,7 +76,34 @@ function PublicApp() {
     if (serviceName) params.set('service', serviceName)
     window.location.href = '/book-service' + (params.toString() ? '?' + params.toString() : '')
   }
-  const categoryLabel = (service: PublicService) => typeof service.category === 'string' ? service.category : service.expand?.category?.name || service.category?.name || 'Home service'
+  const categoryLabel = (service: PublicService) => {
+    const value = service.category
+    if (typeof value === 'string') {
+      const match = catalogCategories.find(item => item.id === value)
+      return match?.name || value || 'Other services'
+    }
+    return service.expand?.category?.name || value?.name || catalogCategories.find(item => item.id === value?.id)?.name || 'Other services'
+  }
+  const categoryPhoto = (category: string, rows: PublicService[]) => {
+    const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
+    if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
+    const firstServicePhoto = rows.map(imageFor).find(Boolean)
+    if (firstServicePhoto) return firstServicePhoto
+    const name = category.toLowerCase()
+    if (name.includes('ac')) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('refrigerator')) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('washing')) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('electric')) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('plumb')) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('ro') || name.includes('water purifier')) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('carpent')) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('paint')) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('clean')) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
+  }
+  const categories = Array.from(new Set(services.map(categoryLabel))).filter(Boolean).sort((a,b) => a.localeCompare(b))
+  const selectedServices = services.filter(service => categoryLabel(service) === selectedCategory)
+
   const imageFor = (service: PublicService) => {
     const name = service.name.trim().toLowerCase()
     const category = categoryLabel(service).trim().toLowerCase()
@@ -121,7 +155,7 @@ function PublicApp() {
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          <div className="service-grid">{servicesLoading ? <p>Loading published services…</p> : servicesError ? <p role="alert">{servicesError}</p> : services.length === 0 ? <p>No services are currently published. Owner/Employee active karega to yahan dikhegi.</p> : services.map(service => { const photo = imageFor(service); return <button className="service-card" key={service.id} onClick={() => startBooking(service)}><span className="service-icon">{photo ? <img src={photo} alt={service.name} loading="lazy" /> : <Wrench size={25} />}</span><span className="service-name">{service.name}</span><span className="service-detail">{service.description || categoryLabel(service)}</span><span className="service-bottom"><span>{service.priceLabel === 'Price not published' ? 'Price not published' : <>Starting at <b>{service.priceLabel}</b></>}</span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>})}</div>
+          {servicesLoading ? <p>Loading published services…</p> : servicesError ? <p role="alert">{servicesError}</p> : services.length === 0 ? <p>No services are currently published. Owner/Employee active karega to yahan dikhegi.</p> : !selectedCategory ? <div className="service-category-grid" aria-label="Published service categories">{categories.map(category => { const rows = services.filter(service => categoryLabel(service) === category); return <button type="button" className="service-category-card" key={category} onClick={() => setSelectedCategory(category)}><img src={categoryPhoto(category, rows)} alt={category} loading="lazy" /><span className="service-category-overlay"><strong>{category}</strong><small>{rows.length} services · View all <ArrowRight size={14}/></small></span></button> })}</div> : <><div className="selected-category-heading"><div><span className="eyebrow">SERVICE CATEGORY</span><h3>{selectedCategory}</h3><p>{selectedServices.length} available services</p></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>← All categories</button></div><div className="service-grid">{selectedServices.map(service => { const photo = imageFor(service); return <button className="service-card" key={service.id} onClick={() => startBooking(service)}><span className="service-icon">{photo ? <img src={photo} alt={service.name} loading="lazy" /> : <Wrench size={25} />}</span><span className="service-name">{service.name}</span><span className="service-detail">{service.description || selectedCategory}</span><span className="service-bottom"><span>{service.priceLabel === 'Price not published' ? 'Price not published' : <>Starting at <b>{service.priceLabel}</b></>}</span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>})}</div></>}
         </section>
 
         <section className="how-section" id="how"><div className="section"><div className="section-heading"><div><span className="eyebrow">SIMPLE PROCESS</span><h2>Help is just a few<br />steps away.</h2></div><p>A clear, convenient journey from choosing a service to getting the work done.</p></div><div className="steps-grid"><div className="step"><span>01</span><CalendarDays /><h3>Choose a service</h3><p>Find the service your home needs and share a few details.</p></div><div className="step"><span>02</span><UserRound /><h3>Get connected</h3><p>Connect with a service professional for your request.</p></div><div className="step"><span>03</span><CheckCircle2 /><h3>Get it done</h3><p>Track the job journey and review the service experience.</p></div></div></div></section>
