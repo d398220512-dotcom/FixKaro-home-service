@@ -8,6 +8,7 @@ import {
   Building2, Menu
 } from 'lucide-react'
 import { serviceCatalog } from './data/serviceCatalog'
+import { requireOwnerSession } from './lib/pocketbase'
 import { type DepositEntry, REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR, getDepositSummary, validateDepositCollection, validateDepositRefund } from './domain/finance'
 import { loadOwnerSettings, saveOwnerSettings } from './services/ownerSettings'
 import { approveMechanicPriceProposal, changeOwnerPrice, loadPendingMechanicPriceProposals, loadPriceAuditHistory, rejectMechanicPriceProposal } from './services/pricing'
@@ -116,8 +117,6 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [search,setSearch]=useState('')
  const [notice,setNotice]=useState('PocketBase connection and Owner sign-in are required to load or save persistent settings.')
  const [preview,setPreview]=useState(false)
- const [rows,setRows]=useState(sampleRows)
- const [category,setCategory]=useState(serviceCatalog[0].name)
  const [managedCategories,setManagedCategories]=useState<Array<{id:string;name:string;categoryId:string;description?:string;isActive?:boolean;photo?:string}>>([])
  const [managedServices,setManagedServices]=useState<Array<{id:string;serviceId?:string;name:string;description?:string;price?:number;category?:string;file?:string;isActive?:boolean}>>([])
  const [newCategoryName,setNewCategoryName]=useState('')
@@ -129,15 +128,8 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [newServicePrice,setNewServicePrice]=useState('')
  const [newServicePhoto,setNewServicePhoto]=useState<File|null>(null)
  const [catalogBusy,setCatalogBusy]=useState(false)
- const [priceDrafts,setPriceDrafts]=useState<Record<string,string>>({})
- const [activePriceOverrides,setActivePriceOverrides]=useState<Record<string,number>>({})
  const [priceHistory,setPriceHistory]=useState<Array<{id:string;service:string;oldPrice:number;newPrice:number;scope:string;actor:string;at:string;status:string}>>([])
  const [mechanicPriceProposals,setMechanicPriceProposals]=useState<Array<{id:string;mechanicId:string;category:string;service:string;amount:number;reason:string;status:'pending'|'approved'|'rejected';createdAt:string}>>([])
- const [overrideMechanicId,setOverrideMechanicId]=useState('ME2001')
- const [overrideCategory,setOverrideCategory]=useState(serviceCatalog[0].name)
- const [overrideService,setOverrideService]=useState(serviceCatalog[0].subcategories[0].name)
- const [overrideAmount,setOverrideAmount]=useState('')
- const [newItem,setNewItem]=useState('')
  const [showMobileNav,setShowMobileNav]=useState(false)
  const [settingsRevision,setSettingsRevision]=useState(0)
  const [backendLoading,setBackendLoading]=useState(true)
