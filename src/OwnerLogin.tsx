@@ -95,7 +95,7 @@ export default function OwnerLogin() {
           </span>
         </label>
         {notice && <p role="alert" style={styles.notice}>{notice}</p>}
-        <button type="submit" disabled={busy} style={{...styles.submit,opacity:busy?.7:1}}>{busy ? 'Signing in…' : 'Secure Owner Sign In'}</button>
+        <button type="submit" disabled={busy} style={{...styles.submit,opacity:busy ? 0.7 : 1}}>{busy ? 'Signing in…' : 'Secure Owner Sign In'}</button>
       </form>
       <div style={styles.security}><LockKeyhole size={17}/><span>Owner access only. No public registration is available on this page.</span></div>
       <p style={styles.footnote}>This sign-in screen does not replace server-side access rules, rate limiting, or Cloudflare Access. Those controls must be configured and verified separately before production use.</p>
