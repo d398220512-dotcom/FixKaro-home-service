@@ -58,7 +58,6 @@ function PublicApp() {
         if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
         if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
         if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
-        if (categoriesResult.status === 'rejected') console.warn('FixKaro categories collection unavailable; using category names stored on services.', categoriesResult.reason)
       } catch (error) {
         if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
       } finally {
