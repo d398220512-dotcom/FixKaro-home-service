@@ -78,11 +78,16 @@ function PublicApp() {
   }
   const categoryLabel = (service: PublicService) => {
     const value = service.category
+    // Prefer the expanded PocketBase relation name. A relation ID must never
+    // become a second visible category beside its human-readable name.
+    const expandedName = service.expand?.category?.name
+    if (expandedName?.trim()) return expandedName.trim()
     if (typeof value === 'string') {
       const match = catalogCategories.find(item => item.id === value)
-      return match?.name || value || 'Other services'
+      return match?.name?.trim() || value || 'Other services'
     }
-    return service.expand?.category?.name || value?.name || catalogCategories.find(item => item.id === value?.id)?.name || 'Other services'
+    const relatedName = value?.name?.trim() || catalogCategories.find(item => item.id === value?.id)?.name?.trim()
+    return relatedName || 'Other services'
   }
   const categoryPhoto = (category: string, rows: PublicService[]) => {
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
