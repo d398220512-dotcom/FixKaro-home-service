@@ -38,9 +38,13 @@ export async function requestMechanicPayout(amountPaise: number) {
 }
 export async function loadOwnerFinanceSummary() {
   const { client } = requireRole('owner')
-  const summary = await client.send<{ companyBalancePaise: number; mechanicWallets: Array<{ mechanicId: string; balancePaise: number }> }>('/api/fixkaro/owner/finance/summary', { method: 'GET' })
+  const summary = await client.send<{ companyBalancePaise: number; companySharePercent: number; servicePartnerSharePercent: number; servicePartnerLedgerRowsRead: number; servicePartnerLedgerMayBeTruncated: boolean; mechanicWallets: Array<{ mechanicId: string; balancePaise: number }> }>('/api/fixkaro/owner/finance/summary', { method: 'GET' })
   return {
     companyBalancePaise: summary.companyBalancePaise,
+    companySharePercent: summary.companySharePercent,
+    servicePartnerSharePercent: summary.servicePartnerSharePercent,
+    servicePartnerLedgerRowsRead: summary.servicePartnerLedgerRowsRead,
+    servicePartnerLedgerMayBeTruncated: summary.servicePartnerLedgerMayBeTruncated,
     servicePartnerWallets: summary.mechanicWallets.map(wallet => ({
       servicePartnerId: wallet.mechanicId,
       balancePaise: wallet.balancePaise,
