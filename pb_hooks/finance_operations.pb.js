@@ -29,6 +29,16 @@ function fkFinanceDepositBalance(app,mechanicId) {
   const rows=app.findRecordsByFilter("mechanic_deposit_ledger","mechanic = {:m}","",10000,0,{m:mechanicId});
   return rows.reduce((sum,r)=>sum+(r.get("entryType")==="deposit"?1:-1)*r.get("amountPaise"),0);
 }
+function fkFinanceRequiredDeposit(app) {
+  const rows=app.findRecordsByFilter("app_settings", 'key = "global"', "", 1, 0);
+  if (!rows.length) return 200000;
+  const config = rows[0].get("config") || {};
+  const rupees = Number(config.securityDeposit);
+  if (!Number.isSafeInteger(rupees) || rupees < 0 || rupees > 10000000) {
+    throw new BadRequestError("Owner security deposit setting is invalid.");
+  }
+  return rupees * 100;
+}
 
 // Mechanic sees only their own earning wallet ledger and balance; deposit is deliberately excluded.
 routerAdd("GET","/api/fixkaro/finance/wallet/mine",(e)=>{
@@ -120,7 +130,7 @@ routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
     const row=new Record(tx.findCollectionByNameOrId("mechanic_deposit_ledger"));
     row.set("mechanic",mechanic);row.set("entryType",d.entryType);row.set("amountPaise",amount);
     row.set("reason",String(d.reason).slice(0,900));row.set("reference",String(d.reference).slice(0,150));row.set("recordedBy",e.auth.id);tx.save(row);
-    result={id:row.id,entryType:d.entryType,balancePaise:current+(d.entryType==="deposit"?amount:-amount),requiredPaise:200000};
+    result={id:row.id,entryType:d.entryType,balancePaise:current+(d.entryType==="deposit"?amount:-amount),requiredPaise:requiredPaise};
   });
   return e.json(200,result);
 },$apis.requireAuth());
@@ -203,5 +213,5 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
 routerAdd("GET","/api/fixkaro/mechanic/deposit/mine",(e)=>{
  fkFinanceRole(e,["mechanic"]);const rows=e.app.findRecordsByFilter("mechanic_deposit_ledger","mechanic = {:m}","-created",500,0,{m:e.auth.id});
  const balance=rows.reduce((sum,r)=>sum+(r.get("entryType")==="deposit"?1:-1)*r.get("amountPaise"),0);
- return e.json(200,{balancePaise:balance,requiredPaise:200000,entries:rows.map(r=>({id:r.id,entryType:r.get("entryType"),amountPaise:r.get("amountPaise"),reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")}))});
+ return e.json(200,{balancePaise:balance,requiredPaise:fkFinanceRequiredDeposit(e.app),entries:rows.map(r=>({id:r.id,entryType:r.get("entryType"),amountPaise:r.get("amountPaise"),reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")}))});
 },$apis.requireAuth());
