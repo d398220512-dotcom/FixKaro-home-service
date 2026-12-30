@@ -48,6 +48,7 @@ Suggested fields:
 - `amountPaise`: number, required, positive integer paise (₹2,000 = 200000 paise).
 - `reason`: text, required.
 - `reference`: text, required and unique for each collection/refund event.
+- Add a database-level unique index on `mechanic_deposit_ledger.reference`; the route-level duplicate lookup is not sufficient protection against simultaneous requests.
 - `recordedBy`: relation/text for the trusted Owner or server actor.
 - `created`: PocketBase creation timestamp.
 
@@ -58,6 +59,9 @@ Access rules:
 - No update/delete of ledger entries; corrections use a separately audited compensating entry through a trusted server process.
 
 Business rules:
+- The Owner entry route trims and validates the reason and receipt reference, limits the reason to 900 characters and the reference to 150 characters, rejects control characters in the reference, and accepts only positive integer paise amounts.
+- The route recalculates the refundable balance inside a transaction, rejects refunds above the current balance, rejects deposits above the current configured target, and rejects a duplicate receipt reference. A unique database index is still required to protect against concurrent duplicate submissions; transaction re-reads alone are not a substitute for the index.
+- Test concurrent duplicate deposit requests, concurrent refunds that together exceed the refundable balance, deposits that together exceed the configured target, invalid/oversized references, and refund-after-deposit balance/outstanding calculations. Confirm only one row is created for a reused reference. The Owner must independently verify the collection or refund receipt; this endpoint records the ledger entry and does not collect or transfer money.
 - The required target is read by the trusted finance hook from `app_settings` record `key = "global"`, field `config.securityDeposit`, in whole rupees. The hook converts it to integer paise for ledger checks.
 - If the global settings record or `securityDeposit` value is not present, the server falls back to ₹2,000 (200000 paise). A configured value must be a whole number from ₹0 through ₹10,000,000.
 - Partial collection may be recorded; outstanding amount is the current target minus the current refundable balance (verified deposits less refunds). A refund therefore increases the amount still outstanding.
