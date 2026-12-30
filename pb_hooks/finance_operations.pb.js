@@ -81,13 +81,12 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
     }
     if(ps==="customer_confirmed_cash"){
       const existing=tx.findRecordsByFilter("cash_reconciliations","booking = {:b}","",1,0,{b:b.id});
-      if(!existing.length){
-        const c=new Record(tx.findCollectionByNameOrId("cash_reconciliations"));
-        c.set("booking",b.id);c.set("mechanic",mechanic);c.set("recordedBy",e.auth.id);
-        c.set("grossAmountPaise",split.gross);c.set("companyCommissionPaise",split.company);
-        c.set("mechanicSharePaise",split.mechanic);c.set("companyRemittedPaise",0);
-        c.set("status","pending");c.set("reference","cash:"+b.id);c.set("note","Customer confirmed cash; Service Partner commission remittance pending.");tx.save(c);
-      }
+      if(existing.length)throw new BadRequestError("This cash booking has already been settled.");
+      const c=new Record(tx.findCollectionByNameOrId("cash_reconciliations"));
+      c.set("booking",b.id);c.set("mechanic",mechanic);c.set("recordedBy",e.auth.id);
+      c.set("grossAmountPaise",split.gross);c.set("companyCommissionPaise",split.company);
+      c.set("mechanicSharePaise",split.mechanic);c.set("companyRemittedPaise",0);
+      c.set("status","pending");c.set("reference","cash:"+b.id);c.set("note","Customer confirmed cash; Service Partner commission remittance pending.");tx.save(c);
     }
   });
   return e.json(200,{bookingId:b.id,grossAmountPaise:split.gross,companyCommissionPaise:split.company,mechanicSharePaise:split.mechanic,companySharePercent:split.companyShare,servicePartnerSharePercent:split.mechanicShare,settled:true,cashReconciliation:ps==="customer_confirmed_cash"?"pending":"not_required"});
