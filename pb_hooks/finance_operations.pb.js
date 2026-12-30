@@ -236,7 +236,7 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
     if(!row.get("mechanic"))throw new BadRequestError("Payout has no Service Partner account.");
     const duplicate=tx.findRecordsByFilter("payout_requests","providerReference = {:r} && id != {:id}","",1,0,{r:transferReference,id:row.id});
     if(duplicate.length)throw new BadRequestError("This transfer reference has already been used.");
-    const mechanic=row.get("mechanic"),amount=row.get("amountPaise");
+    const mechanic=row.get("mechanic");
     // Keep other open payout requests reserved before debiting this transfer.
     // This prevents one payout from consuming funds already committed to another request.
     const balance=fkFinanceBalance(tx,mechanic,"mechanic");
