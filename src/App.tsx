@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
+import OwnerLogin from './OwnerLogin'
 import MechanicPortal from './MechanicPortal'
 import CustomerPortal from './CustomerPortal'
 import CustomerBookService from './CustomerBookService'
@@ -172,4 +173,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
+export default function App() { if (window.location.hostname === 'owner.fixkaro.store') return <OwnerLogin />; const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
