@@ -127,7 +127,7 @@ routerAdd("GET","/api/fixkaro/owner/deposits",(e)=>{
     item.entries.push({id:r.id,entryType:type,amountPaise:amount,reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")});
   });
   return e.json(200,{requiredPaise,items:Object.keys(balances).map(id=>({
-    ...balances[id],outstandingPaise:Math.max(0,requiredPaise-balances[id].paidPaise)
+    ...balances[id],outstandingPaise:Math.max(0,requiredPaise-balances[id].balancePaise)
   }))});
 },$apis.requireAuth());
 
