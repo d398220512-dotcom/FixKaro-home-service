@@ -69,7 +69,7 @@ function PublicApp() {
         <section className="booking-band" id="booking">
           <div><span className="booking-kicker">GET STARTED</span><h2>What does your home need?</h2><p>Choose a service and your city to begin.</p></div>
           <div className="booking-controls">
-            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
+            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{serviceCatalog.flatMap(category => category.subcategories).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
             <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
           </div>
