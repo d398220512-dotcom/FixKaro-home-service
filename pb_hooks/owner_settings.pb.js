@@ -11,6 +11,34 @@ function fkOwnerSettingsValidate(config) {
   const allowed = ["brandName","tagline","primary","secondary","background","text","companyShare","servicePartnerShare","securityDeposit","visitingCharge","taxRate","bookingWindow","cancellationHours","supportEmail","supportPhone","currency","defaultCity","defaultCountry","languages","allowCash","allowOnline","requireServicePartnerApproval","requireArrivalOtp","requireCompletionOtp"];
   const keys = Object.keys(config);
   if (keys.length > allowed.length || keys.some(key => allowed.indexOf(key) < 0)) throw new BadRequestError("Settings contain an unsupported field.");
+  const textLimits = { brandName: 100, tagline: 200, supportEmail: 254, supportPhone: 40, currency: 30, defaultCity: 100, defaultCountry: 100, languages: 200 };
+  for (const key in textLimits) {
+    if (Object.prototype.hasOwnProperty.call(config, key) &&
+        (typeof config[key] !== "string" || config[key].length > textLimits[key])) {
+      throw new BadRequestError("Invalid text value for " + key + ".");
+    }
+  }
+  for (const key of ["primary", "secondary", "background", "text"]) {
+    if (Object.prototype.hasOwnProperty.call(config, key) &&
+        (typeof config[key] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(config[key]))) {
+      throw new BadRequestError("Color settings must use six-digit hexadecimal values.");
+    }
+  }
+  for (const key of ["allowCash", "allowOnline", "requireServicePartnerApproval", "requireArrivalOtp", "requireCompletionOtp"]) {
+    if (Object.prototype.hasOwnProperty.call(config, key) && typeof config[key] !== "boolean") {
+      throw new BadRequestError("Invalid boolean value for " + key + ".");
+    }
+  }
+  for (const key of ["visitingCharge", "bookingWindow", "cancellationHours"]) {
+    if (Object.prototype.hasOwnProperty.call(config, key) &&
+        (!Number.isSafeInteger(config[key]) || config[key] < 0 || config[key] > 10000000)) {
+      throw new BadRequestError("Invalid whole-number value for " + key + ".");
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(config, "taxRate") &&
+      (typeof config.taxRate !== "number" || !Number.isFinite(config.taxRate) || config.taxRate < 0 || config.taxRate > 100)) {
+    throw new BadRequestError("Tax rate must be a number from 0 to 100.");
+  }
   if (!Number.isSafeInteger(config.companyShare) || config.companyShare < 0 || config.companyShare > 100 || !Number.isSafeInteger(config.servicePartnerShare) || config.servicePartnerShare < 0 || config.servicePartnerShare > 100 || config.companyShare + config.servicePartnerShare !== 100) throw new BadRequestError("Company and Service Partner commission shares must be whole numbers totaling 100%.");
   if (!Number.isSafeInteger(config.securityDeposit) || config.securityDeposit < 0 || config.securityDeposit > 10000000) throw new BadRequestError("Security deposit must be a whole rupee amount from ₹0 to ₹10,000,000.");
   if (JSON.stringify(config).length > 64000) throw new BadRequestError("Settings payload is too large.");
