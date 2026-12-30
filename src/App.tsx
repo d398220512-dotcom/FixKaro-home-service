@@ -96,7 +96,18 @@ function PublicApp() {
     const media = servicePhotos.find(item => item.mediaType === 'service' && item.title.trim().toLowerCase() === name) || servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category)
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
     if (pocketbase && service.file) return pocketbase.files.getURL(service, service.file)
-    return service.image_url || service.url || service.image || service.photo || ''
+    const supplied = service.image_url || service.url || service.image || service.photo
+    if (supplied) return supplied
+    const serviceName = name
+    if (/ro|water.?purif|water.?filter/.test(serviceName)) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (/wash|laundry/.test(serviceName)) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+    if (/refrigerat|fridge/.test(serviceName)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+    if (/plumb|pipe|tap|leak/.test(serviceName)) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+    if (/electric|wiring|switch|fan/.test(serviceName)) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+    if (/carpent|wood|furniture/.test(serviceName)) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+    if (/paint/.test(serviceName)) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (/clean|deep.?clean/.test(serviceName)) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    return categoryFallbackPhoto(category)
   }
 
   return (
