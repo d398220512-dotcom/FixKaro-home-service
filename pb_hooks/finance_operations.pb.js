@@ -7,9 +7,15 @@ function fkFinancePositive(value, label) {
   if (!Number.isSafeInteger(value) || value <= 0) throw new BadRequestError(label + " must be a positive integer amount in paise.");
   return value;
 }
-function fkFinanceSplit(gross) {
+function fkFinanceSplit(gross, app) {
   fkFinancePositive(gross, "Gross amount");
-  const company = Math.round(gross * 2000 / 10000);
+  const settings = app.findRecordsByFilter("app_settings", 'key = "global"', "", 1, 0);
+  const config = settings.length ? (settings[0].get("config") || {}) : {};
+  const configuredShare = config.companyShare === undefined ? 20 : Number(config.companyShare);
+  if (!Number.isSafeInteger(configuredShare) || configuredShare < 0 || configuredShare > 100) {
+    throw new BadRequestError("Owner commission setting is invalid.");
+  }
+  const company = Math.round(gross * configuredShare / 100);
   return { gross: gross, company: company, mechanic: gross - company };
 }
 function fkFinanceLedger(app, userId, walletType, entryType, amount, reference, sourceType, sourceId, description) {
@@ -66,7 +72,7 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
   const ps=String(b.get("paymentStatus")||"");
   if(ps!=="customer_confirmed_cash"&&ps!=="paid")throw new BadRequestError("Payment must be verified before settlement.");
   const mechanic=b.get("mechanic");if(!mechanic)throw new BadRequestError("Booking has no assigned mechanic.");
-  const split=fkFinanceSplit(b.get("paidAmountPaise")||b.get("agreedAmountPaise"));
+  const split=fkFinanceSplit(b.get("paidAmountPaise")||b.get("agreedAmountPaise"),e.app);
   e.app.runInTransaction(tx=>{
     if(ps==="paid"){
       // Online payment: both shares become ledger balances after confirmed receipt.
