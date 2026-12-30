@@ -92,8 +92,8 @@ function PublicApp() {
   const categoryPhoto = (category: string, rows: PublicService[]) => {
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
-    const firstServicePhoto = rows.map(imageFor).find(Boolean)
-    if (firstServicePhoto) return firstServicePhoto
+    // Use a category-specific fallback before service uploads: one broken
+    // service image must not leave the whole category card without a photo.
     const name = category.toLowerCase()
     if (name.includes('ac')) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
     if (name.includes('refrigerator')) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
@@ -104,6 +104,8 @@ function PublicApp() {
     if (name.includes('carpent')) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
     if (name.includes('paint')) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
     if (name.includes('clean')) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    const firstServicePhoto = rows.map(imageFor).find(Boolean)
+    if (firstServicePhoto) return firstServicePhoto
     return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
   }
   const normalizeCategory = (value: string) => value.normalize('NFKC').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('en-IN')
@@ -116,7 +118,6 @@ function PublicApp() {
     map.set(key, entry)
     return map
   }, new Map<string, { name: string; services: PublicService[] }>()).values()).sort((a,b) => a.name.localeCompare(b.name))
-  const categories = categoryEntries.map(entry => entry.name)
   const selectedServices = services.filter(service => normalizeCategory(categoryLabel(service)) === normalizeCategory(selectedCategory))
 
   const imageFor = (service: PublicService) => {
