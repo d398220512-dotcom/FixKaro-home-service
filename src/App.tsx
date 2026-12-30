@@ -3,6 +3,7 @@ import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
 import CustomerPortal from './CustomerPortal'
 import CustomerBookService from './CustomerBookService'
+import OwnerLogin from './OwnerLogin'
 import { useEffect } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
@@ -213,4 +214,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
+export default function App() { const path = window.location.pathname; if (window.location.hostname === 'owner.fixkaro.store') return <OwnerLogin />; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
