@@ -141,12 +141,17 @@ routerAdd("POST","/api/fixkaro/mechanic/payouts/request",(e)=>{
 // Owner approves or rejects a payout request. Actual bank/UPI transfer is not claimed here.
 routerAdd("POST","/api/fixkaro/owner/payouts/{id}/review",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{decision:"",reason:""});
-  const row=e.app.findRecordById("payout_requests",e.request.pathValue("id"));
-  if(row.get("status")!=="requested")throw new BadRequestError("Only new payout requests can be reviewed.");
   if(d.decision!=="approve"&&d.decision!=="reject")throw new BadRequestError("Decision must be approve or reject.");
-  row.set("status",d.decision==="approve"?"approved":"rejected");row.set("reviewedBy",e.auth.id);
-  if(d.decision==="reject")row.set("failureReason",String(d.reason||"Rejected by Owner").slice(0,900));
-  e.app.save(row);return e.json(200,{id:row.id,status:row.get("status")});
+  let result;
+  e.app.runInTransaction(tx=>{
+    // Re-read the request in the transaction and permit only one requested -> reviewed transition.
+    const row=tx.findRecordById("payout_requests",e.request.pathValue("id"));
+    if(row.get("status")!=="requested")throw new BadRequestError("Only new payout requests can be reviewed.");
+    row.set("status",d.decision==="approve"?"approved":"rejected");row.set("reviewedBy",e.auth.id);
+    if(d.decision==="reject")row.set("failureReason",String(d.reason||"Rejected by Owner").slice(0,900));
+    tx.save(row);result={id:row.id,status:row.get("status")};
+  });
+  return e.json(200,result);
 },$apis.requireAuth());
 
 
