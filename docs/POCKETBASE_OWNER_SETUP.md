@@ -103,7 +103,7 @@ Trusted server-side Owner approval operation:
 6. Customer pricing must resolve the latest effective approved record; a mechanic-specific record takes precedence over the global catalog price. Never expose superseded prices as current.
 7. At booking confirmation, the trusted booking API copies the selected approved amount and price record ID into an immutable booking price snapshot. Later catalog changes must not alter that booking.
 
-The current `src/services/pricing.ts` client service supports authenticated reads and mechanic proposal submission only. Approval and booking-snapshot writes intentionally fail closed until a trusted server endpoint is implemented. The frontend service is not a substitute for PocketBase collection rules, server hooks, transactions or integration tests.
+`src/services/pricing.ts` now calls the trusted routes listed below for Service Partner proposals, Owner price changes and proposal review. The booking price-snapshot function is available for integration with a real confirmed-booking flow; the current demo booking form is not yet that flow. The frontend service is not a substitute for PocketBase collection rules, server hooks, transactions or integration tests.
 
 
 ## Pricing API collections — required before enabling live pricing
@@ -149,12 +149,12 @@ The existing collection must allow the trusted hook to append `actor`, `action`,
 The web client now calls these routes for Owner price changes, mechanic proposals and approval/rejection. Customer booking UI reads only the active approved price endpoint. The snapshot client function is ready for the booking confirmation flow, but the existing demo booking form is not yet a real confirmed-booking flow.
 
 ## Deployment and verification sequence
-1. Confirm the PocketBase version and the actual auth collection/relation IDs.
+1. Confirm the deployed PocketBase server version and the actual auth collection/relation IDs. The frontend dependency version does not establish the server version.
 2. Create the collections/fields/indexes above and set restrictive API rules.
 3. Back up the PocketBase database.
 4. Copy `pb_hooks/pricing.pb.js` beside the PocketBase executable into `pb_hooks/`.
 5. Restart PocketBase and inspect server logs for hook parse/load errors.
-6. Configure `VITE_POCKETBASE_URL` and test with separate Owner, Mechanic and Customer accounts.
+6. Configure `VITE_POCKETBASE_URL` and test with separate Owner, Service Partner (legacy role value `mechanic`) and Customer accounts.
 7. Test Owner global price change, mechanic-specific price change, mechanic proposal, approval, rejection, customer filtering, superseding and immutable confirmed-booking snapshots.
 8. Verify that direct browser CRUD attempts against price_records and booking_price_snapshots are denied.
 9. Verify audit rows for every price change and review.
