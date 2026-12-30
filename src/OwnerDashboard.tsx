@@ -8,7 +8,7 @@ import {
   Building2, Menu
 } from 'lucide-react'
 import { serviceCatalog } from './data/serviceCatalog'
-import { type DepositEntry, REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR, getDepositSummary, validateDepositCollection, validateDepositRefund } from './domain/finance'
+import { REQUIRED_MECHANIC_DEPOSIT_PAISE, formatINR } from './domain/finance'
 import { loadOwnerSettings, saveOwnerSettings } from './services/ownerSettings'
 import { approveMechanicPriceProposal as approveServicePartnerPriceProposal, changeOwnerPrice, loadPendingMechanicPriceProposals as loadPendingServicePartnerPriceProposals, loadPriceAuditHistory, rejectMechanicPriceProposal as rejectServicePartnerPriceProposal } from './services/pricing'
 import OwnerDispatchPanel from './OwnerDispatchPanel'
