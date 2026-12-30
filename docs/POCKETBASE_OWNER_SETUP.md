@@ -67,6 +67,17 @@ Business rules:
 - Maintain an auditable reference for every deposit/refund; do not infer payment success from a browser button click.
 - A Service Partner is deposit-complete only when the verified collected balance reaches the current Owner-configured target. Any operational rule that blocks job acceptance pending deposit must be enforced server-side and explicitly configured.
 
+
+### Owner deposit ledger API
+
+The finance hook exposes `GET /api/fixkaro/owner/deposits` to authenticated Owner accounts only. It returns the current configured target and per-Service-Partner totals (verified deposits, refunds, refundable balance, outstanding amount) with the ledger entries needed by the Owner dashboard. The endpoint is read-only; collection and refund entries are written through `POST /api/fixkaro/owner/mechanics/{id}/deposit-entry` after the Owner independently verifies the receipt.
+
+The Owner dashboard loads this ledger on entry and provides a manual refresh. It does not invent a Service Partner ID or show local sample ledger entries. The API returns internal relation IDs because the current ledger schema only guarantees a relation to the user record; a display name can be joined only after the actual account/profile schema is confirmed.
+
+For the `mechanic_deposit_ledger` collection, create a unique database index on `reference` (for example, a unique index over the `reference` field) in addition to the field's required validation. The hook also checks for an existing reference inside its transaction, but the database unique index is the final protection against simultaneous duplicate submissions. Keep Owner list/view access restricted to Owner accounts and lock all client-side create/update/delete rules.
+
+The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history.
+
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
 - Keep payment credentials, SMS secrets, admin credentials and server tokens out of browser code and environment variables prefixed with `VITE_`.
