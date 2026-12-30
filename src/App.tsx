@@ -104,17 +104,17 @@ function PublicApp() {
     // Use a category-specific fallback before service uploads: one broken
     // service image must not leave the whole category card without a photo.
     const name = category.toLowerCase()
-    // Distinct category-specific photos; prefer Owner-uploaded PocketBase media above.
-    if (name.includes('ac')) return 'https://images.unsplash.com/photo-1631545806609-7b3f2b7b8f5d?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('home cleaning')) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('ro') || name.includes('water purifier')) return 'https://images.unsplash.com/photo-1624953587687-daf255b6b80a?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('washing')) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('refrigerator')) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('electric')) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('plumb')) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('carpent')) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('paint')) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=1000&q=85'
-    if (name.includes('other home repairs')) return 'https://images.unsplash.com/photo-1581783898377-1c85bf937427?auto=format&fit=crop&w=1000&q=85'
+    // Real, category-matched service photographs. Owner-uploaded PocketBase images remain the first priority.
+    if (name.includes('ac')) return 'https://perfectrefrigeratorservice.in/images/ac.png'
+    if (name.includes('home cleaning')) return 'https://www.mydearmaid.com/service_regular_cleaning.png'
+    if (name.includes('ro') || name.includes('water purifier')) return 'https://unclejoyrepairteam.in/img/ro-water-purifier-complete-service.webp'
+    if (name.includes('washing')) return 'https://www.omnigoods.shop/cdn/shop/files/361_a29b48dc-55a4-4716-89b0-9a13b3ebf6cc.jpg?v=1774270819&width=1445'
+    if (name.includes('refrigerator')) return 'https://www.servisrandevuhatti.com.tr/img/buzdolabi-1.png'
+    if (name.includes('electric')) return 'https://urbanservv.in/images/services/electrical_repair.png'
+    if (name.includes('plumb')) return 'https://urbanservv.in/images/services/plumbing.png'
+    if (name.includes('carpent')) return 'https://assets.nobroker.in/hs-new/HEADER_IMG_CARPENTER.webp'
+    if (name.includes('paint')) return 'https://hamarapainter.com/storage/admin/blog/image/why-choose-a-certified-trained-painter-our-training-quality-checklist_17575225732563.png'
+    if (name.includes('other home repairs')) return 'https://s3-ap-southeast-1.amazonaws.com/urbanclap-prod/images/growth/luminosity/1653891562681-1e2e42.jpeg'
     const firstServicePhoto = rows.map(imageFor).find(Boolean)
     if (firstServicePhoto) return firstServicePhoto
     return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
