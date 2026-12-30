@@ -112,6 +112,9 @@ routerAdd("POST", "/api/fixkaro/prices/{id}/approve", (e) => {
   if (!Number.isFinite(Date.parse(effectiveAt))) throw new BadRequestError("Invalid effective date.");
   e.app.runInTransaction((txApp) => {
     const current = txApp.findRecordById("price_records", proposal.id);
+    if (current.get("source") !== "mechanic" || current.get("status") !== "pending") {
+      throw new BadRequestError("This Service Partner proposal has already been reviewed.");
+    }
     current.set("status", "approved");
     current.set("approvedBy", e.auth.id);
     current.set("effectiveAt", effectiveAt);
@@ -132,6 +135,9 @@ routerAdd("POST", "/api/fixkaro/prices/{id}/reject", (e) => {
   }
   e.app.runInTransaction((txApp) => {
     const current = txApp.findRecordById("price_records", proposal.id);
+    if (current.get("source") !== "mechanic" || current.get("status") !== "pending") {
+      throw new BadRequestError("This Service Partner proposal has already been reviewed.");
+    }
     current.set("status", "rejected");
     txApp.save(current);
     fkCreateAudit(txApp, e.auth.id, "price.mechanic_rejected", current.id,
