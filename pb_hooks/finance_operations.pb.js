@@ -112,6 +112,25 @@ routerAdd("POST","/api/fixkaro/owner/cash-reconciliation/{id}/record",(e)=>{
   return e.json(200,result);
 },$apis.requireAuth());
 
+// Owner-only view of the complete refundable deposit ledger. No browser-side collection writes.
+routerAdd("GET","/api/fixkaro/owner/deposits",(e)=>{
+  fkFinanceRole(e,["owner"]);
+  const rows=e.app.findRecordsByFilter("mechanic_deposit_ledger","","-created",10000,0);
+  const requiredPaise=fkFinanceRequiredDeposit(e.app);
+  const balances={};
+  rows.forEach(r=>{
+    const id=r.get("mechanic");
+    if(!balances[id])balances[id]={servicePartnerId:id,paidPaise:0,refundedPaise:0,balancePaise:0,entries:[]};
+    const item=balances[id],amount=r.get("amountPaise"),type=r.get("entryType");
+    if(type==="deposit")item.paidPaise+=amount;else item.refundedPaise+=amount;
+    item.balancePaise=item.paidPaise-item.refundedPaise;
+    item.entries.push({id:r.id,entryType:type,amountPaise:amount,reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")});
+  });
+  return e.json(200,{requiredPaise,items:Object.keys(balances).map(id=>({
+    ...balances[id],outstandingPaise:Math.max(0,requiredPaise-balances[id].paidPaise)
+  }))});
+},$apis.requireAuth());
+
 // Owner records deposit only after independently verifying the collection/refund receipt.
 // Deposit ledger is separate from both wallets and is immutable.
 routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
