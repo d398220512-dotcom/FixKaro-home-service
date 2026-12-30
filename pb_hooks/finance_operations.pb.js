@@ -108,15 +108,21 @@ routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{entryType:"deposit",amountPaise:0,reason:"",reference:""});
   const mechanic=e.request.pathValue("id"),amount=fkFinancePositive(d.amountPaise,"Deposit amount");
   if(["deposit","refund"].indexOf(d.entryType)<0||!String(d.reason||"").trim()||!String(d.reference||"").trim())throw new BadRequestError("Entry type, reason and verified receipt reference are required.");
-  const current=fkFinanceDepositBalance(e.app,mechanic);
-  if(d.entryType==="deposit"&&current+amount>200000)throw new BadRequestError("Total security deposit cannot exceed ₹2,000.");
-  if(d.entryType==="refund"&&amount>current)throw new BadRequestError("Refund cannot exceed the refundable deposit balance.");
-  const duplicate=e.app.findRecordsByFilter("mechanic_deposit_ledger","reference = {:r}","",1,0,{r:d.reference});
-  if(duplicate.length)throw new BadRequestError("This deposit reference has already been recorded.");
-  const row=new Record(e.app.findCollectionByNameOrId("mechanic_deposit_ledger"));
-  row.set("mechanic",mechanic);row.set("entryType",d.entryType);row.set("amountPaise",amount);
-  row.set("reason",String(d.reason).slice(0,900));row.set("reference",String(d.reference).slice(0,150));row.set("recordedBy",e.auth.id);e.app.save(row);
-  return e.json(200,{id:row.id,entryType:d.entryType,balancePaise:current+(d.entryType==="deposit"?amount:-amount),requiredPaise:200000});
+  let result;
+  e.app.runInTransaction(tx=>{
+    // Recalculate the refundable balance and check duplicate receipt references
+    // inside the transaction to avoid stale-balance collection/refund decisions.
+    const current=fkFinanceDepositBalance(tx,mechanic);
+    if(d.entryType==="deposit"&&current+amount>200000)throw new BadRequestError("Total security deposit cannot exceed ₹2,000.");
+    if(d.entryType==="refund"&&amount>current)throw new BadRequestError("Refund cannot exceed the refundable deposit balance.");
+    const duplicate=tx.findRecordsByFilter("mechanic_deposit_ledger","reference = {:r}","",1,0,{r:String(d.reference).slice(0,150)});
+    if(duplicate.length)throw new BadRequestError("This deposit reference has already been recorded.");
+    const row=new Record(tx.findCollectionByNameOrId("mechanic_deposit_ledger"));
+    row.set("mechanic",mechanic);row.set("entryType",d.entryType);row.set("amountPaise",amount);
+    row.set("reason",String(d.reason).slice(0,900));row.set("reference",String(d.reference).slice(0,150));row.set("recordedBy",e.auth.id);tx.save(row);
+    result={id:row.id,entryType:d.entryType,balancePaise:current+(d.entryType==="deposit"?amount:-amount),requiredPaise:200000};
+  });
+  return e.json(200,result);
 },$apis.requireAuth());
 
 // Mechanic requests payout only from positive earned wallet balance; refundable deposit is never considered.
