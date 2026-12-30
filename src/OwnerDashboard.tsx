@@ -56,19 +56,6 @@ const initialConfig = {
  languages:'English, Hindi, Telugu', allowCash:true, allowOnline:true,
  requireServicePartnerApproval:true, requireArrivalOtp:true, requireCompletionOtp:true
 }
-const sampleRows:Record<string,string[][]> = {
- Bookings:[],
- Customers:[],
- 'Service Partners':[],
- 'Employees & Roles':[],
- 'Payments & Wallets':[],
- 'Security Deposits':[],
- 'Payouts & Refunds':[],
- 'Cancellations & Disputes':[],
- 'Offers & Referrals':[],
- 'Service Areas & Locations':[],
- 'Audit Logs & Versions':[]
-}
 const columns:Record<string,string[]> = {
  Bookings:['Booking ID','Service','Customer','City','Schedule','Status'],
  Customers:['Customer ID','Name','Email','City','Account'],
