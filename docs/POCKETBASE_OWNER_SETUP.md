@@ -6,6 +6,17 @@ Copy `.env.example` to `.env.local` and set `VITE_POCKETBASE_URL` to the HTTPS U
 ## Required authenticated account model
 The authenticated Owner account must expose a `role` field with the exact value `owner`. Do not provide public Owner signup. Create the first Owner account through a trusted server-side/admin setup process, then use the normal authenticated session in the app.
 
+## Owner access-control deployment checklist
+
+- Keep the `users` auth collection closed to public self-registration. Create exactly one Owner account manually through a trusted PocketBase admin/server process; do not add a public Owner signup route or UI.
+- Do not allow clients to change their own `role` field. Lock role updates to a trusted admin process. The Owner account must have the exact server-side role value `owner`.
+- Configure the Owner auth collection's list/view rules to expose only the minimum required account data. Do not grant general users the ability to list Owner accounts. Configure create/update/delete rules to prevent public account creation, privilege escalation, or deletion of the Owner account.
+- Every Owner API route must call `$apis.requireAuth()` and independently check `e.auth.get("role") === "owner"` on the server. The React route/hostname check and client-side `authorized` state are navigation conveniences, not security boundaries. Verify this for settings, finance, payout, deposit, cash reconciliation and price-management routes.
+- Put `owner.fixkaro.store` behind Cloudflare Access with an allow policy for the Owner's verified identity only. Require MFA/passkey at the identity provider and block bypass paths to the origin; verify direct-origin access is not publicly reachable.
+- Configure rate limiting and abuse protection for PocketBase auth endpoints at the edge/server. Use generic login errors, HTTPS only, secure session/token handling, and a tested recovery procedure. The current Owner login screen is email/password only; it does not implement passkey/2FA or rate limiting.
+- Keep offline recovery codes in a secure location accessible to the Owner only. Test account recovery and emergency lockout without weakening the one-Owner policy.
+- Before production, test unauthenticated, Customer, Service Partner, and Owner sessions against every Owner endpoint; attempt role-field self-promotion and direct collection writes; verify all are denied. Also test Cloudflare Access bypass and login rate limits.
+
 ## Collections used by the Owner settings service
 
 ### `app_settings`
