@@ -58,8 +58,11 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
   const mechanic=b.get("mechanic");if(!mechanic)throw new BadRequestError("Booking has no assigned mechanic.");
   const split=fkFinanceSplit(b.get("paidAmountPaise")||b.get("agreedAmountPaise"));
   e.app.runInTransaction(tx=>{
-    fkFinanceLedger(tx,e.auth.id,"company","credit",split.company,"booking:"+b.id+":company","booking",b.id,"20% FixKaro commission");
-    fkFinanceLedger(tx,mechanic,"mechanic","credit",split.mechanic,"booking:"+b.id+":mechanic","booking",b.id,"80% mechanic earning");
+    if(ps==="paid"){
+      // Online payment: both shares become ledger balances after confirmed receipt.
+      fkFinanceLedger(tx,e.auth.id,"company","credit",split.company,"booking:"+b.id+":company","booking",b.id,"20% FixKaro commission");
+      fkFinanceLedger(tx,mechanic,"mechanic","credit",split.mechanic,"booking:"+b.id+":mechanic","booking",b.id,"80% Service Partner earning");
+    }
     if(ps==="customer_confirmed_cash"){
       const existing=tx.findRecordsByFilter("cash_reconciliations","booking = {:b}","",1,0,{b:b.id});
       if(!existing.length){
@@ -67,7 +70,7 @@ routerAdd("POST","/api/fixkaro/owner/bookings/{id}/settle",(e)=>{
         c.set("booking",b.id);c.set("mechanic",mechanic);c.set("recordedBy",e.auth.id);
         c.set("grossAmountPaise",split.gross);c.set("companyCommissionPaise",split.company);
         c.set("mechanicSharePaise",split.mechanic);c.set("companyRemittedPaise",0);
-        c.set("status","pending");c.set("reference","cash:"+b.id);c.set("note","Customer confirmed cash; mechanic remittance pending.");tx.save(c);
+        c.set("status","pending");c.set("reference","cash:"+b.id);c.set("note","Customer confirmed cash; Service Partner commission remittance pending.");tx.save(c);
       }
     }
   });
@@ -88,6 +91,9 @@ routerAdd("POST","/api/fixkaro/owner/cash-reconciliation/{id}/record",(e)=>{
     row.set("status",next===row.get("companyCommissionPaise")?"reconciled":"partially_remitted");
     row.set("note",String(d.note||"").slice(0,900));if(next===row.get("companyCommissionPaise"))row.set("reconciledAt",new Date().toISOString());
     tx.save(row);
+    // Recognize the commission in the company wallet only when cash is actually received.
+    fkFinanceLedger(tx,e.auth.id,"company","credit",amount,
+      "cash-remittance:"+row.id+":"+next,"cash_reconciliation",row.id,"Cash commission remittance received");
   });
   return e.json(200,{id:c.id,companyRemittedPaise:c.get("companyRemittedPaise")+amount,outstandingPaise:due-amount,status:due===amount?"reconciled":"partially_remitted"});
 },$apis.requireAuth());
