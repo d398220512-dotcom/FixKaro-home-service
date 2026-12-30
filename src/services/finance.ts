@@ -89,3 +89,16 @@ export async function completeOwnerPayout(id: string, transferReference: string)
     method: 'POST', body: { transferReference },
   })
 }
+
+export type OwnerDepositAccount = {
+  servicePartnerId: string
+  paidPaise: number
+  refundedPaise: number
+  balancePaise: number
+  outstandingPaise: number
+  entries: Array<{id:string;entryType:'deposit'|'refund';amountPaise:number;reason:string;reference:string;created?:string}>
+}
+export async function loadOwnerDeposits() {
+  const { client } = requireRole('owner')
+  return client.send<{requiredPaise:number;items:OwnerDepositAccount[]}>('/api/fixkaro/owner/deposits',{method:'GET'})
+}
