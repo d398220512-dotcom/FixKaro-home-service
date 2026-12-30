@@ -6,6 +6,7 @@ import CustomerBookService from './CustomerBookService'
 import { useEffect } from 'react'
 import { pocketbase } from './lib/pocketbase'
 import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
+import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
@@ -103,15 +104,17 @@ function PublicApp() {
     // Use a category-specific fallback before service uploads: one broken
     // service image must not leave the whole category card without a photo.
     const name = category.toLowerCase()
-    if (name.includes('ac')) return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('refrigerator')) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('washing')) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('electric')) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('plumb')) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('ro') || name.includes('water purifier')) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('ac')) return 'https://www.aerocooljaipur.in/technician.png'
+    if (name.includes('refrigerator')) return 'https://new-super-cool-sales-service-bopal.odoo.com/web/image/707-08f9a1c8/WhatsApp%20Image%202026-02-20%20at%202.59.42%20PM.webp'
+    if (name.includes('washing')) return 'https://egiteknik.com/assets/images/teknisi-asia-2.png'
+    if (name.includes('electric')) return 'https://images.squarespace-cdn.com/content/v1/68b4a8ac9f50c3175b2b4594/7c3a260b-8431-4801-8e98-a045f04d9d2a/light%2Bswitch%2Binstallation'
+    if (name.includes('plumb')) return 'https://tranquilidadencasa.com/_next/image?q=75&url=%2Fimages%2Fjobs%2Ffontaneria-1.webp&w=3840'
+    if (name.includes('ro') || name.includes('water purifier')) return 'https://unclejoyrepairteam.in/img/ro-water-purifier-complete-service.webp'
     if (name.includes('carpent')) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
-    if (name.includes('paint')) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('paint')) return 'https://www.prodestravaux.com/public/assets/uploads/peinture-salon.jpg'
     if (name.includes('clean')) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    if (name.includes('carpent')) return 'https://keydoorframerepair.com/photo/keydoorframerepair-com/interior-door-repair-lg-936d1d-7.jpg'
+    if (name.includes('other home repairs')) return 'https://multiserwis.pro/assets/img/home-repair-human-service.png'
     const firstServicePhoto = rows.map(imageFor).find(Boolean)
     if (firstServicePhoto) return firstServicePhoto
     return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
@@ -119,11 +122,16 @@ function PublicApp() {
   const normalizeCategory = (value: string) => value.normalize('NFKC').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('en-IN')
   const categoryEntries = (() => {
     const grouped = new Map<string, { name: string; services: PublicService[] }>()
-    // Active Owner-managed categories drive the homepage cards.
-    for (const item of catalogCategories) {
+    // Show the complete standard category set once, then append any extra Owner-managed categories.
+    for (const item of serviceCatalog) {
       const name = item.name.trim()
+      const key = normalizeCategory(categoryLabel({id:'',name,category:name}))
+      if (key && !grouped.has(key)) grouped.set(key, { name: item.name, services: [] })
+    }
+    for (const item of catalogCategories) {
+      const name = categoryLabel({id:'',name:item.name,category:item.name}).trim()
       const key = normalizeCategory(name)
-      if (key) grouped.set(key, { name, services: [] })
+      if (key && !grouped.has(key)) grouped.set(key, { name, services: [] })
     }
     for (const service of services) {
       const name = categoryLabel(service).trim()
