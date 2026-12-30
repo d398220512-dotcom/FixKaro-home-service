@@ -232,6 +232,6 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
 
 routerAdd("GET","/api/fixkaro/mechanic/deposit/mine",(e)=>{
  fkFinanceRole(e,["mechanic"]);const rows=e.app.findRecordsByFilter("mechanic_deposit_ledger","mechanic = {:m}","-created",500,0,{m:e.auth.id});
- const balance=rows.reduce((sum,r)=>sum+(r.get("entryType")==="deposit"?1:-1)*r.get("amountPaise"),0);
+ const balance=fkFinanceDepositBalance(e.app,e.auth.id);
  return e.json(200,{balancePaise:balance,requiredPaise:fkFinanceRequiredDeposit(e.app),entries:rows.map(r=>({id:r.id,entryType:r.get("entryType"),amountPaise:r.get("amountPaise"),reason:r.get("reason"),reference:r.get("reference"),created:r.get("created")}))});
 },$apis.requireAuth());
