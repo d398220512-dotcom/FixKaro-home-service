@@ -102,9 +102,17 @@ routerAdd("POST","/api/fixkaro/owner/cash-reconciliation/{id}/record",(e)=>{
     // Re-read and validate inside the transaction so concurrent remittance requests
     // cannot both spend the same outstanding commission balance.
     const row=tx.findRecordById("cash_reconciliations",c.id);
-    const due=row.get("companyCommissionPaise")-row.get("companyRemittedPaise");
+    const commission=row.get("companyCommissionPaise"),remitted=row.get("companyRemittedPaise");
+    if(row.get("status")!=="pending"&&row.get("status")!=="partially_remitted") {
+      throw new BadRequestError("Only pending or partially remitted cash reconciliations can accept another remittance.");
+    }
+    if(!Number.isSafeInteger(commission)||commission<=0||!Number.isSafeInteger(remitted)||remitted<0||remitted>=commission) {
+      throw new BadRequestError("Cash reconciliation totals are invalid or already fully remitted.");
+    }
+    const due=commission-remitted;
     if(amount>due)throw new BadRequestError("Remittance cannot exceed the outstanding company commission.");
-    const next=row.get("companyRemittedPaise")+amount;
+    const next=remitted+amount;
+    if(!Number.isSafeInteger(next)||next>commission)throw new BadRequestError("Remittance total is invalid.");
     row.set("companyRemittedPaise",next);
     row.set("status",next===row.get("companyCommissionPaise")?"reconciled":"partially_remitted");
     row.set("note",String(d.note||"").slice(0,900));if(next===row.get("companyCommissionPaise"))row.set("reconciledAt",new Date().toISOString());
