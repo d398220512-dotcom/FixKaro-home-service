@@ -82,10 +82,13 @@ routerAdd("POST","/api/fixkaro/owner/cash-reconciliation/{id}/record",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{amountPaise:0,note:""});
   const amount=fkFinancePositive(d.amountPaise,"Remittance");
   const c=e.app.findRecordById("cash_reconciliations",e.request.pathValue("id"));
-  const due=c.get("companyCommissionPaise")-c.get("companyRemittedPaise");
-  if(amount>due)throw new BadRequestError("Remittance cannot exceed the outstanding company commission.");
+  let result;
   e.app.runInTransaction(tx=>{
+    // Re-read and validate inside the transaction so concurrent remittance requests
+    // cannot both spend the same outstanding commission balance.
     const row=tx.findRecordById("cash_reconciliations",c.id);
+    const due=row.get("companyCommissionPaise")-row.get("companyRemittedPaise");
+    if(amount>due)throw new BadRequestError("Remittance cannot exceed the outstanding company commission.");
     const next=row.get("companyRemittedPaise")+amount;
     row.set("companyRemittedPaise",next);
     row.set("status",next===row.get("companyCommissionPaise")?"reconciled":"partially_remitted");
@@ -94,8 +97,9 @@ routerAdd("POST","/api/fixkaro/owner/cash-reconciliation/{id}/record",(e)=>{
     // Recognize the commission in the company wallet only when cash is actually received.
     fkFinanceLedger(tx,e.auth.id,"company","credit",amount,
       "cash-remittance:"+row.id+":"+next,"cash_reconciliation",row.id,"Cash commission remittance received");
+    result={id:row.id,companyRemittedPaise:next,outstandingPaise:due-amount,status:next===row.get("companyCommissionPaise")?"reconciled":"partially_remitted"};
   });
-  return e.json(200,{id:c.id,companyRemittedPaise:c.get("companyRemittedPaise")+amount,outstandingPaise:due-amount,status:due===amount?"reconciled":"partially_remitted"});
+  return e.json(200,result);
 },$apis.requireAuth());
 
 // Owner records deposit only after independently verifying the collection/refund receipt.
