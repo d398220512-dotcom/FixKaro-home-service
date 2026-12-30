@@ -129,6 +129,11 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  const [newServicePhoto,setNewServicePhoto]=useState<File|null>(null)
  const [catalogBusy,setCatalogBusy]=useState(false)
  const [priceHistory,setPriceHistory]=useState<Array<{id:string;service:string;oldPrice:number;newPrice:number;scope:string;actor:string;at:string;status:string}>>([])
+ const [activePriceOverrides,setActivePriceOverrides]=useState<Record<string,number>>({})
+ const [overrideMechanicId,setOverrideMechanicId]=useState('ME2001')
+ const [overrideCategory,setOverrideCategory]=useState(serviceCatalog[0].name)
+ const [overrideService,setOverrideService]=useState(serviceCatalog[0].subcategories[0].name)
+ const [overrideAmount,setOverrideAmount]=useState('')
  const [mechanicPriceProposals,setMechanicPriceProposals]=useState<Array<{id:string;mechanicId:string;category:string;service:string;amount:number;reason:string;status:'pending'|'approved'|'rejected';createdAt:string}>>([])
  const [showMobileNav,setShowMobileNav]=useState(false)
  const [settingsRevision,setSettingsRevision]=useState(0)
@@ -146,8 +151,6 @@ export default function OwnerDashboard({onClose}:{onClose:()=>void}) {
  useEffect(()=>{let active=true;loadPriceAuditHistory().then(records=>{if(!active)return;setPriceHistory(records.map(record=>{let summary:Record<string,unknown>={};try{summary=JSON.parse(record.summary||'{}')}catch{};return{id:record.id,service:String(summary.serviceId||summary.categoryId||record.entityId||'Price change'),oldPrice:Number(summary.oldAmountPaise||0)/100,newPrice:Number(summary.newAmountPaise||summary.amountPaise||0)/100,scope:String(summary.mechanicId||'All mechanics · catalog'),actor:record.actor,at:record.created,status:record.action}}))}).catch(()=>{});return()=>{active=false}},[])
  useEffect(()=>{let active=true;try{const pb=requireOwnerSession();Promise.all([pb.collection('service_categories').getFullList({sort:'sortOrder,name'}),pb.collection('services').getFullList({sort:'name'})]).then(([cats,rows])=>{if(active){setManagedCategories(cats as any);setManagedServices(rows as any)}}).catch(error=>{if(active)setNotice(error instanceof Error?error.message:'Could not load PocketBase catalogue.')})}catch(error){setNotice(error instanceof Error?error.message:'Owner sign-in required to manage the catalogue.')}return()=>{active=false}},[])
  const groups=[...new Set(tabs.map(t=>t.group))]
- const service=serviceCatalog.find(s=>s.name===category)!
- const filteredServices=useMemo(()=>serviceCatalog.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())),[search])
  const setField=(key:string,value:any)=>setConfig(c=>({...c,[key]:value}))
  const flash=(message:string)=>setNotice(message)
  const save=async()=>{if(Number(config.companyShare)+Number(config.mechanicShare)!==100){flash('Save blocked: company and mechanic commission must total exactly 100%.');return}const payload={...config};try{const record=await saveOwnerSettings(payload,settingsRevision);setSettingsRevision(record.revision);setSaved({...config});flash('Owner settings saved to PocketBase and audit entry created.')}catch(error){flash(error instanceof Error?error.message:'Unable to save Owner settings. No success was reported.')}}
