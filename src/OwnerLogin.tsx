@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import { ArrowLeft, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react'
 import OwnerDashboard from './OwnerDashboard'
 import { pocketbase } from './lib/pocketbase'
@@ -103,7 +103,7 @@ export default function OwnerLogin() {
   </main>
 }
 
-const styles: Record<string, React.CSSProperties> = {
+const styles: Record<string, CSSProperties> = {
   page:{minHeight:'100vh',background:'#f6f7f9',display:'grid',placeItems:'center',padding:'24px',fontFamily:"'DM Sans',sans-serif",position:'relative'},
   back:{position:'absolute',top:22,left:22,display:'inline-flex',alignItems:'center',gap:8,color:'#555',fontSize:13,fontWeight:700},
   card:{width:'min(100%,430px)',background:'#fff',border:'1px solid #e9eaed',borderRadius:16,padding:'34px 30px',boxShadow:'0 18px 60px #20212412'},
