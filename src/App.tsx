@@ -35,7 +35,7 @@ function PublicApp() {
       try {
         if (!pocketbase) throw new Error('Service catalogue abhi PocketBase se connect nahi hai.')
         // The public catalogue must not disappear when the optional price API or media collection is unavailable.
-        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name' })
+        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name', expand: 'category' })
         if (!active) return
         const [approvedResult, mediaResult, categoriesResult] = await Promise.allSettled([
           loadApprovedPrices(),
