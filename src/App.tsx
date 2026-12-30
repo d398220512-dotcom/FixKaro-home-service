@@ -98,4 +98,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/owner') ? <OwnerLogin /> : window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() { return (window.location.hostname === 'owner.fixkaro.store' || window.location.pathname.startsWith('/owner')) ? <OwnerLogin /> : window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
