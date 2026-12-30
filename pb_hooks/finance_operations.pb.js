@@ -123,7 +123,8 @@ routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
     // Recalculate the refundable balance and check duplicate receipt references
     // inside the transaction to avoid stale-balance collection/refund decisions.
     const current=fkFinanceDepositBalance(tx,mechanic);
-    if(d.entryType==="deposit"&&current+amount>200000)throw new BadRequestError("Total security deposit cannot exceed ₹2,000.");
+    const requiredPaise=fkFinanceRequiredDeposit(tx);
+    if(d.entryType==="deposit"&&current+amount>requiredPaise)throw new BadRequestError("Total security deposit cannot exceed the Owner-configured required amount.");
     if(d.entryType==="refund"&&amount>current)throw new BadRequestError("Refund cannot exceed the refundable deposit balance.");
     const duplicate=tx.findRecordsByFilter("mechanic_deposit_ledger","reference = {:r}","",1,0,{r:String(d.reference).slice(0,150)});
     if(duplicate.length)throw new BadRequestError("This deposit reference has already been recorded.");
