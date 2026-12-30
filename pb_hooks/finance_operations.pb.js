@@ -155,6 +155,28 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/review",(e)=>{
 },$apis.requireAuth());
 
 
+// Owner records a payout only after independently confirming the bank/UPI transfer.
+routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
+  fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{transferReference:"",note:""});
+  const transferReference=String(d.transferReference||"").trim();
+  if(!transferReference)throw new BadRequestError("Verified bank/UPI transfer reference is required.");
+  let result;
+  e.app.runInTransaction(tx=>{
+    const row=tx.findRecordById("payout_requests",e.request.pathValue("id"));
+    if(row.get("status")!=="approved"&&row.get("status")!=="processing")throw new BadRequestError("Only approved or processing payouts can be completed.");
+    const duplicate=tx.findRecordsByFilter("payout_requests","transferReference = {:r} && id != {:id}","",1,0,{r:transferReference,id:row.id});
+    if(duplicate.length)throw new BadRequestError("This transfer reference has already been used.");
+    const mechanic=row.get("mechanic"),amount=row.get("amountPaise");
+    if(fkFinanceBalance(tx,mechanic,"mechanic")<amount)throw new BadRequestError("Insufficient Service Partner wallet balance for this payout.");
+    fkFinanceLedger(tx,mechanic,"mechanic","debit",amount,"payout:"+row.id+":debit","payout",row.id,"Payout transferred: "+transferReference);
+    row.set("status","paid");row.set("transferReference",transferReference);
+    row.set("paidAt",new Date().toISOString());row.set("reviewedBy",e.auth.id);
+    row.set("failureReason","");if(d.note)row.set("note",String(d.note).slice(0,900));
+    tx.save(row);result={id:row.id,status:"paid",amountPaise:amount,transferReference:transferReference};
+  });
+  return e.json(200,result);
+},$apis.requireAuth());
+
 routerAdd("GET","/api/fixkaro/mechanic/deposit/mine",(e)=>{
  fkFinanceRole(e,["mechanic"]);const rows=e.app.findRecordsByFilter("mechanic_deposit_ledger","mechanic = {:m}","-created",500,0,{m:e.auth.id});
  const balance=rows.reduce((sum,r)=>sum+(r.get("entryType")==="deposit"?1:-1)*r.get("amountPaise"),0);
