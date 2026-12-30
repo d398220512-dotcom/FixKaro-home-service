@@ -1,24 +1,113 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
-import { serviceCatalog } from './data/serviceCatalog'
+import CustomerPortal from './CustomerPortal'
+import CustomerBookService from './CustomerBookService'
+import { useEffect } from 'react'
+import { pocketbase } from './lib/pocketbase'
+import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
   Clock3, MapPin, Menu, Phone, ShieldCheck, Star, Wrench, X,
   Home, UserRound
 } from 'lucide-react'
 
-const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
+type PublicService = { id:string; serviceId?:string; name:string; description?:string; category?:string | {id?:string;name?:string}; photo?:string; image?:string; image_url?:string; file?:string; url?:string; isActive?:boolean; startingPricePaise?:number; price?:number; sortOrder?:number; expand?:{category?:{id?:string;name?:string}}; priceLabel?:string } & Record<string, any>
+type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }
+
 
 function PublicApp() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
+  const [services, setServices] = useState<PublicService[]>([])
+  const [servicePhotos, setServicePhotos] = useState<PublicMedia[]>([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [servicesError, setServicesError] = useState('')
 
-  const startBooking = (service = '') => {
-    setSelectedService(service)
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })
+  useEffect(() => {
+    let active = true
+    async function loadServices() {
+      try {
+        if (!pocketbase) throw new Error('Service catalogue abhi PocketBase se connect nahi hai.')
+        // The public catalogue must not disappear when the optional price API or media collection is unavailable.
+        const rows = await pocketbase.collection('services').getFullList<PublicService>({ sort: 'name' })
+        if (!active) return
+        const [approvedResult, mediaResult] = await Promise.allSettled([
+          loadApprovedPrices(),
+          pocketbase.collection('website_media').getFullList<PublicMedia>({ sort: '-created' }),
+        ])
+        if (!active) return
+        const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
+        const media = mediaResult.status === 'fulfilled' ? mediaResult.value.filter(item => item.isActive === true) : []
+        const publishedRows = rows
+        const liveRows = publishedRows.map(service => {
+          const price = approvedPrices.filter(item => item.serviceId === (service.serviceId || service.id) && item.status === 'approved' && item.source === 'catalog' && !item.mechanic && item.effectiveAt && Date.parse(item.effectiveAt) <= Date.now()).sort((a,b) => Date.parse(b.effectiveAt || '') - Date.parse(a.effectiveAt || ''))[0]
+          const directPrice = typeof service.price === 'number' ? service.price * 100 : typeof service.startingPricePaise === 'number' ? service.startingPricePaise : undefined
+          return { ...service, priceLabel: price ? '₹' + (price.amountPaise / 100).toLocaleString('en-IN') : directPrice ? '₹' + (directPrice / 100).toLocaleString('en-IN') : 'Price not published' }
+        })
+        setServices(liveRows)
+        setServicePhotos(media)
+        if (approvedResult.status === 'rejected') console.warn('FixKaro approved-price API unavailable; catalogue services still shown.', approvedResult.reason)
+        if (mediaResult.status === 'rejected') console.warn('FixKaro website_media unavailable; catalogue services will show without uploaded photos.', mediaResult.reason)
+      } catch (error) {
+        if (active) setServicesError(error instanceof Error ? error.message : 'Services load nahi ho paayi.')
+      } finally {
+        if (active) setServicesLoading(false)
+      }
+    }
+    void loadServices()
+    return () => { active = false }
+  }, [])
+
+  const startBooking = (service?: PublicService | string) => {
+    const serviceId = typeof service === 'string' ? '' : service ? (service.serviceId || service.id) : ''
+    const serviceName = typeof service === 'string' ? service : service?.name || ''
+    const params = new URLSearchParams()
+    if (serviceId) params.set('serviceId', serviceId)
+    if (serviceName) params.set('service', serviceName)
+    window.location.href = '/book-service' + (params.toString() ? '?' + params.toString() : '')
+  }
+  const categoryLabel = (service: PublicService) => typeof service.category === 'string' ? service.category : service.expand?.category?.name || service.category?.name || 'Home service'
+  const categoryNames = Array.from(new Set(services.map(categoryLabel).filter(Boolean))).sort((a, b) => a.localeCompare(b))
+  const visibleServices = selectedCategory ? services.filter(service => categoryLabel(service) === selectedCategory) : []
+  const categoryFallbackPhoto = (category: string) => {
+    const value = category.toLowerCase()
+    if (/ac|air.?condition/.test(value)) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
+    if (/plumb|pipe|tap/.test(value)) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+    if (/wash|laundry/.test(value)) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+    if (/ro|water.?purif/.test(value)) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (/electric/.test(value)) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+    if (/carpent|wood/.test(value)) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+    if (/paint/.test(value)) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (/clean/.test(value)) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    if (/refrigerat|fridge/.test(value)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+    return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
+  }
+  const categoryImageFor = (category: string) => {
+    const sample = services.find(service => categoryLabel(service) === category)
+    return sample ? (imageFor(sample) || categoryFallbackPhoto(category)) : categoryFallbackPhoto(category)
+  }
+  const imageFor = (service: PublicService) => {
+    const name = service.name.trim().toLowerCase()
+    const category = categoryLabel(service).trim().toLowerCase()
+    const media = servicePhotos.find(item => item.mediaType === 'service' && item.title.trim().toLowerCase() === name) || servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category)
+    if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
+    if (pocketbase && service.file) return pocketbase.files.getURL(service, service.file)
+    const supplied = service.image_url || service.url || service.image || service.photo
+    if (supplied) return supplied
+    const serviceName = name
+    if (/ro|water.?purif|water.?filter/.test(serviceName)) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+    if (/wash|laundry/.test(serviceName)) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+    if (/refrigerat|fridge/.test(serviceName)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+    if (/plumb|pipe|tap|leak/.test(serviceName)) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+    if (/electric|wiring|switch|fan/.test(serviceName)) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+    if (/carpent|wood|furniture/.test(serviceName)) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+    if (/paint/.test(serviceName)) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+    if (/clean|deep.?clean/.test(serviceName)) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+    return categoryFallbackPhoto(category)
   }
 
   return (
@@ -31,7 +120,7 @@ function PublicApp() {
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="partner-join-card" href="/mechanic/login" aria-label="Join as a Service Partner"><img src="https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=120&h=120&q=85" alt="Service Partner professional" /><span><strong>Service Partner</strong><small>Join our team</small></span><ArrowRight size={16} /></a><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -55,7 +144,7 @@ function PublicApp() {
         <section className="booking-band" id="booking">
           <div><span className="booking-kicker">GET STARTED</span><h2>What does your home need?</h2><p>Choose a service and your city to begin.</p></div>
           <div className="booking-controls">
-            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
+            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
             <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
           </div>
@@ -63,8 +152,9 @@ function PublicApp() {
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          <div className="service-grid">{services.map(({ name, detail, price, icon: Icon }) => <button className="service-card" key={name} onClick={() => startBooking(name)}><span className="service-icon"><Icon size={25} /></span><span className="service-name">{name}</span><span className="service-detail">{detail}</span><span className="service-bottom"><span>Starting at <b>{price}</b></span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>)}</div>
-          <p className="price-note">*Displayed prices are illustrative starting prices for the demo and can be edited from the Owner Dashboard in the next development phase.</p>
+          {!servicesLoading && !servicesError && services.length > 0 && <div className="service-category-grid" aria-label="Choose a service category">{categoryNames.map(category => <button type="button" key={category} className={selectedCategory === category ? 'service-category-card active' : 'service-category-card'} aria-pressed={selectedCategory === category} onClick={() => setSelectedCategory(category)}><img src={categoryImageFor(category)} alt={category + ' service category'} loading="lazy" /><span className="service-category-overlay"><strong>{category}</strong><small>View services <ArrowRight size={14} /></small></span></button>)}</div>}
+          {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory} Services</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
+          {selectedCategory && <div className="service-grid">{servicesLoading ? <p>Loading published services…</p> : servicesError ? <p role="alert">{servicesError}</p> : visibleServices.length === 0 ? <p>No services in this category yet.</p> : visibleServices.map(service => { const photo = imageFor(service); return <button className="service-card" key={service.id} onClick={() => startBooking(service)}><span className="service-icon">{photo ? <img src={photo} alt={service.name} loading="lazy" /> : <Wrench size={25} />}</span><span className="service-name">{service.name}</span><span className="service-detail">{service.description || categoryLabel(service)}</span><span className="service-bottom"><span>{service.priceLabel === 'Price not published' ? 'Price not published' : <>Starting at <b>{service.priceLabel}</b></>}</span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>})}</div>}
         </section>
 
         <section className="how-section" id="how"><div className="section"><div className="section-heading"><div><span className="eyebrow">SIMPLE PROCESS</span><h2>Help is just a few<br />steps away.</h2></div><p>A clear, convenient journey from choosing a service to getting the work done.</p></div><div className="steps-grid"><div className="step"><span>01</span><CalendarDays /><h3>Choose a service</h3><p>Find the service your home needs and share a few details.</p></div><div className="step"><span>02</span><UserRound /><h3>Get connected</h3><p>Connect with a service professional for your request.</p></div><div className="step"><span>03</span><CheckCircle2 /><h3>Get it done</h3><p>Track the job journey and review the service experience.</p></div></div></div></section>
@@ -74,11 +164,11 @@ function PublicApp() {
         <section className="final-cta"><div><span className="eyebrow">YOUR HOME, OUR CARE</span><h2>Let's make home care<br />feel effortless.</h2><p>Start with the service you need today.</p><button className="btn btn-light" onClick={() => startBooking()}>Find a service <ArrowRight size={17} /></button></div><div className="cta-stamp"><Home size={42} /><span>FIXKARO</span><small>CARE STARTS HERE</small></div></section>
       </main>
 
-      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/mechanic/login">Mechanic Login</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
+      <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/mechanic/login">Join as a Service Partner</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     </div>
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() { const path = window.location.pathname; if (path.startsWith('/mechanic') || path.startsWith('/service-partner')) return <MechanicPortal />; if (path === '/customer' || path.startsWith('/customer/')) return <CustomerPortal />; if (path === '/book-service' || path.startsWith('/book-service/')) return <CustomerBookService />; return <PublicApp /> }
