@@ -149,20 +149,22 @@ routerAdd("GET","/api/fixkaro/owner/deposits",(e)=>{
 routerAdd("POST","/api/fixkaro/owner/mechanics/{id}/deposit-entry",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{entryType:"deposit",amountPaise:0,reason:"",reference:""});
   const mechanic=e.request.pathValue("id"),amount=fkFinancePositive(d.amountPaise,"Deposit amount");
-  if(["deposit","refund"].indexOf(d.entryType)<0||!String(d.reason||"").trim()||!String(d.reference||"").trim())throw new BadRequestError("Entry type, reason and verified receipt reference are required.");
+  const reason=String(d.reason||"").trim(),reference=String(d.reference||"").trim();
+  if(["deposit","refund"].indexOf(d.entryType)<0||!reason||reason.length>900||!reference||reference.length>150||/[\\r\\n\\u0000-\\u001f]/.test(reference))throw new BadRequestError("A valid entry type, reason (1-900 characters) and verified receipt reference (1-150 characters) are required.");
   let result;
   e.app.runInTransaction(tx=>{
     // Recalculate the refundable balance and check duplicate receipt references
     // inside the transaction to avoid stale-balance collection/refund decisions.
     const current=fkFinanceDepositBalance(tx,mechanic);
     const requiredPaise=fkFinanceRequiredDeposit(tx);
-    if(d.entryType==="deposit"&&current+amount>requiredPaise)throw new BadRequestError("Total security deposit cannot exceed the Owner-configured required amount.");
+    if(!Number.isSafeInteger(current)||current<0)throw new BadRequestError("Current refundable deposit balance is invalid.");
+    if(d.entryType==="deposit"&&(!Number.isSafeInteger(current+amount)||current+amount>requiredPaise))throw new BadRequestError("Total security deposit cannot exceed the Owner-configured required amount.");
     if(d.entryType==="refund"&&amount>current)throw new BadRequestError("Refund cannot exceed the refundable deposit balance.");
-    const duplicate=tx.findRecordsByFilter("mechanic_deposit_ledger","reference = {:r}","",1,0,{r:String(d.reference).slice(0,150)});
+    const duplicate=tx.findRecordsByFilter("mechanic_deposit_ledger","reference = {:r}","",1,0,{r:reference});
     if(duplicate.length)throw new BadRequestError("This deposit reference has already been recorded.");
     const row=new Record(tx.findCollectionByNameOrId("mechanic_deposit_ledger"));
     row.set("mechanic",mechanic);row.set("entryType",d.entryType);row.set("amountPaise",amount);
-    row.set("reason",String(d.reason).slice(0,900));row.set("reference",String(d.reference).slice(0,150));row.set("recordedBy",e.auth.id);tx.save(row);
+    row.set("reason",reason);row.set("reference",reference);row.set("recordedBy",e.auth.id);tx.save(row);
     result={id:row.id,entryType:d.entryType,balancePaise:current+(d.entryType==="deposit"?amount:-amount),requiredPaise:requiredPaise};
   });
   return e.json(200,result);
