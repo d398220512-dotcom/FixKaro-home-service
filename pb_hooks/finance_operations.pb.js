@@ -138,6 +138,18 @@ routerAdd("POST","/api/fixkaro/mechanic/payouts/request",(e)=>{
   return e.json(200,result);
 },$apis.requireAuth());
 
+// Owner-only payout queue. Never expose another partner's private payout details to partners.
+routerAdd("GET","/api/fixkaro/owner/payouts",(e)=>{
+  fkFinanceRole(e,["owner"]);
+  const rows=e.app.findRecordsByFilter("payout_requests","", "-requestedAt",500,0);
+  return e.json(200,{items:rows.map(r=>({
+    id:r.id,servicePartnerId:r.get("mechanic"),amountPaise:r.get("amountPaise"),
+    currency:r.get("currency"),provider:r.get("provider"),status:r.get("status"),
+    providerReference:r.get("providerReference"),failureReason:r.get("failureReason"),
+    requestedAt:r.get("requestedAt"),paidAt:r.get("paidAt")
+  }))});
+},$apis.requireAuth());
+
 // Owner approves or rejects a payout request. Actual bank/UPI transfer is not claimed here.
 routerAdd("POST","/api/fixkaro/owner/payouts/{id}/review",(e)=>{
   fkFinanceRole(e,["owner"]);const d=fkFinanceBody(e,{decision:"",reason:""});
