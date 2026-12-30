@@ -9,10 +9,24 @@ import {
 } from 'lucide-react'
 
 const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
+const categoryPhoto = (name: string) => {
+  if (/ac repair/i.test(name)) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
+  if (/refrigerator/i.test(name)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
+  if (/washing machine/i.test(name)) return 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85'
+  if (/electrician/i.test(name)) return 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=900&q=85'
+  if (/plumbing/i.test(name)) return 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85'
+  if (/ro & water/i.test(name)) return 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=85'
+  if (/carpenter/i.test(name)) return 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85'
+  if (/painting/i.test(name)) return 'https://images.unsplash.com/photo-1562259949-e8e7689d7828?auto=format&fit=crop&w=900&q=85'
+  if (/home cleaning/i.test(name)) return 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85'
+  return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
+}
+
 
 function PublicApp() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedService, setSelectedService] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
 
@@ -55,7 +69,7 @@ function PublicApp() {
         <section className="booking-band" id="booking">
           <div><span className="booking-kicker">GET STARTED</span><h2>What does your home need?</h2><p>Choose a service and your city to begin.</p></div>
           <div className="booking-controls">
-            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{services.map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
+            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{serviceCatalog.flatMap(category => category.subcategories).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
             <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
           </div>
@@ -63,8 +77,10 @@ function PublicApp() {
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          <div className="service-grid">{services.map(({ name, detail, price, icon: Icon }) => <button className="service-card" key={name} onClick={() => startBooking(name)}><span className="service-icon"><Icon size={25} /></span><span className="service-name">{name}</span><span className="service-detail">{detail}</span><span className="service-bottom"><span>Starting at <b>{price}</b></span><span className="circle-arrow"><ArrowRight size={16} /></span></span></button>)}</div>
-          <p className="price-note">*Displayed prices are illustrative starting prices for the demo and can be edited from the Owner Dashboard in the next development phase.</p>
+          <div className="service-category-grid" aria-label="Service categories">{services.map(({name,icon:Icon}) => <button type="button" className={selectedCategory === name ? 'service-category-card active' : 'service-category-card'} key={name} aria-pressed={selectedCategory === name} onClick={() => setSelectedCategory(name)}><img src={categoryPhoto(name)} alt={name} loading="lazy" /><span className="service-category-overlay"><Icon size={22} /><strong>{name}</strong><small>View services <ArrowRight size={14}/></small></span></button>)}</div>
+          {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory}</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
+          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => startBooking(sub.name)}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{sub.startingPrice.toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
+          <p className="price-note">Choose a category to see only its services.</p>
         </section>
 
         <section className="how-section" id="how"><div className="section"><div className="section-heading"><div><span className="eyebrow">SIMPLE PROCESS</span><h2>Help is just a few<br />steps away.</h2></div><p>A clear, convenient journey from choosing a service to getting the work done.</p></div><div className="steps-grid"><div className="step"><span>01</span><CalendarDays /><h3>Choose a service</h3><p>Find the service your home needs and share a few details.</p></div><div className="step"><span>02</span><UserRound /><h3>Get connected</h3><p>Connect with a service professional for your request.</p></div><div className="step"><span>03</span><CheckCircle2 /><h3>Get it done</h3><p>Track the job journey and review the service experience.</p></div></div></div></section>
