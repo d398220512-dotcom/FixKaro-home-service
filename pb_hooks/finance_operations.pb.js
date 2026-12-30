@@ -179,7 +179,12 @@ routerAdd("POST","/api/fixkaro/owner/payouts/{id}/complete",(e)=>{
     const duplicate=tx.findRecordsByFilter("payout_requests","providerReference = {:r} && id != {:id}","",1,0,{r:transferReference,id:row.id});
     if(duplicate.length)throw new BadRequestError("This transfer reference has already been used.");
     const mechanic=row.get("mechanic"),amount=row.get("amountPaise");
-    if(fkFinanceBalance(tx,mechanic,"mechanic")<amount)throw new BadRequestError("Insufficient Service Partner wallet balance for this payout.");
+    // Keep other open payout requests reserved before debiting this transfer.
+    // This prevents one payout from consuming funds already committed to another request.
+    const balance=fkFinanceBalance(tx,mechanic,"mechanic");
+    const otherOpen=tx.findRecordsByFilter("payout_requests",'mechanic = {:m} && id != {:id} && (status = "requested" || status = "approved" || status = "processing")',"",1000,0,{m:mechanic,id:row.id});
+    const reservedElsewhere=otherOpen.reduce((sum,p)=>sum+p.get("amountPaise"),0);
+    if(balance-reservedElsewhere<amount)throw new BadRequestError("Insufficient unreserved Service Partner wallet balance for this payout.");
     fkFinanceLedger(tx,mechanic,"mechanic","debit",amount,"payout:"+row.id+":debit","payout",row.id,"Payout transferred: "+transferReference);
     row.set("status","paid");row.set("providerReference",transferReference);
     row.set("paidAt",new Date().toISOString());row.set("reviewedBy",e.auth.id);
