@@ -13,6 +13,9 @@ export default function OwnerCustomizationPanel({tab,onNotice}:{tab:string;onNot
  const [loading,setLoading]=useState(true)
  const [title,setTitle]=useState('')
  const [kind,setKind]=useState<WebsiteMedia['mediaType']>('banner')
+ const [selectedCategory,setSelectedCategory]=useState('AC Repair & Service')
+ const [categoryFile,setCategoryFile]=useState<File|null>(null)
+ const [categoryBusy,setCategoryBusy]=useState(false)
  const [file,setFile]=useState<File|null>(null)
  const [config,setConfig]=useState<Record<string,any>>({})
  const [revision,setRevision]=useState(0)
@@ -25,8 +28,21 @@ export default function OwnerCustomizationPanel({tab,onNotice}:{tab:string;onNot
  const persist=async(patch:Record<string,unknown>)=>{try{const record=await saveOwnerSettings({...config,...patch},revision);setConfig(record.config);setRevision(record.revision);onNotice('Settings saved to PocketBase.')}catch(e){onNotice(e instanceof Error?e.message:'Settings were not saved.')}}
  const upload=async()=>{if(!title.trim()||!file){onNotice('Enter a media title and choose an image file.');return}try{await uploadWebsiteMedia({title,mediaType:kind,file});setTitle('');setFile(null);await refresh();onNotice('Media uploaded to PocketBase.')}catch(e){onNotice(e instanceof Error?e.message:'Upload failed. Check Owner access and migration status.')}}
  const mediaUrl=(m:WebsiteMedia)=>{const pb=requireOwnerSession();return pb.files.getURL(m,m.image)}
+ const categoryNames=['AC Repair & Service','Home Cleaning','RO & Water Purifier','Washing Machine Repair','Refrigerator Repair','Electrician','Plumbing','Carpenter','Painting','Other Home Repairs']
+ const categoryMedia=media.find(m=>m.mediaType==='category'&&m.title.trim().toLowerCase()===selectedCategory.toLowerCase())
+ const saveCategoryPhoto=async()=>{if(!categoryFile){onNotice('Pehle category ki photo choose karein.');return}setCategoryBusy(true);try{if(categoryMedia)await replaceWebsiteMedia(categoryMedia.id,categoryFile);else await uploadWebsiteMedia({title:selectedCategory,mediaType:'category',file:categoryFile});setCategoryFile(null);await refresh();onNotice(selectedCategory+' ki category photo PocketBase mein save ho gayi.')}catch(e){onNotice(e instanceof Error?e.message:'Category photo save nahi hui. Owner access aur PocketBase connection check karein.')}finally{setCategoryBusy(false)}}
+
  if(tab==='Banners & Photos'||tab==='Branding & Logo') return <div className="owner-card">
   <div className="owner-card-head"><div><h3>{tab==='Branding & Logo'?'Logo and brand media':'Website media library'}</h3><p>Owner uploads, replaces, activates, deactivates and deletes stored images.</p></div><span>{loading?'LOADING':'POCKETBASE MEDIA'}</span></div>
+  <section className="owner-subcategory" style={{marginBottom:18}}>
+   <h4>Service category photos</h4><p>Har category ke liye sahi photo upload karein. Ye photo website ke matching category card par dikhegi.</p>
+   <div className="owner-fields">
+    <label className="owner-field">Select category<select value={selectedCategory} onChange={e=>{setSelectedCategory(e.target.value);setCategoryFile(null)}}>{categoryNames.map(name=><option key={name} value={name}>{name}</option>)}</select></label>
+    <label className="owner-field">Upload category photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setCategoryFile(e.target.files?.[0]||null)}/></label>
+   </div>
+   {categoryMedia&&<div style={{display:'flex',alignItems:'center',gap:12,marginTop:12}}><img src={mediaUrl(categoryMedia)} alt={selectedCategory+' current photo'} style={{width:100,height:72,objectFit:'cover',borderRadius:8}}/><span style={{fontSize:11,color:'#666'}}>Current photo · {categoryMedia.isActive?'Visible on website':'Hidden'}</span></div>}
+   <div className="owner-actions"><button className="primary" disabled={!categoryFile||categoryBusy} onClick={saveCategoryPhoto}><Upload size={15}/>{categoryBusy?'Saving…':categoryMedia?'Replace category photo':'Save category photo'}</button></div>
+  </section>
   <div className="owner-fields">
    <label className="owner-field">Media title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Homepage summer banner"/></label>
    <label className="owner-field">Media type<select value={kind} onChange={e=>setKind(e.target.value as WebsiteMedia['mediaType'])}><option value="logo">Logo</option><option value="banner">Banner</option><option value="service">Service photo</option><option value="category">Category photo</option></select></label>
