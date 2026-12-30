@@ -14,7 +14,7 @@ import {
 
 type PublicService = { id:string; serviceId?:string; name:string; description?:string; category?:string | {id?:string;name?:string}; photo?:string; image?:string; image_url?:string; file?:string; url?:string; isActive?:boolean; startingPricePaise?:number; price?:number; sortOrder?:number; expand?:{category?:{id?:string;name?:string}}; priceLabel?:string } & Record<string, any>
 type PublicMedia = { id:string; title:string; mediaType:string; image:string; isActive:boolean }
-type PublicCategory = { id:string; name:string; isActive?:boolean }
+type PublicCategory = { id:string; name:string; categoryId?:string; description?:string; photo?:string; sortOrder?:number; isActive?:boolean }
 
 
 function PublicApp() {
@@ -40,7 +40,7 @@ function PublicApp() {
         const [approvedResult, mediaResult, categoriesResult] = await Promise.allSettled([
           loadApprovedPrices(),
           pocketbase.collection('website_media').getFullList<PublicMedia>({ sort: '-created' }),
-          pocketbase.collection('categories').getFullList<PublicCategory>({ sort: 'name' }),
+          pocketbase.collection('service_categories').getFullList<PublicCategory>({ sort: 'sortOrder,name' }),
         ])
         if (!active) return
         const approvedPrices = approvedResult.status === 'fulfilled' ? approvedResult.value as PersistedPrice[] : []
@@ -96,6 +96,8 @@ function PublicApp() {
     return raw.replace(/\s+/g, ' ').trim()
   }
   const categoryPhoto = (category: string, rows: PublicService[]) => {
+    const categoryRecord = catalogCategories.find(item => normalizeCategory(item.name) === normalizeCategory(category))
+    if (categoryRecord?.photo && pocketbase) return pocketbase.files.getURL(categoryRecord, categoryRecord.photo)
     const media = servicePhotos.find(item => item.mediaType === 'category' && item.title.trim().toLowerCase() === category.trim().toLowerCase())
     if (media && pocketbase) return pocketbase.files.getURL(media, media.image)
     // Use a category-specific fallback before service uploads: one broken
@@ -115,15 +117,24 @@ function PublicApp() {
     return 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85'
   }
   const normalizeCategory = (value: string) => value.normalize('NFKC').replace(/\\s+/g, ' ').trim().toLocaleLowerCase('en-IN')
-  const categoryEntries = Array.from(services.reduce((map, service) => {
-    const label = categoryLabel(service).replace(/\\s+/g, ' ').trim()
-    const key = normalizeCategory(label)
-    if (!key) return map
-    const entry = map.get(key) || { name: label, services: [] as PublicService[] }
-    entry.services.push(service)
-    map.set(key, entry)
-    return map
-  }, new Map<string, { name: string; services: PublicService[] }>()).values()).sort((a,b) => a.name.localeCompare(b.name))
+  const categoryEntries = (() => {
+    const grouped = new Map<string, { name: string; services: PublicService[] }>()
+    // Active Owner-managed categories drive the homepage cards.
+    for (const item of catalogCategories) {
+      const name = item.name.trim()
+      const key = normalizeCategory(name)
+      if (key) grouped.set(key, { name, services: [] })
+    }
+    for (const service of services) {
+      const name = categoryLabel(service).trim()
+      const key = normalizeCategory(name)
+      if (!key) continue
+      const entry = grouped.get(key) || { name, services: [] as PublicService[] }
+      entry.services.push(service)
+      grouped.set(key, entry)
+    }
+    return Array.from(grouped.values()).sort((a,b) => a.name.localeCompare(b.name))
+  })()
   const selectedServices = services.filter(service => normalizeCategory(categoryLabel(service)) === normalizeCategory(selectedCategory))
 
   const imageFor = (service: PublicService) => {
