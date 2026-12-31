@@ -38,6 +38,13 @@ export type BookingSummary = {
   paymentStatus: string
 }
 
+export type PublishedCustomerService = { id:string; serviceId:string; name:string; description:string; categoryId:string; categoryName:string }
+
+export async function loadPublishedCustomerServices() {
+  const { client } = requireRole('customer')
+  return client.send<PublishedCustomerService[]>('/api/fixkaro/services/active', { method: 'GET' })
+}
+
 export async function loadMyCustomerAddresses() {
   const { client, user } = requireRole('customer')
   return client.collection('customer_addresses').getFullList<CustomerAddress>({
