@@ -5,6 +5,15 @@ migrate((app) => {
   if (!users || users.type !== "auth") {
     throw new Error('FixKaro booking migration requires the existing users auth collection.');
   }
+  const customerProfiles = (() => { try { return app.findCollectionByNameOrId("customer_profiles"); } catch (_) { return null; } })();
+  if (!customerProfiles) {
+    throw new Error('Booking APIs require the "customer_profiles" collection. A differently named customer profile collection may exist; inspect and map its schema/data before applying this migration.');
+  }
+  const mechanicProfiles = (() => { try { return app.findCollectionByNameOrId("mechanic_profiles"); } catch (_) { return null; } })();
+  if (!mechanicProfiles) throw new Error('Booking dispatch requires the "mechanic_profiles" collection.');
+  const auditLogs = (() => { try { return app.findCollectionByNameOrId("audit_logs"); } catch (_) { return null; } })();
+  if (!auditLogs) throw new Error('Booking and finance hooks require the "audit_logs" collection.');
+
   const services = app.findCollectionByNameOrId("services");
   if (!services || services.type !== "base") {
     throw new Error('FixKaro booking migration requires the existing services collection.');
