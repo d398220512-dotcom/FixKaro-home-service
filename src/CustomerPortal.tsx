@@ -21,8 +21,10 @@ export default function CustomerPortal() {
       try {
         const result = await pocketbase.collection('users').authRefresh()
         const user = result.record as CustomerUser
-        if (active && user.role === 'customer') setAuthorized(true)
-        else {
+        if (user.role === 'customer') {
+          await pocketbase.send('/api/fixkaro/customer/profile/ensure', { method: 'POST' })
+          if (active) setAuthorized(true)
+        } else {
           pocketbase.authStore.clear()
           if (active) setNotice('This account does not have Customer access.')
         }
@@ -52,6 +54,7 @@ export default function CustomerPortal() {
         setNotice('Google account verified, but Customer access is not provisioned for this account. Contact FixKaro support.')
         return
       }
+      await pocketbase.send('/api/fixkaro/customer/profile/ensure', { method: 'POST' })
       setAuthorized(true)
     } catch {
       pocketbase.authStore.clear()
