@@ -19,6 +19,35 @@ migrate((app) => {
     throw new Error('FixKaro booking migration requires the existing services collection.');
   }
 
+  // Validate the schema dependencies used by the booking hooks before creating
+  // any collections. A collection name alone is not enough: legacy/manual
+  // collections may exist with incompatible fields.
+  function requireField(collection, name, type, collectionId = "") {
+    let field = null;
+    try { field = collection.fields.getByName(name); } catch (_) {}
+    if (!field || field.type !== type || (type === "relation" && collectionId && field.collectionId !== collectionId)) {
+      throw new Error('PocketBase schema mismatch: "' + collection.name + '.' + name +
+        '" must be a ' + type + (collectionId ? ' relation to the expected collection' : '') +
+        '. No booking collections were created by this migration.');
+    }
+  }
+
+  requireField(customerProfiles, "user", "relation", users.id);
+  requireField(customerProfiles, "fullName", "text");
+  requireField(customerProfiles, "phone", "text");
+  requireField(mechanicProfiles, "user", "relation", users.id);
+  requireField(mechanicProfiles, "fullName", "text");
+  requireField(mechanicProfiles, "phone", "text");
+  requireField(mechanicProfiles, "approvalStatus", "select");
+  requireField(mechanicProfiles, "isAvailable", "bool");
+  for (const name of ["actor", "action", "entity", "entityId", "revision", "summary"]) {
+    const type = name === "revision" ? "number" : "text";
+    requireField(auditLogs, name, type);
+  }
+  requireField(services, "category", "relation", app.findCollectionByNameOrId("service_categories").id);
+  requireField(services, "serviceId", "text");
+  requireField(services, "isActive", "bool");
+
   const rel = (name, collectionId, required = false) =>
     ({ name, type: "relation", collectionId, maxSelect: 1, required });
   const text = (name, required = false, max = 0) => ({ name, type: "text", required, max });
