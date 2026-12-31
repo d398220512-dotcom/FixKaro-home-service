@@ -140,7 +140,12 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/assign",(e)=>{
 routerAdd("GET","/api/fixkaro/owner/dispatch-queue",(e)=>{
  fkJobRole(e,["owner"]);
  const rows=e.app.findRecordsByFilter("bookings",'status = "requested" || status = "assigned"',"-created",200,0);
- return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),customerId:b.get("customer"),amountPaise:b.get("agreedAmountPaise")})));
+ return e.json(200,rows.map(b=>{
+  let serviceName=b.get("serviceId"),categoryName=b.get("categoryId"),city="",district="",state="",pincode="";
+  try{const service=e.app.findRecordById("services",b.get("service"));serviceName=service.get("name")||serviceName;const category=e.app.findRecordById("service_categories",service.get("category"));categoryName=category.get("name")||categoryName;}catch(_){}
+  try{const address=e.app.findRecordById("customer_addresses",b.get("address"));city=address.get("city")||"";district=address.get("district")||"";state=address.get("state")||"";pincode=address.get("pincode")||"";}catch(_){}
+  return {id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),serviceName:serviceName,categoryName:categoryName,scheduledAt:b.get("scheduledAt"),status:b.get("status"),customerId:b.get("customer"),city:city,district:district,state:state,pincode:pincode,amountPaise:b.get("agreedAmountPaise"),assignedPartnerId:b.get("mechanic")||null};
+ }));
 },$apis.requireAuth());
 routerAdd("GET","/api/fixkaro/owner/available-mechanics",(e)=>{
  fkJobRole(e,["owner"]);
