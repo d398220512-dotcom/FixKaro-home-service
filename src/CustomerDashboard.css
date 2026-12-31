@@ -16,3 +16,5 @@
 .customer-invoice-total{display:flex;align-items:center;justify-content:space-between;margin:22px 0;font-size:18px}
 .customer-invoice-total b{font-size:24px;color:#d96718}
 @media print{body *{visibility:hidden!important}.customer-invoice-backdrop,.customer-invoice-backdrop *{visibility:visible!important}.customer-invoice-backdrop{position:absolute;inset:0;background:#fff;padding:0}.customer-invoice{box-shadow:none;width:100%;max-width:none}}
+
+.customer-service-photo{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:14px;margin:12px 0 16px;border:1px solid rgba(30,41,59,.12)}
