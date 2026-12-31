@@ -5,14 +5,17 @@ on:
     branches:
       - feature/owner-login-foundation
       - fix/pocketbase-schema-forward-migration
+      - feature/booking-cancellation-and-atomic-completion
   pull_request:
     branches:
       - main
       - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
