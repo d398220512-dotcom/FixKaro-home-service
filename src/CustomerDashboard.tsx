@@ -17,7 +17,7 @@ function loadPaymentScript(src:string) {
   })
 }
 async function launchPaymentCheckout(order:OnlineOrder,onVerified:()=>Promise<void>) {
-  const w=window as Window & {Cashfree?: (options:{mode:'sandbox'|'production'})=>{checkout:(options:{paymentSessionId:string;redirectTarget:'_blank'|'_blank'})=>Promise<unknown>};Razorpay?:new(options:Record<string,unknown>)=>{open:()=>void}}
+  const w=window as Window & {Cashfree?: (options:{mode:'sandbox'|'production'})=>{checkout:(options:{paymentSessionId:string;redirectTarget:'_self'|'_blank'})=>Promise<unknown>};Razorpay?:new(options:Record<string,unknown>)=>{open:()=>void}}
   if(order.provider==='cashfree'){
     if(!order.paymentSessionId)throw new Error('Cashfree payment session is missing.')
     await loadPaymentScript('https://sdk.cashfree.com/js/v3/cashfree.js')
