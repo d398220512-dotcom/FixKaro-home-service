@@ -102,6 +102,58 @@ migrate((app) => {
     create: owner + ' || (booking.customer = @request.auth.id && uploadedBy = @request.auth.id) || (booking.mechanic = @request.auth.id && uploadedBy = @request.auth.id)',
     update: owner, delete: owner
   });
+
+  // Additional collections required by the trusted booking/payment/notification hooks.
+  const bookings = app.findCollectionByNameOrId("bookings");
+  addIfMissing("booking_otp_challenges", [
+    rel("booking", bookings.id, true), select("purpose", ["arrival", "completion"], true),
+    text("codeHash", true, 128), date("expiresAt", true), number("attempts", true), bool("consumed", true)
+  ], {}, ["CREATE INDEX idx_booking_otp_lookup ON booking_otp_challenges (booking, purpose, consumed)"]);
+
+  addIfMissing("booking_invoices", [
+    rel("booking", bookings.id, true), text("invoiceNumber", true, 40),
+    rel("customer", users.id, true), rel("mechanic", users.id, true),
+    text("serviceName", true, 180), number("amountPaise", true),
+    text("paymentMethod", true, 24), date("issuedAt", true)
+  ], {}, ["CREATE UNIQUE INDEX idx_invoice_booking ON booking_invoices (booking)", "CREATE UNIQUE INDEX idx_invoice_number ON booking_invoices (invoiceNumber)"]);
+
+  addIfMissing("booking_ratings", [
+    rel("booking", bookings.id, true), rel("customer", users.id, true),
+    rel("mechanic", users.id, true), number("score", true), text("comment", false, 2000)
+  ], {}, ["CREATE UNIQUE INDEX idx_rating_booking ON booking_ratings (booking)"]);
+
+  addIfMissing("booking_complaints", [
+    rel("booking", bookings.id, true), rel("raisedBy", users.id, true),
+    rel("againstUser", users.id), select("category", ["service_quality", "payment", "mechanic_behavior", "customer_behavior", "damage", "other"], true),
+    text("description", true, 3000), select("status", ["open", "investigating", "resolved", "rejected"], true),
+    text("resolution", false, 2000)
+  ], {}, ["CREATE INDEX idx_complaint_booking ON booking_complaints (booking, status)"]);
+
+  addIfMissing("payment_orders", [
+    rel("booking", bookings.id, true), rel("customer", users.id, true),
+    text("provider", true, 20), text("providerOrderId", true, 160),
+    text("providerPaymentId", false, 160), number("amountPaise", true),
+    text("currency", true, 3), select("status", ["created", "pending", "paid", "failed", "refunded", "partially_refunded"], true),
+    text("checkoutUrl", false, 2000), text("paymentSessionId", false, 2000),
+    text("idempotencyKey", true, 160), date("paidAt"), date("verifiedAt")
+  ], {}, ["CREATE UNIQUE INDEX idx_payment_orders_provider_order ON payment_orders (provider, providerOrderId)", "CREATE UNIQUE INDEX idx_payment_orders_idempotency ON payment_orders (idempotencyKey)", "CREATE INDEX idx_payment_orders_booking ON payment_orders (booking)"]);
+
+  addIfMissing("cash_reconciliations", [
+    rel("booking", bookings.id, true), rel("mechanic", users.id, true), rel("recordedBy", users.id, true),
+    number("grossAmountPaise", true), number("companyCommissionPaise", true),
+    number("mechanicSharePaise", true), number("companyRemittedPaise"),
+    select("status", ["pending", "partially_remitted", "reconciled", "disputed"], true),
+    text("reference", true, 160), text("note", false, 1000), date("reconciledAt")
+  ], {}, ["CREATE UNIQUE INDEX idx_cash_reconciliation_reference ON cash_reconciliations (reference)", "CREATE UNIQUE INDEX idx_cash_reconciliation_booking ON cash_reconciliations (booking)"]);
+
+  addIfMissing("notification_outbox", [
+    rel("recipient", users.id, true), text("recipientPhone", false, 30), text("recipientEmail", false, 200),
+    select("channel", ["sms", "whatsapp", "email"], true), text("template", true, 100),
+    text("subject", false, 200), text("message", true, 3000),
+    text("referenceType", false, 60), text("referenceId", false, 100),
+    select("status", ["queued", "sent", "failed"], true), text("providerMessageId", false, 200),
+    text("failureReason", false, 1000), date("sentAt")
+  ], {}, ["CREATE INDEX idx_notification_outbox_recipient ON notification_outbox (recipient, status)"]);
 }, (app) => {
   // Intentionally non-destructive: never drop live collections or booking records.
 });
