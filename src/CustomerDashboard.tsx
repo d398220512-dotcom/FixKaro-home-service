@@ -45,8 +45,21 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const [complaintText,setComplaintText]=useState('')
   const signedIn=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
   const authUser=pocketbase?.authStore.model as {name?:string;phone?:string}|null
-  const visibleCatalog=serviceCatalog.map(category=>({...category,subcategories:category.subcategories.filter(sub=>publishedServices.some(p=>p.categoryName===category.name&&p.name===sub.name))})).filter(category=>category.subcategories.length>0)
-  const selected=visibleCatalog.find(s=>s.name===service) ?? visibleCatalog[0] ?? serviceCatalog[0]
+  const visibleCatalog=Array.from(new Set(publishedServices.map(item=>item.categoryName))).map(categoryName=>{
+    const configured=serviceCatalog.find(category=>category.name===categoryName)
+    const services=publishedServices.filter(item=>item.categoryName===categoryName)
+    return {
+      name:categoryName,
+      detail:configured?.detail || 'Owner-published home service',
+      startingPrice:configured?.startingPrice || 0,
+      icon:configured?.icon || Home,
+      subcategories:services.map(item=>({
+        name:item.name,
+        startingPrice:configured?.subcategories.find(sub=>sub.name===item.name)?.startingPrice || 0,
+      })),
+    }
+  })
+  const selected=visibleCatalog.find(s=>s.name===service) ?? visibleCatalog[0] ?? {name:'',subcategories:[]}
   const selectedPublishedSubcategory=publishedServices.find(p=>p.categoryName===service&&p.serviceId===subcategory)
 
   const flash=(message:string)=>setNotice(message)
