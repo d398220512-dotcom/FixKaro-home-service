@@ -153,7 +153,22 @@ routerAdd("POST", "/api/fixkaro/customer/profile/ensure", (e) => {
     const displayName = String(e.auth.get("name") || e.auth.get("email") || "FixKaro Customer").trim();
     profile.set("fullName", displayName.slice(0, 120));
     profile.set("phone", "");
-    e.app.save(profile);
+    try {
+      e.app.save(profile);
+    } catch (saveError) {
+      // A concurrent request may have created the unique user profile first.
+      // Recover only when the authenticated user's own profile now exists.
+      const concurrentRows = e.app.findRecordsByFilter(
+        "customer_profiles",
+        "user = {:uid}",
+        "",
+        1,
+        0,
+        { uid: e.auth.id }
+      );
+      if (!concurrentRows.length) throw saveError;
+      profile = concurrentRows[0];
+    }
   }
   return e.json(200, {
     id: profile.id,
