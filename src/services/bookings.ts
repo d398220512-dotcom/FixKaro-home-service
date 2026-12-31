@@ -46,7 +46,7 @@ export type BookingSummary = {
   invoice?: { invoiceNumber?: string; issuedAt?: string } | null
 }
 
-export type PublishedCustomerService = { id:string; serviceId:string; name:string; description:string; categoryId:string; categoryName:string }
+export type PublishedCustomerService = { id:string; serviceId:string; name:string; description:string; photo:string; categoryId:string; categoryName:string; categoryPhoto:string }
 
 export async function loadPublishedCustomerServices() {
   const { client } = requireRole('customer')
