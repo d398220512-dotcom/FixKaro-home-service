@@ -134,7 +134,7 @@ routerAdd("GET","/api/fixkaro/owner/available-mechanics",(e)=>{
 // Mechanic inbox: only jobs assigned to the authenticated mechanic.
 routerAdd("GET","/api/fixkaro/mechanic/jobs",(e)=>{
  fkJobRole(e,["mechanic"]);
- const rows=e.app.findRecordsByFilter("bookings","mechanic = {:u}","-scheduledAt",100,0,{u:e.auth.id});
+ const rows=e.app.findRecordsByFilter("bookings",'mechanic = {:u} && status != "cancelled"',"-scheduledAt",100,0,{u:e.auth.id});
  return e.json(200,rows.map(b=>{
   const service=e.app.findRecordById("services",b.get("service"));
   const address=e.app.findRecordById("customer_addresses",b.get("address"));
