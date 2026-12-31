@@ -36,6 +36,14 @@ export type BookingSummary = {
   amountPaise: number
   mechanicId?: string | null
   paymentStatus: string
+  serviceName?: string
+  servicePartner?: { name?: string; phone?: string } | null
+  address?: string
+  city?: string
+  state?: string
+  pincode?: string
+  paymentMethod?: string
+  invoice?: { invoiceNumber?: string; issuedAt?: string } | null
 }
 
 export type PublishedCustomerService = { id:string; serviceId:string; name:string; description:string; categoryId:string; categoryName:string }
@@ -179,4 +187,29 @@ export async function verifyOnlinePayment(bookingId: string, providerOrderId: st
   return client.send<{ verified: boolean; status: string; completionOtpSent?: boolean; amountPaise?: number; provider?: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-verify`, {
     method: 'POST', body: { providerOrderId },
   })
+}
+
+export async function cancelCustomerBooking(bookingId: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ id: string; status: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' })
+}
+
+export async function rescheduleCustomerBooking(bookingId: string, scheduledAt: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ id: string; scheduledAt: string; status: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/reschedule`, {
+    method: 'POST', body: { scheduledAt: new Date(scheduledAt).toISOString() },
+  })
+}
+
+export type CustomerComplaint = { id: string; bookingId: string; category: string; description: string; status: string; created: string }
+export async function loadMyCustomerComplaints() {
+  const { client } = requireRole('customer')
+  return client.send<CustomerComplaint[]>('/api/fixkaro/complaints/mine', { method: 'GET' })
+}
+
+export async function loadCustomerInvoice(bookingId: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ invoiceNumber: string; serviceName: string; amountPaise: number; paymentMethod: string; issuedAt: string }>(
+    `/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/invoice`, { method: 'GET' },
+  )
 }
