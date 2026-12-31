@@ -65,7 +65,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-order",(e)=>{
   row.set("providerOrderId",providerOrderId);row.set("amountPaise",amount);row.set("currency","INR");
   row.set("status","created");row.set("checkoutUrl",checkoutUrl);row.set("paymentSessionId",sessionId);
   row.set("idempotencyKey",d.provider+":"+providerOrderId);e.app.save(row);
-  return e.json(200,{provider:d.provider,providerOrderId:providerOrderId,amountPaise:amount,paymentSessionId:sessionId,checkoutUrl:checkoutUrl});
+  return e.json(200,{provider:d.provider,providerOrderId:providerOrderId,amountPaise:amount,paymentSessionId:sessionId,checkoutUrl:checkoutUrl,keyId:d.provider==="razorpay"?$os.getenv("FIXKARO_RAZORPAY_KEY_ID"):"",mode:$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox"});
 },$apis.requireAuth());
 
 // Customer asks the server to fetch the provider's order status. Never trust query-string or browser success.
