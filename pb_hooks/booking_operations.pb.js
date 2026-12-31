@@ -75,6 +75,21 @@ function fkJobMechanicBooking(e,id){
   return b;
 }
 
+// Public customer catalogue: only Owner-published active categories and services are returned.
+routerAdd("GET","/api/fixkaro/services/active",(e)=>{
+ const categories=e.app.findRecordsByFilter("service_categories","isActive = true","sortOrder,name",500,0);
+ const categoryById={};
+ categories.forEach(c=>{categoryById[c.id]={id:c.id,categoryId:c.get("categoryId"),name:c.get("name"),description:c.get("description")||""};});
+ const services=e.app.findRecordsByFilter("services","isActive = true","sortOrder,name",1000,0);
+ const published=[];
+ services.forEach(s=>{
+  const category=categoryById[s.get("category")];
+  if(!category)return;
+  published.push({id:s.id,serviceId:s.get("serviceId"),name:s.get("name"),description:s.get("description")||"",categoryId:category.categoryId,categoryName:category.name});
+ });
+ return e.json(200,published);
+});
+
 // Customer booking request: server derives customer, service and address ownership; no client-selected price.
 routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   fkJobRole(e,["customer"]);
