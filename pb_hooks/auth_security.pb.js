@@ -193,7 +193,6 @@ routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
   const changedPhone = String(profile.get("phone") || "") !== phone;
   profile.set("fullName", fullName);
   profile.set("phone", phone);
-  if (changedPhone) profile.set("phoneVerified", false);
   e.app.save(profile);
   fkAuthAudit(e.app, e.auth.id, "customer.profile_updated", "customer_profiles", profile.id, "Customer updated profile details; phone verification remains pending.");
   return e.json(200, { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone"), phoneVerified: false });
