@@ -63,7 +63,7 @@ export async function saveCustomerAddress(input: CustomerAddressInput, addressId
     state: input.state.trim(),
     pincode: input.pincode.trim(),
   }
-  if (!payload.recipientName || !payload.phone || !payload.line1 || !payload.city || !payload.state || !/^\\d{6}$/.test(payload.pincode)) {
+  if (!payload.recipientName || !payload.phone || !payload.line1 || !payload.city || !payload.state || !/^\d{6}$/.test(payload.pincode)) {
     throw new Error('Name, phone, full address, city, state aur valid 6-digit PIN code zaroori hain.')
   }
   if (addressId) {
