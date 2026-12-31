@@ -25,7 +25,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Service detail and pricing screens
 - [ ] India location selector: state, city, district, area, pincode
 - [ ] Customer portal screens
-- [ ] Customer dashboard component is present but is not routed from `src/App.tsx`; customer sign-in/Google OAuth is not connected. Keep this pending until the real customer authentication flow is implemented and tested.
+- [x] Added `/customer` route and Customer Portal Google sign-in UI; new OAuth account requests the customer role and existing sessions are role-checked. Google provider configuration, live OAuth callback, customer profile/phone onboarding, and end-to-end sign-in/booking tests remain pending.
 - [x] Mechanic portal includes a local custom-price proposal form and proposal history; server submission and Owner notification remain pending
 - [ ] Owner / Super Admin portal screens
 - [ ] Employee / Manager portal screens
