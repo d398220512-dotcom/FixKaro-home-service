@@ -146,9 +146,19 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
         setSelectedAddressId(saved.id)
       }
       const created=await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue,addressId:bookingAddressId})
-      if(issuePhoto||issueVoiceNote) await uploadCustomerBookingEvidence(created.id,issuePhoto,issueVoiceNote)
-      flash('Booking request backend par save ho gayi. Service Partner assignment Owner dispatch ke baad hoga.')
-      setAddress('');setIssue('');setIssuePhoto(null);setIssueVoiceNote(null);setTab('My Bookings');await refresh()
+      let evidenceWarning=''
+      if(issuePhoto||issueVoiceNote){
+        try{
+          await uploadCustomerBookingEvidence(created.id,issuePhoto,issueVoiceNote)
+        }catch(e){
+          evidenceWarning=e instanceof Error?e.message:'Photo/voice note upload nahi hua.'
+        }
+      }
+      setAddress('');setIssue('');setIssuePhoto(null);setIssueVoiceNote(null);setTab('My Bookings')
+      await refresh()
+      flash(evidenceWarning
+        ? `Booking save ho gayi (ID: ${created.bookingCode||created.id}), lekin attachment upload nahi hua: ${evidenceWarning} Aap booking ko dobara submit na karein.`
+        : 'Booking request backend par save ho gayi. Service Partner assignment Owner dispatch ke baad hoga.')
     }catch(e){flash(e instanceof Error?e.message:'Booking request save nahi hui.')}
     finally{setBusy(false)}
   }
