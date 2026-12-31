@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/owner-login-foundation
+      - feature/booking-cancellation-and-atomic-completion
   pull_request:
     branches:
       - main
