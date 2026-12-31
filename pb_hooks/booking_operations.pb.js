@@ -75,6 +75,21 @@ function fkJobMechanicBooking(e,id){
   return b;
 }
 
+// Public customer catalogue: only Owner-published active categories and services are returned.
+routerAdd("GET","/api/fixkaro/services/active",(e)=>{
+ const categories=e.app.findRecordsByFilter("service_categories","isActive = true","sortOrder,name",500,0);
+ const categoryById={};
+ categories.forEach(c=>{categoryById[c.id]={id:c.id,categoryId:c.get("categoryId"),name:c.get("name"),description:c.get("description")||"",photo:c.get("photo")||""};});
+ const services=e.app.findRecordsByFilter("services","isActive = true","sortOrder,name",1000,0);
+ const published=[];
+ services.forEach(s=>{
+  const category=categoryById[s.get("category")];
+  if(!category)return;
+  published.push({id:s.id,serviceId:s.get("serviceId"),name:s.get("name"),description:s.get("description")||"",photo:s.get("photo")||"",categoryId:category.categoryId,categoryName:category.name,categoryPhoto:category.photo});
+ });
+ return e.json(200,published);
+});
+
 // Customer booking request: server derives customer, service and address ownership; no client-selected price.
 routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   fkJobRole(e,["customer"]);
@@ -84,7 +99,9 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   if(!serviceRows.length)throw new BadRequestError("Selected service is unavailable.");
   const addr=e.app.findRecordById("customer_addresses",d.addressId);
   if(addr.get("customer")!==e.auth.id)throw new ForbiddenError("Select one of your saved addresses.");
+  if(!String(addr.get("phone")||"").trim())throw new BadRequestError("Add a contact phone number to the selected saved address.");
   const category=e.app.findRecordById("service_categories",serviceRows[0].get("category"));
+  if(category.get("isActive")!==true)throw new BadRequestError("Selected service category is unavailable.");
   const priceRows=e.app.findRecordsByFilter("price_records",'categoryId = {:cat} && serviceId = {:sid} && status = "approved" && mechanic = ""',"-effectiveAt",20,0,{cat:category.get("name"),sid:d.serviceId});
   const now=Date.now();let applicable=null;
   for(const p of priceRows)if(Date.parse(p.get("effectiveAt")||"")<=now){applicable=p;break;}
@@ -98,11 +115,45 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   return e.json(200,{id:b.id,bookingCode:b.get("bookingCode"),status:"requested",amountPaise:b.get("agreedAmountPaise")});
 },$apis.requireAuth());
 
-// Customer lists only own bookings; relation expansions expose only minimal assigned mechanic fields.
+// Customer booking history includes only safe, minimal booking and assigned-partner details.
 routerAdd("GET","/api/fixkaro/bookings/mine",(e)=>{
  fkJobRole(e,["customer"]);
  const rows=e.app.findRecordsByFilter("bookings","customer = {:u}","-created",100,0,{u:e.auth.id});
- return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,paymentStatus:b.get("paymentStatus")||"unpaid"})));
+ return e.json(200,rows.map(b=>{
+  let serviceName=b.get("serviceId"),addressText="",city="",state="",pincode="",partner=null,invoice=null;
+  try{const s=e.app.findRecordById("services",b.get("service"));serviceName=s.get("name")||serviceName;}catch(_){}
+  try{const a=e.app.findRecordById("customer_addresses",b.get("address"));addressText=[a.get("line1"),a.get("line2"),a.get("landmark")].filter(Boolean).join(", ");city=a.get("city")||"";state=a.get("state")||"";pincode=a.get("pincode")||"";}catch(_){}
+  if(b.get("mechanic")){try{const ps=e.app.findRecordsByFilter("mechanic_profiles","user = {:u}","",1,0,{u:b.get("mechanic")});if(ps.length)partner={name:ps[0].get("fullName"),phone:ps[0].get("phone")};}catch(_){}}
+  try{const inv=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});if(inv.length)invoice={invoiceNumber:inv[0].get("invoiceNumber"),issuedAt:inv[0].get("issuedAt")};}catch(_){}
+  return {id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),serviceName:serviceName,scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,servicePartner:partner,address:addressText,city:city,state:state,pincode:pincode,paymentStatus:b.get("paymentStatus")||"unpaid",paymentMethod:b.get("paymentMethod")||"",invoice:invoice};
+ }));
+},$apis.requireAuth());
+
+// Customer may cancel only before the assigned Service Partner starts travel.
+routerAdd("POST","/api/fixkaro/bookings/{id}/cancel",(e)=>{
+ fkJobRole(e,["customer"]);const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("This booking can no longer be cancelled online. Contact FixKaro support.");
+ if(b.get("status")==="assigned")b.set("mechanic","");
+ b.set("status","cancelled");b.set("cancelledAt",new Date().toISOString());e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"cancelled",b.id,"Customer cancelled booking before Service Partner travel.");
+ return e.json(200,{id:b.id,status:"cancelled"});
+},$apis.requireAuth());
+
+// Customer may reschedule only before Service Partner travel begins.
+routerAdd("POST","/api/fixkaro/bookings/{id}/reschedule",(e)=>{
+ fkJobRole(e,["customer"]);const d=fkJobBody(e,{scheduledAt:""});const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("This booking can no longer be rescheduled online.");
+ const when=Date.parse(d.scheduledAt||"");if(!Number.isFinite(when)||when<=Date.now())throw new BadRequestError("Choose a future appointment date and time.");
+ b.set("scheduledAt",new Date(when).toISOString());e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"note",b.id,"Customer rescheduled booking to "+new Date(when).toISOString());
+ return e.json(200,{id:b.id,scheduledAt:b.get("scheduledAt"),status:b.get("status")});
+},$apis.requireAuth());
+
+// Customer can view only their own complaint records and their current review status.
+routerAdd("GET","/api/fixkaro/complaints/mine",(e)=>{
+ fkJobRole(e,["customer"]);
+ const rows=e.app.findRecordsByFilter("booking_complaints","raisedBy = {:u}","-created",100,0,{u:e.auth.id});
+ return e.json(200,rows.map(r=>({id:r.id,bookingId:r.get("booking"),category:r.get("category"),description:r.get("description"),status:r.get("status"),created:r.get("created")})));
 },$apis.requireAuth());
 
 // Owner dispatches only to approved, available mechanics.
@@ -123,12 +174,17 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/assign",(e)=>{
 routerAdd("GET","/api/fixkaro/owner/dispatch-queue",(e)=>{
  fkJobRole(e,["owner"]);
  const rows=e.app.findRecordsByFilter("bookings",'status = "requested" || status = "assigned"',"-created",200,0);
- return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),customerId:b.get("customer"),amountPaise:b.get("agreedAmountPaise")})));
+ return e.json(200,rows.map(b=>{
+  let serviceName=b.get("serviceId"),categoryName=b.get("categoryId"),city="",district="",state="",pincode="";
+  try{const service=e.app.findRecordById("services",b.get("service"));serviceName=service.get("name")||serviceName;const category=e.app.findRecordById("service_categories",service.get("category"));categoryName=category.get("name")||categoryName;}catch(_){}
+  try{const address=e.app.findRecordById("customer_addresses",b.get("address"));city=address.get("city")||"";district=address.get("district")||"";state=address.get("state")||"";pincode=address.get("pincode")||"";}catch(_){}
+  return {id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),serviceName:serviceName,categoryName:categoryName,scheduledAt:b.get("scheduledAt"),status:b.get("status"),customerId:b.get("customer"),city:city,district:district,state:state,pincode:pincode,amountPaise:b.get("agreedAmountPaise"),assignedPartnerId:b.get("mechanic")||null};
+ }));
 },$apis.requireAuth());
 routerAdd("GET","/api/fixkaro/owner/available-mechanics",(e)=>{
  fkJobRole(e,["owner"]);
  const rows=e.app.findRecordsByFilter("mechanic_profiles",'approvalStatus = "approved" && isAvailable = true',"fullName",500,0);
- return e.json(200,rows.map(p=>({id:p.get("user"),profileId:p.id,name:p.get("fullName"),serviceAreas:p.get("serviceAreas")})));
+ return e.json(200,rows.map(p=>({id:p.get("user"),profileId:p.id,name:p.get("fullName"),serviceAreas:p.get("serviceAreas"),skills:p.get("skills"),city:p.get("city"),pincode:p.get("pincode"),experienceYears:p.get("experienceYears")})));
 },$apis.requireAuth());
 
 // Mechanic inbox: only jobs assigned to the authenticated mechanic.
@@ -159,9 +215,15 @@ routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/decision",(e)=>{
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/arrival-otp",(e)=>{
  fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
  if(b.get("status")!=="accepted"&&b.get("status")!=="on_the_way")throw new BadRequestError("Accept the job before requesting arrival OTP.");
- const c=e.app.findRecordById("customer_profiles",e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")})[0].id);
- const phone=String(c.get("phone")||"");if(!phone)throw new BadRequestError("Customer phone is missing from profile.");
- b.set("status","on_the_way");e.app.save(b);fkJobOtpIssue(e.app,b,"arrival",phone);
+ const profiles=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")});
+ let phone=profiles.length?String(profiles[0].get("phone")||""):"";
+ if(!phone && b.get("address")){
+  const address=e.app.findRecordById("customer_addresses",b.get("address"));
+  if(address.get("customer")===b.get("customer"))phone=String(address.get("phone")||"");
+ }
+ if(!phone.trim())throw new BadRequestError("Customer phone is missing. Ask the customer to update the saved address contact number.");
+ fkJobOtpIssue(e.app,b,"arrival",phone.trim());
+ b.set("status","on_the_way");e.app.save(b);
  fkJobAudit(e.app,e.auth.id,"on_the_way",b.id,"Arrival OTP issued to customer");
  return e.json(200,{ok:true,status:"on_the_way",expiresInSeconds:300});
 },$apis.requireAuth());
@@ -197,8 +259,6 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
  const due=b.get("agreedAmountPaise");if(d.amountPaise!==due)throw new BadRequestError("Payment amount does not match the agreed booking price.");
  if(d.method!=="cash")throw new BadRequestError("Online payment requires verified payment-provider integration.");
  b.set("paymentStatus","customer_confirmed_cash");b.set("paymentMethod","cash");b.set("paidAmountPaise",due);b.set("paidAt",new Date().toISOString());e.app.save(b);
- const cp=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:e.auth.id});
- if(!cp.length||!cp[0].get("phone"))throw new BadRequestError("Customer phone is unavailable.");
  fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; mechanic may swipe to complete");
  return e.json(200,{ok:true,completionOtpSent:false,paymentStatus:"customer_confirmed_cash"});
 },$apis.requireAuth());

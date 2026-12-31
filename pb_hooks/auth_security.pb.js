@@ -108,7 +108,7 @@ routerAdd("POST", "/api/fixkaro/mechanic/onboarding/profile", (e) => {
   const rows = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u}", "", 1, 0, {u:e.auth.id});
   if (!rows.length) throw new NotFoundError("Mechanic profile not found. Ask FixKaro support to provision your account.");
   if (!String(d.fullName||"").trim() || !String(d.phone||"").trim() || !String(d.address||"").trim() ||
-      !String(d.city||"").trim() || !/^\\d{6}$/.test(String(d.pincode||"")) ||
+      !String(d.city||"").trim() || !/^\d{6}$/.test(String(d.pincode||"")) ||
       !String(d.skills||"").trim() || !Number.isFinite(d.experienceYears) || d.experienceYears < 0 || d.experienceYears > 60) {
     throw new BadRequestError("Complete name, phone, address, city, six-digit PIN code, skills and valid experience.");
   }
@@ -130,4 +130,70 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
   fkAuthRequireRole(e, ["mechanic"]);
   const rows=e.app.findRecordsByFilter("mechanic_kyc_documents","mechanic = {:u}","-created",50,0,{u:e.auth.id});
   return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
+}, $apis.requireAuth());
+
+// Customer profile provisioning is server-side and idempotent.
+// Only the authenticated Customer can create/read their own profile.
+// Phone remains unverified until a real OTP provider is configured and tested.
+routerAdd("POST", "/api/fixkaro/customer/profile/ensure", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const rows = e.app.findRecordsByFilter(
+    "customer_profiles",
+    "user = {:uid}",
+    "",
+    1,
+    0,
+    { uid: e.auth.id }
+  );
+  let profile = rows.length ? rows[0] : null;
+  if (!profile) {
+    const collection = e.app.findCollectionByNameOrId("customer_profiles");
+    profile = new Record(collection);
+    profile.set("user", e.auth.id);
+    const displayName = String(e.auth.get("name") || e.auth.get("email") || "FixKaro Customer").trim();
+    profile.set("fullName", displayName.slice(0, 120));
+    profile.set("phone", "");
+    try {
+      e.app.save(profile);
+    } catch (saveError) {
+      // A concurrent request may have created the unique user profile first.
+      // Recover only when the authenticated user's own profile now exists.
+      const concurrentRows = e.app.findRecordsByFilter(
+        "customer_profiles",
+        "user = {:uid}",
+        "",
+        1,
+        0,
+        { uid: e.auth.id }
+      );
+      if (!concurrentRows.length) throw saveError;
+      profile = concurrentRows[0];
+    }
+  }
+  return e.json(200, {
+    id: profile.id,
+    fullName: profile.get("fullName"),
+    phone: profile.get("phone"),
+    phoneVerified: false
+  });
+}, $apis.requireAuth());
+
+
+// Customer may update their own contact profile. Phone is explicitly unverified until OTP is configured.
+routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const data = fkAuthBody(e, { fullName: "", phone: "" });
+  const fullName = String(data.fullName || "").trim();
+  const phone = String(data.phone || "").replace(/[\s()-]/g, "");
+  if (!fullName || fullName.length > 120) throw new BadRequestError("Enter a name up to 120 characters.");
+  if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
+  const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+  if (!rows.length) throw new NotFoundError("Customer profile is not provisioned. Sign in again.");
+  const profile = rows[0];
+  const changedPhone = String(profile.get("phone") || "") !== phone;
+  profile.set("fullName", fullName);
+  profile.set("phone", phone);
+  e.app.save(profile);
+  fkAuthAudit(e.app, e.auth.id, "customer.profile_updated", "customer_profiles", profile.id, "Customer updated profile details; phone verification remains pending.");
+  return e.json(200, { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone"), phoneVerified: false });
 }, $apis.requireAuth());

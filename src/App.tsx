@@ -33,8 +33,8 @@ function PublicApp() {
   const [showPolicies, setShowPolicies] = useState(false)
 
   const startBooking = (service = '') => {
-    setSelectedService(service)
-    document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth' })
+    const chosen = service || selectedService
+    window.location.assign(`/customer${chosen ? `?service=${encodeURIComponent(chosen)}` : '?book=1'}`)
   }
 
   return (
@@ -73,7 +73,7 @@ function PublicApp() {
           <div className="booking-controls">
             <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{serviceCatalog.flatMap(category => category.subcategories).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
-            <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
+            <button className="btn btn-dark" onClick={() => startBooking(selectedService)}>Find services <ArrowRight size={17} /></button>
           </div>
         </section>
 

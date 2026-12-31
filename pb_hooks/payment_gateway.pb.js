@@ -7,11 +7,15 @@ function fkPayRequest(url,method,headers,body) {
   if(body!==null) options.body=JSON.stringify(body);
   return $http.send(options);
 }
-function fkPayPhone(app,userId) {
+function fkPayPhone(app,userId,booking) {
   const rows=app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:userId});
-  const phone=rows.length?String(rows[0].get("phone")||""):"";
-  if(!phone) throw new BadRequestError("Customer phone is required for payment.");
-  return phone;
+  let phone=rows.length?String(rows[0].get("phone")||""):"";
+  if(!phone && booking.get("address")) {
+    const address=app.findRecordById("customer_addresses",booking.get("address"));
+    if(address.get("customer")===userId) phone=String(address.get("phone")||"");
+  }
+  if(!phone.trim()) throw new BadRequestError("Add a contact phone number to your saved address before paying.");
+  return phone.trim();
 }
 function fkPayAmount(booking) {
   const amount=booking.get("agreedAmountPaise");
@@ -28,9 +32,13 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-order",(e)=>{
   if(b.get("status")!=="completion_pending")throw new BadRequestError("Online payment is available after the mechanic requests completion.");
   if(b.get("paymentStatus")==="paid")throw new BadRequestError("This booking is already paid.");
   if(["cashfree","razorpay"].indexOf(d.provider)<0)throw new BadRequestError("Choose Cashfree or Razorpay.");
-  const amount=fkPayAmount(b),phone=fkPayPhone(e.app,e.auth.id),orderId=fkPayId("fk");
+  const amount=fkPayAmount(b),phone=fkPayPhone(e.app,e.auth.id,b),orderId=fkPayId("fk");
   const existing=e.app.findRecordsByFilter("payment_orders","booking = {:b} && status = 'created'","-created",1,0,{b:b.id});
-  if(existing.length)throw new BadRequestError("A payment order is already open. Verify its status before creating another.");
+  if(existing.length){
+    const open=existing[0];
+    if(open.get("provider")!==d.provider)throw new BadRequestError("A payment order is already open with "+open.get("provider")+". Continue with that provider or ask support to close the old order.");
+    return e.json(200,{provider:d.provider,providerOrderId:open.get("providerOrderId"),amountPaise:open.get("amountPaise"),paymentSessionId:open.get("paymentSessionId")||"",checkoutUrl:open.get("checkoutUrl")||"",keyId:d.provider==="razorpay"?$os.getenv("FIXKARO_RAZORPAY_KEY_ID"):"",mode:$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox"});
+  }
   let providerOrderId="",checkoutUrl="",sessionId="";
   if(d.provider==="cashfree"){
     const appId=$os.getenv("FIXKARO_CASHFREE_APP_ID"),secret=$os.getenv("FIXKARO_CASHFREE_SECRET"),env=$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox";
@@ -61,7 +69,7 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-order",(e)=>{
   row.set("providerOrderId",providerOrderId);row.set("amountPaise",amount);row.set("currency","INR");
   row.set("status","created");row.set("checkoutUrl",checkoutUrl);row.set("paymentSessionId",sessionId);
   row.set("idempotencyKey",d.provider+":"+providerOrderId);e.app.save(row);
-  return e.json(200,{provider:d.provider,providerOrderId:providerOrderId,amountPaise:amount,paymentSessionId:sessionId,checkoutUrl:checkoutUrl});
+  return e.json(200,{provider:d.provider,providerOrderId:providerOrderId,amountPaise:amount,paymentSessionId:sessionId,checkoutUrl:checkoutUrl,keyId:d.provider==="razorpay"?$os.getenv("FIXKARO_RAZORPAY_KEY_ID"):"",mode:$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox"});
 },$apis.requireAuth());
 
 // Customer asks the server to fetch the provider's order status. Never trust query-string or browser success.

@@ -1,9 +1,19 @@
 name: FixKaro frontend build
 on:
   push:
-    branches: [main, feature/owner-login-foundation, fix/pocketbase-schema-forward-migration, feature/booking-cancellation-and-atomic-completion]
+    branches:
+      - main
+      - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
+      - feature/customer-profile-provisioning
+      - feature/booking-cancellation-and-atomic-completion
   pull_request:
-    branches: [main, feature/owner-login-foundation, fix/pocketbase-schema-forward-migration]
+    branches:
+      - main
+      - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
+      - feature/customer-profile-provisioning
+      - feature/booking-cancellation-and-atomic-completion
   workflow_dispatch:
 permissions:
   contents: read
