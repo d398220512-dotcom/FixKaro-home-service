@@ -79,13 +79,13 @@ function fkJobMechanicBooking(e,id){
 routerAdd("GET","/api/fixkaro/services/active",(e)=>{
  const categories=e.app.findRecordsByFilter("service_categories","isActive = true","sortOrder,name",500,0);
  const categoryById={};
- categories.forEach(c=>{categoryById[c.id]={id:c.id,categoryId:c.get("categoryId"),name:c.get("name"),description:c.get("description")||""};});
+ categories.forEach(c=>{categoryById[c.id]={id:c.id,categoryId:c.get("categoryId"),name:c.get("name"),description:c.get("description")||"",photo:c.get("photo")||""};});
  const services=e.app.findRecordsByFilter("services","isActive = true","sortOrder,name",1000,0);
  const published=[];
  services.forEach(s=>{
   const category=categoryById[s.get("category")];
   if(!category)return;
-  published.push({id:s.id,serviceId:s.get("serviceId"),name:s.get("name"),description:s.get("description")||"",categoryId:category.categoryId,categoryName:category.name});
+  published.push({id:s.id,serviceId:s.get("serviceId"),name:s.get("name"),description:s.get("description")||"",photo:s.get("photo")||"",categoryId:category.categoryId,categoryName:category.name,categoryPhoto:category.photo});
  });
  return e.json(200,published);
 });
