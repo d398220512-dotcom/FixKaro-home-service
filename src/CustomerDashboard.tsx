@@ -5,7 +5,6 @@ import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
 import { createCustomerBooking, loadMyCustomerBookings, confirmCashPayment, submitBookingRating, submitBookingComplaint, type BookingSummary } from './services/bookings'
 import { pocketbase } from './lib/pocketbase'
 import IndiaLocationFields from './IndiaLocationFields'
-import CustomerMechanicTracking from './CustomerMechanicTracking'
 import './CustomerDashboard.css'
 import PublicPolicies from './PublicPolicies'
 
