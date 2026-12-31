@@ -197,8 +197,6 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
  const due=b.get("agreedAmountPaise");if(d.amountPaise!==due)throw new BadRequestError("Payment amount does not match the agreed booking price.");
  if(d.method!=="cash")throw new BadRequestError("Online payment requires verified payment-provider integration.");
  b.set("paymentStatus","customer_confirmed_cash");b.set("paymentMethod","cash");b.set("paidAmountPaise",due);b.set("paidAt",new Date().toISOString());e.app.save(b);
- const cp=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:e.auth.id});
- if(!cp.length||!cp[0].get("phone"))throw new BadRequestError("Customer phone is unavailable.");
  fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; mechanic may swipe to complete");
  return e.json(200,{ok:true,completionOtpSent:false,paymentStatus:"customer_confirmed_cash"});
 },$apis.requireAuth());
@@ -206,17 +204,38 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
 // Mechanic completes with the dashboard swipe after customer payment confirmation; no second OTP.
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/complete",(e)=>{
  fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
- if(b.get("status")!=="completion_pending"||b.get("paymentStatus")!=="customer_confirmed_cash"&&b.get("paymentStatus")!=="paid")throw new BadRequestError("Customer must confirm payment before the mechanic can swipe to complete.");
- b.set("status","completed");b.set("completedAt",new Date().toISOString());e.app.save(b);
- const existing=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});
  let invoiceId="";
- if(!existing.length){
-  const service=e.app.findRecordById("services",b.get("service"));const inv=new Record(e.app.findCollectionByNameOrId("booking_invoices"));
-  inv.set("booking",b.id);inv.set("invoiceNumber","FKI-"+Date.now().toString(36).toUpperCase());inv.set("customer",b.get("customer"));inv.set("mechanic",e.auth.id);
-  inv.set("serviceName",service.get("name"));inv.set("amountPaise",b.get("paidAmountPaise"));inv.set("paymentMethod",b.get("paymentMethod"));inv.set("issuedAt",new Date().toISOString());e.app.save(inv);invoiceId=inv.id;
- }
- fkJobAudit(e.app,e.auth.id,"completed",b.id,"Mechanic swipe completion confirmed; invoice "+invoiceId+" issued");
+ e.app.runInTransaction(tx=>{
+  const current=tx.findRecordById("bookings",b.id);
+  if(current.get("status")==="completed"){
+   const prior=tx.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:current.id});
+   if(!prior.length)throw new InternalServerError("Completed booking is missing its invoice; Owner review is required.");
+   invoiceId=prior[0].id;return;
+  }
+  if(current.get("status")!=="completion_pending"||(current.get("paymentStatus")!=="customer_confirmed_cash"&&current.get("paymentStatus")!=="paid"))throw new BadRequestError("Customer must confirm payment before the Service Partner can swipe to complete.");
+  const existing=tx.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:current.id});
+  if(existing.length)throw new BadRequestError("An invoice already exists for this booking; Owner review is required.");
+  const service=tx.findRecordById("services",current.get("service"));
+  const inv=new Record(tx.findCollectionByNameOrId("booking_invoices"));
+  inv.set("booking",current.id);inv.set("invoiceNumber","FKI-"+Date.now().toString(36).toUpperCase());inv.set("customer",current.get("customer"));inv.set("mechanic",e.auth.id);
+  inv.set("serviceName",service.get("name"));inv.set("amountPaise",current.get("paidAmountPaise"));inv.set("paymentMethod",current.get("paymentMethod"));inv.set("issuedAt",new Date().toISOString());tx.save(inv);
+  current.set("status","completed");current.set("completedAt",new Date().toISOString());tx.save(current);
+  invoiceId=inv.id;
+ });
+ if(b.get("status")!=="completed")fkJobAudit(e.app,e.auth.id,"completed",b.id,"Service Partner swipe completion confirmed; invoice "+invoiceId+" issued");
  return e.json(200,{id:b.id,status:"completed",invoiceId:invoiceId});
+},$apis.requireAuth());
+
+// Customer cancellation is allowed only before the Service Partner accepts the job.
+// No cancellation fee or refund is charged by this route.
+routerAdd("POST","/api/fixkaro/bookings/{id}/cancel",(e)=>{
+ fkJobRole(e,["customer"]);const d=fkJobBody(e,{reason:""});
+ const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("A booking can be cancelled only before the Service Partner accepts it. Contact Owner support for later changes.");
+ if((b.get("paymentStatus")||"unpaid")!=="unpaid")throw new BadRequestError("A paid booking needs Owner-assisted cancellation and refund review.");
+ b.set("status","cancelled");b.set("cancellationReason",String(d.reason||"Customer requested cancellation").trim().slice(0,1000));e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"cancelled",b.id,"Customer cancelled before Service Partner acceptance");
+ return e.json(200,{id:b.id,status:"cancelled"});
 },$apis.requireAuth());
 
 // Customer rates a completed booking once.
