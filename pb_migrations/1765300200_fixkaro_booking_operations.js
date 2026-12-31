@@ -16,7 +16,7 @@ migrate((app) => {
   };
   addFields("bookings", [
     new TextField({name:"bookingCode",max:32}),
-    new TextField({name:"paymentStatus",max:24}),
+    new SelectField({name:"paymentStatus",maxSelect:1,values:["unpaid","pending","paid","customer_confirmed_cash","failed","refunded"]}),
     new TextField({name:"paymentMethod",max:24}),
     new NumberField({name:"paidAmountPaise"}),
     new DateField({name:"paidAt"}),
