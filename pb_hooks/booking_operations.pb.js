@@ -101,6 +101,7 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   if(addr.get("customer")!==e.auth.id)throw new ForbiddenError("Select one of your saved addresses.");
   if(!String(addr.get("phone")||"").trim())throw new BadRequestError("Add a contact phone number to the selected saved address.");
   const category=e.app.findRecordById("service_categories",serviceRows[0].get("category"));
+  if(category.get("isActive")!==true)throw new BadRequestError("Selected service category is unavailable.");
   const priceRows=e.app.findRecordsByFilter("price_records",'categoryId = {:cat} && serviceId = {:sid} && status = "approved" && mechanic = ""',"-effectiveAt",20,0,{cat:category.get("name"),sid:d.serviceId});
   const now=Date.now();let applicable=null;
   for(const p of priceRows)if(Date.parse(p.get("effectiveAt")||"")<=now){applicable=p;break;}
