@@ -160,9 +160,15 @@ routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/decision",(e)=>{
 routerAdd("POST","/api/fixkaro/mechanic/jobs/{id}/arrival-otp",(e)=>{
  fkJobRole(e,["mechanic"]);const b=fkJobMechanicBooking(e,e.request.pathValue("id"));
  if(b.get("status")!=="accepted"&&b.get("status")!=="on_the_way")throw new BadRequestError("Accept the job before requesting arrival OTP.");
- const c=e.app.findRecordById("customer_profiles",e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")})[0].id);
- const phone=String(c.get("phone")||"");if(!phone)throw new BadRequestError("Customer phone is missing from profile.");
- b.set("status","on_the_way");e.app.save(b);fkJobOtpIssue(e.app,b,"arrival",phone);
+ const profiles=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:b.get("customer")});
+ let phone=profiles.length?String(profiles[0].get("phone")||""):"";
+ if(!phone && b.get("address")){
+  const address=e.app.findRecordById("customer_addresses",b.get("address"));
+  if(address.get("customer")===b.get("customer"))phone=String(address.get("phone")||"");
+ }
+ if(!phone.trim())throw new BadRequestError("Customer phone is missing. Ask the customer to update the saved address contact number.");
+ fkJobOtpIssue(e.app,b,"arrival",phone.trim());
+ b.set("status","on_the_way");e.app.save(b);
  fkJobAudit(e.app,e.auth.id,"on_the_way",b.id,"Arrival OTP issued to customer");
  return e.json(200,{ok:true,status:"on_the_way",expiresInSeconds:300});
 },$apis.requireAuth());
