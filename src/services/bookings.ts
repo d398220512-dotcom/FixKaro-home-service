@@ -114,13 +114,14 @@ export async function createCustomerBooking(input: {
   const { client, user } = requireRole('customer')
   const profile = await client.collection('customer_profiles').getFirstListItem(`user = "${user.id}"`).catch(() => null)
   const fullName = String(profile?.fullName || user.name || 'Customer')
-  const phone = String(profile?.phone || user.phone || '')
-  if (!phone) throw new Error('Verified customer phone is required before booking.')
   let addressId = input.addressId
   if (addressId) {
     const savedAddress = await client.collection('customer_addresses').getOne<CustomerAddress>(addressId)
     if (savedAddress.customer !== user.id) throw new Error('You can only book using your own saved address.')
+    if (!savedAddress.phone.trim()) throw new Error('Selected saved address needs a contact phone number. Edit the address and add a phone number.')
   } else {
+    const phone = String(profile?.phone || user.phone || '').trim()
+    if (!phone) throw new Error('Please add a saved address with your contact phone number before booking.')
     const addressRecord = await client.collection('customer_addresses').create({
       customer: user.id, label: 'Booking address', recipientName: fullName, phone,
       line1: input.address.trim(), city: input.city.trim(), state: input.state.trim(),
