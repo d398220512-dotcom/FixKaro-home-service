@@ -150,7 +150,7 @@ routerAdd("GET","/api/fixkaro/owner/dispatch-queue",(e)=>{
 routerAdd("GET","/api/fixkaro/owner/available-mechanics",(e)=>{
  fkJobRole(e,["owner"]);
  const rows=e.app.findRecordsByFilter("mechanic_profiles",'approvalStatus = "approved" && isAvailable = true',"fullName",500,0);
- return e.json(200,rows.map(p=>({id:p.get("user"),profileId:p.id,name:p.get("fullName"),serviceAreas:p.get("serviceAreas")})));
+ return e.json(200,rows.map(p=>({id:p.get("user"),profileId:p.id,name:p.get("fullName"),serviceAreas:p.get("serviceAreas"),skills:p.get("skills"),city:p.get("city"),pincode:p.get("pincode"),experienceYears:p.get("experienceYears")})));
 },$apis.requireAuth());
 
 // Mechanic inbox: only jobs assigned to the authenticated mechanic.
