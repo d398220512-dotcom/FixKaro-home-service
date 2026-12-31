@@ -25,6 +25,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Service detail and pricing screens
 - [ ] India location selector: state, city, district, area, pincode
 - [ ] Customer portal screens
+- [ ] Customer dashboard component is present but is not routed from `src/App.tsx`; customer sign-in/Google OAuth is not connected. Keep this pending until the real customer authentication flow is implemented and tested.
 - [x] Mechanic portal includes a local custom-price proposal form and proposal history; server submission and Owner notification remain pending
 - [ ] Owner / Super Admin portal screens
 - [ ] Employee / Manager portal screens
