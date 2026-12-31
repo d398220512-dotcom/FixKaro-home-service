@@ -35,7 +35,7 @@ async function launchPaymentCheckout(order:OnlineOrder,onVerified:()=>Promise<vo
 }
 const bookingStatusLabel = (status:string) => ({ requested:'Pending', assigned:'Assigned', accepted:'Assigned', on_the_way:'On the way', arrived:'Working', work_started:'Working', extra_work_pending:'Working', completion_pending:'Awaiting completion', confirmed:'Confirmed', completed:'Completed', cancelled:'Cancelled', disputed:'Under review' } as Record<string,string>)[status] ?? 'In progress'
 const blankAddress = () => ({ label:'Home', recipientName:'', phone:'', line1:'', line2:'', landmark:'', city:'', district:'', state:'Telangana', pincode:'', isDefault:false })
-export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
+export default function CustomerDashboard({onClose,initialServiceName='',openBooking=false}:{onClose:()=>void;initialServiceName?:string;openBooking?:boolean}) {
   const [tab,setTab]=useState('Overview')
   const [showPolicies,setShowPolicies]=useState(false)
   const [bookings,setBookings]=useState<Booking[]>([])
@@ -110,7 +110,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
     catch(e){flash(e instanceof Error?e.message:'Saved addresses load nahi ho paaye.')}
     finally{setAddressLoading(false)}
   }
-  useEffect(()=>{let active=true;if(signedIn){loadPublishedCustomerServices().then(rows=>{if(active){setPublishedServices(rows);const first=rows[0];if(first){setService(first.categoryName);setSubcategory(first.serviceId)}}}).catch(e=>{if(active)flash(e instanceof Error?e.message:'Published services load nahi ho paayi.')}).finally(()=>{if(active)setCatalogLoading(false)})}else{setCatalogLoading(false)}return()=>{active=false}},[signedIn])
+  useEffect(()=>{let active=true;if(signedIn){loadPublishedCustomerServices().then(rows=>{if(active){setPublishedServices(rows);const requested=rows.find(item=>item.name.toLowerCase()===initialServiceName.trim().toLowerCase());const first=requested||rows[0];if(first){setService(first.categoryName);setSubcategory(first.serviceId)}if(openBooking)setTab('Book a Service')}}).catch(e=>{if(active)flash(e instanceof Error?e.message:'Published services load nahi ho paayi.')}).finally(()=>{if(active)setCatalogLoading(false)})}else{setCatalogLoading(false)}return()=>{active=false}},[signedIn])
   useEffect(()=>{let active=true;loadApprovedPrices().then(records=>{if(active)setApprovedPrices(records)}).catch(()=>{if(active)setApprovedPrices([])}).finally(()=>{if(active)setPriceLoading(false)});return()=>{active=false}},[])
   useEffect(()=>{if(signedIn)refresh().catch(e=>flash(e instanceof Error?e.message:'Could not load bookings.'))},[signedIn])
   useEffect(()=>{if(signedIn&&(tab==='Saved Addresses'||tab==='Book a Service'))refreshAddresses()},[signedIn,tab])
