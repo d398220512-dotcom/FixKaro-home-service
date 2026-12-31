@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
       - feature/booking-cancellation-and-atomic-completion
   pull_request:
     branches:
       - main
       - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
 
 jobs:
   build:
