@@ -177,3 +177,24 @@ routerAdd("POST", "/api/fixkaro/customer/profile/ensure", (e) => {
     phoneVerified: false
   });
 }, $apis.requireAuth());
+
+
+// Customer may update their own contact profile. Phone is explicitly unverified until OTP is configured.
+routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const data = fkAuthBody(e, { fullName: "", phone: "" });
+  const fullName = String(data.fullName || "").trim();
+  const phone = String(data.phone || "").replace(/[\s()-]/g, "");
+  if (!fullName || fullName.length > 120) throw new BadRequestError("Enter a name up to 120 characters.");
+  if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
+  const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+  if (!rows.length) throw new NotFoundError("Customer profile is not provisioned. Sign in again.");
+  const profile = rows[0];
+  const changedPhone = String(profile.get("phone") || "") !== phone;
+  profile.set("fullName", fullName);
+  profile.set("phone", phone);
+  if (changedPhone) profile.set("phoneVerified", false);
+  e.app.save(profile);
+  fkAuthAudit(e.app, e.auth.id, "customer.profile_updated", "customer_profiles", profile.id, "Customer updated profile details; phone verification remains pending.");
+  return e.json(200, { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone"), phoneVerified: false });
+}, $apis.requireAuth());
