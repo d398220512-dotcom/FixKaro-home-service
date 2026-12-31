@@ -10,6 +10,9 @@ export default function CustomerPortal() {
   const [authorized, setAuthorized] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const params = new URLSearchParams(window.location.search)
+  const initialServiceName = params.get('service') || ''
+  const shouldOpenBooking = params.get('book') === '1' || Boolean(initialServiceName)
 
   useEffect(() => {
     let active = true
@@ -71,7 +74,7 @@ export default function CustomerPortal() {
   }
 
   if (checking) return <main className="customer-auth-page"><section className="customer-auth-card"><ShieldCheck/><h1>Checking Customer session</h1><p>Please wait…</p></section></main>
-  if (authorized) return <CustomerDashboard onClose={signOut}/>
+  if (authorized) return <CustomerDashboard onClose={signOut} initialServiceName={initialServiceName} openBooking={shouldOpenBooking}/>
   return <main className="customer-auth-page">
     <a className="customer-auth-back" href="/"><ArrowLeft size={17}/> Back to FixKaro</a>
     <section className="customer-auth-card">
