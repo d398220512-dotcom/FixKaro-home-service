@@ -62,6 +62,13 @@ export async function confirmCashPayment(bookingId: string, amountPaise: number)
   })
 }
 
+export async function cancelCustomerBooking(bookingId: string, reason = 'Customer requested cancellation') {
+  const { client } = requireRole('customer')
+  return client.send<{ id: string; status: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/cancel`, {
+    method: 'POST', body: { reason },
+  })
+}
+
 export async function submitBookingRating(bookingId: string, score: number, comment: string) {
   const { client } = requireRole('customer')
   return client.send<{ id: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/rating`, {
