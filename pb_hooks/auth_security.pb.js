@@ -108,7 +108,7 @@ routerAdd("POST", "/api/fixkaro/mechanic/onboarding/profile", (e) => {
   const rows = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u}", "", 1, 0, {u:e.auth.id});
   if (!rows.length) throw new NotFoundError("Mechanic profile not found. Ask FixKaro support to provision your account.");
   if (!String(d.fullName||"").trim() || !String(d.phone||"").trim() || !String(d.address||"").trim() ||
-      !String(d.city||"").trim() || !/^\d{6}$/.test(String(d.pincode||"")) ||
+      !String(d.city||"").trim() || !/^\\d{6}$/.test(String(d.pincode||"")) ||
       !String(d.skills||"").trim() || !Number.isFinite(d.experienceYears) || d.experienceYears < 0 || d.experienceYears > 60) {
     throw new BadRequestError("Complete name, phone, address, city, six-digit PIN code, skills and valid experience.");
   }
