@@ -131,3 +131,34 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
   const rows=e.app.findRecordsByFilter("mechanic_kyc_documents","mechanic = {:u}","-created",50,0,{u:e.auth.id});
   return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
 }, $apis.requireAuth());
+
+// Customer profile provisioning is server-side and idempotent.
+// Only the authenticated Customer can create/read their own profile.
+// Phone remains unverified until a real OTP provider is configured and tested.
+routerAdd("POST", "/api/fixkaro/customer/profile/ensure", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const rows = e.app.findRecordsByFilter(
+    "customer_profiles",
+    "user = {:uid}",
+    "",
+    1,
+    0,
+    { uid: e.auth.id }
+  );
+  let profile = rows.length ? rows[0] : null;
+  if (!profile) {
+    const collection = e.app.findCollectionByNameOrId("customer_profiles");
+    profile = new Record(collection);
+    profile.set("user", e.auth.id);
+    const displayName = String(e.auth.get("name") || e.auth.get("email") || "FixKaro Customer").trim();
+    profile.set("fullName", displayName.slice(0, 120));
+    profile.set("phone", "");
+    e.app.save(profile);
+  }
+  return e.json(200, {
+    id: profile.id,
+    fullName: profile.get("fullName"),
+    phone: profile.get("phone"),
+    phoneVerified: false
+  });
+}, $apis.requireAuth());
