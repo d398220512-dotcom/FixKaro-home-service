@@ -16,29 +16,6 @@ function fkOpsUserContact(app,userId){
  if(collection){const rows=app.findRecordsByFilter(collection,"user = {:u}","",1,0,{u:userId});if(rows.length){phone=String(rows[0].get("phone")||phone);email=String(rows[0].get("email")||email);}}
  return {phone,email};
 }
-routerAdd("POST","/api/fixkaro/mechanic/location",(e)=>{
- fkOpsRole(e,["mechanic"]);const d=fkOpsBody(e,{bookingId:"",latitude:0,longitude:0,accuracyMeters:0,heading:0,speedMps:0});
- if(!Number.isFinite(d.latitude)||d.latitude < -90||d.latitude>90||!Number.isFinite(d.longitude)||d.longitude < -180||d.longitude>180)throw new BadRequestError("Invalid GPS coordinates.");
- if(d.accuracyMeters&&(!Number.isFinite(d.accuracyMeters)||d.accuracyMeters<0||d.accuracyMeters>10000))throw new BadRequestError("Invalid GPS accuracy.");
- const b=e.app.findRecordById("bookings",d.bookingId);
- if(b.get("mechanic")!==e.auth.id||["on_the_way","arrived","work_started"].indexOf(b.get("status"))<0)throw new ForbiddenError("Live location is allowed only for your active assigned job.");
- const row=new Record(e.app.findCollectionByNameOrId("mechanic_locations"));
- row.set("mechanic",e.auth.id);row.set("bookingId",b.id);row.set("latitude",d.latitude);row.set("longitude",d.longitude);
- row.set("accuracyMeters",d.accuracyMeters||0);row.set("heading",d.heading||0);row.set("speedMps",d.speedMps||0);row.set("recordedAt",new Date().toISOString());e.app.save(row);
- return e.json(200,{ok:true,recordedAt:row.get("recordedAt")});
-},$apis.requireAuth());
-routerAdd("GET","/api/fixkaro/bookings/{id}/mechanic-location",(e)=>{
- if(!e.auth)throw new UnauthorizedError("Sign in required.");
- const b=e.app.findRecordById("bookings",e.request.pathValue("id"));
- const role=e.auth.get("role");
- if(role!=="owner"&&b.get("customer")!==e.auth.id&&b.get("mechanic")!==e.auth.id)throw new ForbiddenError("Booking not found.");
- if(!b.get("mechanic")||["assigned","requested","completed","cancelled"].indexOf(b.get("status"))>=0)return e.json(200,{available:false});
- const rows=e.app.findRecordsByFilter("mechanic_locations","mechanic = {:m} && bookingId = {:b}","-recordedAt",1,0,{m:b.get("mechanic"),b:b.id});
- if(!rows.length)return e.json(200,{available:false});
- const r=rows[0];if(Date.now()-Date.parse(r.get("recordedAt"))>5*60*1000)return e.json(200,{available:false,stale:true});
- return e.json(200,{available:true,latitude:r.get("latitude"),longitude:r.get("longitude"),accuracyMeters:r.get("accuracyMeters"),recordedAt:r.get("recordedAt")});
-},$apis.requireAuth());
-
 // Owner-triggered transactional notification send; delivery result is recorded in outbox.
 routerAdd("POST","/api/fixkaro/owner/notifications/send",(e)=>{
  fkOpsRole(e,["owner"]);const d=fkOpsBody(e,{recipientId:"",channel:"sms",template:"manual",subject:"",message:"",referenceType:"",referenceId:""});
