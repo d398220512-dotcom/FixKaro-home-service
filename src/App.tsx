@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import MechanicPortal from './MechanicPortal'
+import OwnerLogin from './OwnerLogin'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -97,4 +98,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() { return (window.location.hostname === 'owner.fixkaro.store' || window.location.pathname.startsWith('/owner')) ? <OwnerLogin /> : window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }

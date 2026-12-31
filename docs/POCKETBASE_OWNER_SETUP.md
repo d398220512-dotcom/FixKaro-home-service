@@ -6,6 +6,17 @@ Copy `.env.example` to `.env.local` and set `VITE_POCKETBASE_URL` to the HTTPS U
 ## Required authenticated account model
 The authenticated Owner account must expose a `role` field with the exact value `owner`. Do not provide public Owner signup. Create the first Owner account through a trusted server-side/admin setup process, then use the normal authenticated session in the app.
 
+## Owner access-control deployment checklist
+
+- Keep the `users` auth collection closed to public self-registration. Create exactly one Owner account manually through a trusted PocketBase admin/server process; do not add a public Owner signup route or UI.
+- Do not allow clients to change their own `role` field. Lock role updates to a trusted admin process. The Owner account must have the exact server-side role value `owner`.
+- Configure the Owner auth collection's list/view rules to expose only the minimum required account data. Do not grant general users the ability to list Owner accounts. Configure create/update/delete rules to prevent public account creation, privilege escalation, or deletion of the Owner account.
+- Every Owner API route must call `$apis.requireAuth()` and independently check `e.auth.get("role") === "owner"` on the server. The React route/hostname check and client-side `authorized` state are navigation conveniences, not security boundaries. Verify this for settings, finance, payout, deposit, cash reconciliation and price-management routes.
+- Put `owner.fixkaro.store` behind Cloudflare Access with an allow policy for the Owner's verified identity only. Require MFA/passkey at the identity provider and block bypass paths to the origin; verify direct-origin access is not publicly reachable.
+- Configure rate limiting and abuse protection for PocketBase auth endpoints at the edge/server. Use generic login errors, HTTPS only, secure session/token handling, and a tested recovery procedure. The current Owner login screen is email/password only; it does not implement passkey/2FA or rate limiting.
+- Keep offline recovery codes in a secure location accessible to the Owner only. Test account recovery and emergency lockout without weakening the one-Owner policy.
+- Before production, test unauthenticated, Customer, Service Partner, and Owner sessions against every Owner endpoint; attempt role-field self-promotion and direct collection writes; verify all are denied. Also test Cloudflare Access bypass and login rate limits.
+
 ## Collections used by the Owner settings service
 
 ### `app_settings`
@@ -15,10 +26,10 @@ Fields:
 - `revision`: number, required.
 - `updatedBy`: text (authenticated Owner record ID).
 
-Rules for list, view, create and update:
+Rules for list and view:
 `@request.auth.id != "" && @request.auth.role = "owner"`
 
-Delete rule: locked (null). Do not expose delete to the browser.
+Create/update/delete rules: locked (null). The browser must not write this collection directly. The trusted `POST /api/fixkaro/owner/settings/save` route is the only settings writer; it validates the Owner role, allowed configuration keys, commission split and deposit target, checks the expected revision again inside a transaction, and appends the audit entry in the same transaction.
 
 ### `audit_logs`
 Fields:
@@ -34,9 +45,17 @@ Rules:
 - Create: Owner-only using the same rule above.
 - Update/delete: locked (null), so audit entries are append-only from the client.
 
-## Mechanic refundable security deposit ledger
+## Owner settings save API
 
-Create a PocketBase collection named `mechanic_deposit_ledger`. This is a separate refundable liability ledger; never combine it with mechanic job earnings, the 80% wallet balance, FixKaro's 20% commission, or payout balance.
+Install `pb_hooks/owner_settings.pb.js` alongside the other PocketBase hooks. The `app_settings` and `audit_logs` collections described above must exist before loading the hook. The route is Owner-role protected on the server; it does not replace Cloudflare Access, rate limiting, MFA or collection API rules. Verify that direct client create/update/delete requests to `app_settings` are denied, while the route can save settings and append the audit row in one transaction. Verify stale revisions are rejected without changing either record.
+
+## Owner finance summary limits
+
+`GET /api/fixkaro/owner/finance/summary` returns the company wallet balance, the currently configured company/Service Partner commission percentages, and Service Partner wallet balances aggregated from up to 10,000 finance-ledger rows. It reports `servicePartnerLedgerMayBeTruncated: true` when the query reaches that limit. The Owner dashboard must display a warning and must not present capped totals as a complete financial report. Before launch or when the ledger approaches the cap, implement server-side pagination or a maintained, transactionally updated balance summary and reconcile it against the immutable ledger. Company balance calculation currently has the same 10,000-row cap in `fkFinanceBalance`; add an equivalent completeness signal/pagination before treating company totals as complete at scale.
+
+## Service Partner refundable security deposit ledger
+
+Create a PocketBase collection named `mechanic_deposit_ledger` (legacy internal collection name). This is a separate refundable liability ledger; never combine it with Service Partner job earnings, the 80% wallet balance, FixKaro's 20% commission, or payout balance.
 
 Suggested fields:
 - `mechanic`: relation to the mechanic/user record, required.
@@ -44,6 +63,7 @@ Suggested fields:
 - `amountPaise`: number, required, positive integer paise (₹2,000 = 200000 paise).
 - `reason`: text, required.
 - `reference`: text, required and unique for each collection/refund event.
+- Add a database-level unique index on `mechanic_deposit_ledger.reference`; the route-level duplicate lookup is not sufficient protection against simultaneous requests.
 - `recordedBy`: relation/text for the trusted Owner or server actor.
 - `created`: PocketBase creation timestamp.
 
@@ -54,19 +74,50 @@ Access rules:
 - No update/delete of ledger entries; corrections use a separately audited compensating entry through a trusted server process.
 
 Business rules:
-- Required target is exactly ₹2,000 per mechanic, stored as 200000 integer paise.
-- Partial collection may be recorded; outstanding amount is target minus total collected.
-- Do not collect more than ₹2,000 in total unless a future policy is explicitly approved.
+- The Owner entry route trims and validates the reason and receipt reference, limits the reason to 900 characters and the reference to 150 characters, rejects control characters in the reference, and accepts only positive integer paise amounts.
+- The route recalculates the refundable balance inside a transaction, rejects refunds above the current balance, rejects deposits above the current configured target, and rejects a duplicate receipt reference. A unique database index is still required to protect against concurrent duplicate submissions; transaction re-reads alone are not a substitute for the index.
+- Test concurrent duplicate deposit requests, concurrent refunds that together exceed the refundable balance, deposits that together exceed the configured target, invalid/oversized references, and refund-after-deposit balance/outstanding calculations. Confirm only one row is created for a reused reference. The Owner must independently verify the collection or refund receipt; this endpoint records the ledger entry and does not collect or transfer money.
+- The required target is read by the trusted finance hook from `app_settings` record `key = "global"`, field `config.securityDeposit`, in whole rupees. The hook converts it to integer paise for ledger checks.
+- If the global settings record or `securityDeposit` value is not present, the server falls back to ₹2,000 (200000 paise). A configured value must be a whole number from ₹0 through ₹10,000,000.
+- Partial collection may be recorded; outstanding amount is the current target minus the current refundable balance (verified deposits less refunds). A refund therefore increases the amount still outstanding.
+- Do not collect more than the currently Owner-configured target. The server re-reads the target during the transaction before accepting a deposit.
 - Refunds must be positive and cannot exceed the current refundable balance.
 - The deposit remains refundable and is not spendable earnings or payout money.
 - Maintain an auditable reference for every deposit/refund; do not infer payment success from a browser button click.
-- A mechanic is deposit-complete only when the verified collected balance reaches ₹2,000. Any operational rule that blocks job acceptance pending deposit must be enforced server-side and explicitly configured.
+- A Service Partner is deposit-complete only when the verified collected balance reaches the current Owner-configured target. Any operational rule that blocks job acceptance pending deposit must be enforced server-side and explicitly configured.
+
+
+### Owner deposit ledger API
+
+The finance hook exposes `GET /api/fixkaro/owner/deposits` to authenticated Owner accounts only. It returns the current configured target and per-Service-Partner totals (verified deposits, refunds, refundable balance, outstanding amount) with the ledger entries needed by the Owner dashboard. The endpoint is read-only; collection and refund entries are written through `POST /api/fixkaro/owner/mechanics/{id}/deposit-entry` after the Owner independently verifies the receipt.
+
+The Owner dashboard loads this ledger on entry and provides a manual refresh. It does not invent a Service Partner ID or show local sample ledger entries. The API returns internal relation IDs because the current ledger schema only guarantees a relation to the user record; a display name can be joined only after the actual account/profile schema is confirmed.
+
+For the `mechanic_deposit_ledger` collection, create a unique database index on `reference` (for example, a unique index over the `reference` field) in addition to the field's required validation. The hook also checks for an existing reference inside its transaction, but the database unique index is the final protection against simultaneous duplicate submissions. Keep Owner list/view access restricted to Owner accounts and lock all client-side create/update/delete rules.
+
+The Owner deposit endpoint currently reads up to 10,000 ledger rows per request. If the ledger grows beyond that, add server-side pagination or a summary collection before that threshold; do not silently treat a truncated ledger as a complete financial history. The Service Partner deposit endpoint returns only the latest 500 entry details, but calculates the balance separately from up to 10,000 ledger rows so older entries are not omitted from the displayed balance. Add pagination or a maintained summary before either ledger exceeds its read cap.
+
+### Payout completion duplicate protection
+
+For `payout_requests`, require a positive integer `amountPaise`, a valid Service Partner relation, and a controlled status transition. The completion route accepts only `approved` or `processing`, validates the payout amount and a 1–150 character transfer reference, checks that the reference is not already used, reserves other open requests, then records one deterministic finance-ledger reference (`payout:<payout-id>:debit`) and marks the payout paid in the same transaction.
+
+Add a unique database index on `finance_ledger.reference` (as above) and a unique index for non-empty `payout_requests.providerReference` values, so concurrent completion requests cannot reuse a transfer reference. If the database/index strategy cannot support a partial unique index, use a nullable field for unrecorded provider references and verify that the chosen PocketBase/SQLite index permits multiple nulls. Keep payout request create/update/delete locked to clients; only trusted routes may write these records.
+
+Test two simultaneous completion requests for one payout, two different payouts using the same transfer reference, insufficient unreserved balance, invalid amount, and retry after a successful completion. Confirm only one debit ledger row and one paid transition exist. The route records a transfer after the Owner independently verifies the bank/UPI payment; it does not initiate a transfer.
+
+### Finance settlement collections and duplicate protection
+
+Create `finance_ledger` with the fields used by the finance hook: `user` (relation), `walletType`, `entryType`, `amountPaise` (positive integer), `currency`, `reference`, `sourceType`, `sourceId`, `description`, and `effectiveAt`. Lock client-side create/update/delete. Add a **unique database index on `finance_ledger.reference`**. The hook's lookup-before-create makes repeated sequential requests idempotent, while the unique index is the final protection against concurrent duplicate credits/debits.
+
+Create `cash_reconciliations` with a required `booking` relation, `mechanic` relation, `recordedBy`, `grossAmountPaise`, `companyCommissionPaise`, `mechanicSharePaise`, `companyRemittedPaise`, `status`, unique `reference`, `note`, and `reconciledAt`. Add a **unique database index on `booking`** and another on `reference`. Lock client-side create/update/delete; only the trusted finance hook should create or update these records. The settlement hook rejects a second cash settlement for the same booking and stores the commission amounts calculated at the original settlement, so later Owner commission changes do not rewrite an existing cash due.
+
+Before launch, verify that the unique indexes exist in the actual PocketBase database and run concurrent duplicate-settlement and duplicate-remittance tests. A source-code check alone does not prove database-level protection. The remittance route also accepts entries only while a reconciliation is pending or partially remitted, validates the stored commission/remitted totals as safe integer paise, and rejects an amount above the remaining due. A completed reconciliation cannot accept another remittance.
 
 ## Important security notes
 - PocketBase collection rules are the security boundary; hiding buttons in React is not authorization.
 - Keep payment credentials, SMS secrets, admin credentials and server tokens out of browser code and environment variables prefixed with `VITE_`.
-- The current frontend settings service is only the first persistence slice. Before production, add server-side validation for allowed config keys, commission totals, immutable finance records, audit consistency and version rollback.
-- The deposit domain calculations currently exist in frontend-shared TypeScript only; they are not a payment integration or persisted ledger. The PocketBase collection and trusted write process still need implementation and testing.
+- Owner settings saves use the trusted `POST /api/fixkaro/owner/settings/save` hook. It validates allowed config keys, requires company and Service Partner shares to total 100%, validates the whole-rupee security deposit, checks the expected revision inside a transaction, and appends an audit entry atomically. The frontend must not have direct create/update access to `app_settings`. Version rollback and live integration tests remain separate work.
+- The trusted finance hook reads `app_settings.config.companyShare` when settling completed bookings, defaults to 20% only when no global setting exists, validates the configured whole-number percentage from 0 through 100, and calculates the Service Partner share as the remainder. Deposit/refund ledger bounds are enforced server-side. This does not collect payments automatically; an Owner must independently verify the receipt before recording a ledger entry. Live PocketBase collection configuration and end-to-end tests are still required.
 - The UI must not be treated as production-ready until the collections, auth role, HTTPS endpoint and collection rules have been configured and tested.
 
 
@@ -98,7 +149,7 @@ Trusted server-side Owner approval operation:
 6. Customer pricing must resolve the latest effective approved record; a mechanic-specific record takes precedence over the global catalog price. Never expose superseded prices as current.
 7. At booking confirmation, the trusted booking API copies the selected approved amount and price record ID into an immutable booking price snapshot. Later catalog changes must not alter that booking.
 
-The current `src/services/pricing.ts` client service supports authenticated reads and mechanic proposal submission only. Approval and booking-snapshot writes intentionally fail closed until a trusted server endpoint is implemented. The frontend service is not a substitute for PocketBase collection rules, server hooks, transactions or integration tests.
+`src/services/pricing.ts` now calls the trusted routes listed below for Service Partner proposals, Owner price changes and proposal review. The booking price-snapshot function is available for integration with a real confirmed-booking flow; the current demo booking form is not yet that flow. The frontend service is not a substitute for PocketBase collection rules, server hooks, transactions or integration tests.
 
 
 ## Pricing API collections — required before enabling live pricing
@@ -144,12 +195,12 @@ The existing collection must allow the trusted hook to append `actor`, `action`,
 The web client now calls these routes for Owner price changes, mechanic proposals and approval/rejection. Customer booking UI reads only the active approved price endpoint. The snapshot client function is ready for the booking confirmation flow, but the existing demo booking form is not yet a real confirmed-booking flow.
 
 ## Deployment and verification sequence
-1. Confirm the PocketBase version and the actual auth collection/relation IDs.
+1. Confirm the deployed PocketBase server version and the actual auth collection/relation IDs. The frontend dependency version does not establish the server version.
 2. Create the collections/fields/indexes above and set restrictive API rules.
 3. Back up the PocketBase database.
 4. Copy `pb_hooks/pricing.pb.js` beside the PocketBase executable into `pb_hooks/`.
 5. Restart PocketBase and inspect server logs for hook parse/load errors.
-6. Configure `VITE_POCKETBASE_URL` and test with separate Owner, Mechanic and Customer accounts.
+6. Configure `VITE_POCKETBASE_URL` and test with separate Owner, Service Partner (legacy role value `mechanic`) and Customer accounts.
 7. Test Owner global price change, mechanic-specific price change, mechanic proposal, approval, rejection, customer filtering, superseding and immutable confirmed-booking snapshots.
 8. Verify that direct browser CRUD attempts against price_records and booking_price_snapshots are denied.
 9. Verify audit rows for every price change and review.
