@@ -34,7 +34,11 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-order",(e)=>{
   if(["cashfree","razorpay"].indexOf(d.provider)<0)throw new BadRequestError("Choose Cashfree or Razorpay.");
   const amount=fkPayAmount(b),phone=fkPayPhone(e.app,e.auth.id,b),orderId=fkPayId("fk");
   const existing=e.app.findRecordsByFilter("payment_orders","booking = {:b} && status = 'created'","-created",1,0,{b:b.id});
-  if(existing.length)throw new BadRequestError("A payment order is already open. Verify its status before creating another.");
+  if(existing.length){
+    const open=existing[0];
+    if(open.get("provider")!==d.provider)throw new BadRequestError("A payment order is already open with "+open.get("provider")+". Continue with that provider or ask support to close the old order.");
+    return e.json(200,{provider:d.provider,providerOrderId:open.get("providerOrderId"),amountPaise:open.get("amountPaise"),paymentSessionId:open.get("paymentSessionId")||"",checkoutUrl:open.get("checkoutUrl")||"",keyId:d.provider==="razorpay"?$os.getenv("FIXKARO_RAZORPAY_KEY_ID"):"",mode:$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox"});
+  }
   let providerOrderId="",checkoutUrl="",sessionId="";
   if(d.provider==="cashfree"){
     const appId=$os.getenv("FIXKARO_CASHFREE_APP_ID"),secret=$os.getenv("FIXKARO_CASHFREE_SECRET"),env=$os.getenv("FIXKARO_CASHFREE_ENV")||"sandbox";
