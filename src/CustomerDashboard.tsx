@@ -1,18 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, MapPin, UserRound, Home, ClipboardList, Plus, X, Search, CheckCircle2 } from 'lucide-react'
+import { CalendarDays, MapPin, UserRound, Home, ClipboardList, Plus, X, Search, CheckCircle2, Pencil, Trash2, Star } from 'lucide-react'
 import { serviceCatalog } from './data/serviceCatalog'
 import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
-import { createCustomerBooking, loadMyCustomerBookings, confirmCashPayment, submitBookingRating, submitBookingComplaint, type BookingSummary } from './services/bookings'
+import { createCustomerBooking, loadMyCustomerBookings, confirmCashPayment, submitBookingRating, submitBookingComplaint, loadMyCustomerAddresses, saveCustomerAddress, setDefaultCustomerAddress, deleteCustomerAddress, type BookingSummary, type CustomerAddress } from './services/bookings'
 import { pocketbase } from './lib/pocketbase'
 import IndiaLocationFields from './IndiaLocationFields'
 import './CustomerDashboard.css'
 import PublicPolicies from './PublicPolicies'
 
 type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
+const blankAddress = () => ({ label:'Home', recipientName:'', phone:'', line1:'', line2:'', landmark:'', city:'', district:'', state:'Telangana', pincode:'', isDefault:false })
 export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const [tab,setTab]=useState('Overview')
   const [showPolicies,setShowPolicies]=useState(false)
   const [bookings,setBookings]=useState<Booking[]>([])
+  const [addresses,setAddresses]=useState<CustomerAddress[]>([])
+  const [addressForm,setAddressForm]=useState(blankAddress())
+  const [editingAddress,setEditingAddress]=useState('')
+  const [addressLoading,setAddressLoading]=useState(false)
   const [service,setService]=useState(serviceCatalog[0].name)
   const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
   const [date,setDate]=useState('')
@@ -34,6 +39,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   const [complaintCategory,setComplaintCategory]=useState('service_quality')
   const [complaintText,setComplaintText]=useState('')
   const signedIn=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
+  const authUser=pocketbase?.authStore.model as {name?:string;phone?:string}|null
   const selected=serviceCatalog.find(s=>s.name===service) ?? serviceCatalog[0]
   const flash=(message:string)=>setNotice(message)
   const refresh=async()=>{
@@ -41,8 +47,16 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
     const rows=await loadMyCustomerBookings()
     setBookings(rows.map((b:BookingSummary)=>({id:b.id,service:b.serviceId,subcategory:b.serviceId,date:new Date(b.scheduledAt).toLocaleString('en-IN'),address:'Saved booking address',status:b.status,amountPaise:b.amountPaise,paymentStatus:b.paymentStatus})))
   }
+  const refreshAddresses=async()=>{
+    if(!signedIn)return
+    setAddressLoading(true)
+    try{setAddresses(await loadMyCustomerAddresses())}
+    catch(e){flash(e instanceof Error?e.message:'Saved addresses load nahi ho paaye.')}
+    finally{setAddressLoading(false)}
+  }
   useEffect(()=>{let active=true;loadApprovedPrices().then(records=>{if(active)setApprovedPrices(records)}).catch(()=>{if(active)setApprovedPrices([])}).finally(()=>{if(active)setPriceLoading(false)});return()=>{active=false}},[])
   useEffect(()=>{if(signedIn)refresh().catch(e=>flash(e instanceof Error?e.message:'Could not load bookings.'))},[signedIn])
+  useEffect(()=>{if(signedIn&&tab==='Saved Addresses')refreshAddresses()},[signedIn,tab])
   const activeCatalogPrice=approvedPrices.filter(p=>p.categoryId===service&&p.serviceId===subcategory&&!p.mechanic&&p.status==='approved'&&p.effectiveAt&&Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const filtered=useMemo(()=>bookings.filter(b=>(b.service+' '+b.id+' '+b.status).toLowerCase().includes(query.toLowerCase())),[bookings,query])
   const chooseService=(name:string)=>{const item=serviceCatalog.find(s=>s.name===name)??serviceCatalog[0];setService(item.name);setSubcategory(item.subcategories[0]?.name??'General service')}
@@ -52,11 +66,29 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
     setBusy(true)
     try{
       await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue})
-      flash('Booking request backend par save ho gayi. Mechanic assignment Owner dispatch ke baad hoga.')
+      flash('Booking request backend par save ho gayi. Service Partner assignment Owner dispatch ke baad hoga.')
       setAddress('');setIssue('');setTab('My Bookings');await refresh()
     }catch(e){flash(e instanceof Error?e.message:'Booking request save nahi hui.')}
     finally{setBusy(false)}
   }
+  const startAddressEdit=(item:CustomerAddress)=>{
+    setEditingAddress(item.id)
+    setAddressForm({label:item.label||'Home',recipientName:item.recipientName,phone:item.phone,line1:item.line1,line2:item.line2||'',landmark:item.landmark||'',city:item.city,district:item.district||'',state:item.state,pincode:item.pincode,isDefault:item.isDefault})
+  }
+  const resetAddressForm=()=>{setEditingAddress('');setAddressForm(blankAddress())}
+  const updateAddressField=(field:keyof ReturnType<typeof blankAddress>,value:string|boolean)=>setAddressForm(prev=>({...prev,[field]:value}))
+  const submitAddress=async()=>{
+    if(!signedIn){flash('Saved address ke liye customer login karein.');return}
+    setBusy(true)
+    try{
+      await saveCustomerAddress(addressForm,editingAddress||undefined)
+      flash(editingAddress?'Address update ho gaya.':'Naya address save ho gaya.')
+      resetAddressForm();await refreshAddresses()
+    }catch(e){flash(e instanceof Error?e.message:'Address save nahi hua.')}
+    finally{setBusy(false)}
+  }
+  const makeDefault=async(id:string)=>{setBusy(true);try{await setDefaultCustomerAddress(id);flash('Default address update ho gaya.');await refreshAddresses()}catch(e){flash(e instanceof Error?e.message:'Default address update nahi hua.')}finally{setBusy(false)}}
+  const removeAddress=async(item:CustomerAddress)=>{if(!window.confirm('Is saved address ko delete karna hai?'))return;setBusy(true);try{await deleteCustomerAddress(item.id);flash('Address delete ho gaya.');await refreshAddresses()}catch(e){flash(e instanceof Error?e.message:'Address delete nahi hua.')}finally{setBusy(false)}}
   const submitRating=async()=>{try{await submitBookingRating(ratingBooking,Number(rating),ratingComment);setRatingBooking('');setRatingComment('');flash('Rating submit ho gayi.')}catch(e){flash(e instanceof Error?e.message:'Rating submit nahi hui.')}}
   const submitComplaint=async()=>{try{await submitBookingComplaint(complaintBooking,complaintCategory,complaintText);setComplaintBooking('');setComplaintText('');flash('Complaint register ho gayi.')}catch(e){flash(e instanceof Error?e.message:'Complaint register nahi hui.')}}
   return <div className="customer-shell">
@@ -72,9 +104,12 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
         <section className="customer-panel"><div className="customer-panel-head"><h3>Recent bookings</h3><button onClick={()=>setTab('My Bookings')}>View all</button></div>{bookings.slice(0,3).map(b=><div className="customer-booking-row" key={b.id}><span className="customer-row-icon"><ClipboardList/></span><div><b>{b.service}</b><small>{b.id} · {b.date}</small></div><em>{b.status}</em></div>)}</section>
       </>}
       {tab==='Book a Service'&&<section className="customer-panel customer-form"><h3>Book a home service</h3><p>Choose a service and provide the visit details.</p><label>Service category<select value={service} onChange={e=>chooseService(e.target.value)}>{serviceCatalog.map(s=><option key={s.name}>{s.name}</option>)}</select></label><label>What do you need help with?<select value={subcategory} onChange={e=>setSubcategory(e.target.value)}>{selected.subcategories.map(s=><option key={s.name}>{s.name}</option>)}</select></label><div className="customer-price">{priceLoading?'Loading approved price…':activeCatalogPrice?<><span>Owner-approved starting price: </span><b>₹{(activeCatalogPrice.amountPaise/100).toLocaleString('en-IN')}</b></>:<><b>Approved price unavailable</b><small>Owner-approved price ke bina booking submit nahi hogi.</small></>}</div><label>Preferred date and time<input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} min={new Date().toISOString().slice(0,16)}/></label><IndiaLocationFields stateName={stateName} city={area} area={locality} pincode={pincode} onStateChange={setStateName} onCityChange={setArea} onAreaChange={setLocality} onPincodeChange={setPincode}/><label>Full address<textarea value={address} onChange={e=>setAddress(e.target.value)} placeholder="House / flat, street, landmark"/></label><label>Problem details (optional)<textarea value={issue} onChange={e=>setIssue(e.target.value)} placeholder="Describe the issue"/></label><button className="customer-primary" disabled={busy||!activeCatalogPrice} onClick={submitBooking}>{busy?'Submitting…':'Confirm booking request'} <CheckCircle2 size={17}/></button></section>}
-      {tab==='My Bookings'&&<section className="customer-panel"><div className="customer-panel-head"><h3>My bookings</h3><label className="customer-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bookings"/></label></div>{filtered.length?filtered.map(b=><div className="customer-booking-row" key={b.id}><span className="customer-row-icon"><ClipboardList/></span><div><b>{b.service}</b><small>{b.id} · {b.date}</small><small>{b.address}</small><small>{b.amountPaise!=null?'Agreed amount: ₹'+(b.amountPaise/100).toLocaleString('en-IN'):''} · Payment: {b.paymentStatus||'—'}</small>{b.status==='completion_pending'&&<button onClick={async()=>{try{await confirmCashPayment(b.id,b.amountPaise||0);flash('Cash payment confirmation saved. Ab Service Partner swipe karke job complete karega.')}catch(e){flash(e instanceof Error?e.message:'Payment confirmation failed.')}}}>Confirm cash payment</button>}{b.status==='completed'&&<><button onClick={()=>setRatingBooking(b.id)}>Rate service</button><button onClick={()=>setComplaintBooking(b.id)}>Raise complaint</button></>}</div><em>{b.status}</em></div>):<p>No bookings found. Secure login aur backend setup check karein.</p>}{ratingBooking&&<div className="customer-form"><h3>Rate your service</h3><label>Stars<select value={rating} onChange={e=>setRating(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Comment<textarea value={ratingComment} onChange={e=>setRatingComment(e.target.value)}/></label><button className="customer-primary" onClick={submitRating}>Submit rating</button></div>}{complaintBooking&&<div className="customer-form"><h3>Register a complaint</h3><label>Category<select value={complaintCategory} onChange={e=>setComplaintCategory(e.target.value)}><option value="service_quality">Service quality</option><option value="payment">Payment</option><option value="mechanic_behavior">Mechanic behaviour</option><option value="damage">Property damage</option><option value="other">Other</option></select></label><label>Details<textarea value={complaintText} onChange={e=>setComplaintText(e.target.value)}/></label><button className="customer-primary" onClick={submitComplaint}>Submit complaint</button></div>}</section>}
-      {tab==='Saved Addresses'&&<section className="customer-panel"><h3>Saved addresses</h3><p>Booking form par diya gaya address booking ke saath securely save hota hai.</p></section>}
-      {tab==='Profile'&&<section className="customer-panel customer-form"><h3>Customer profile</h3><label>Full name<input value={String((pocketbase?.authStore.model as {name?:string}|null)?.name||'')} readOnly/></label><label>Mobile number<input value={String((pocketbase?.authStore.model as {phone?:string}|null)?.phone||'')} readOnly/></label><p className="customer-hint">Mobile number verification and profile management are handled during secure account setup.</p></section>}
+      {tab==='My Bookings'&&<section className="customer-panel"><div className="customer-panel-head"><h3>My bookings</h3><label className="customer-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bookings"/></label></div>{filtered.length?filtered.map(b=><div className="customer-booking-row" key={b.id}><span className="customer-row-icon"><ClipboardList/></span><div><b>{b.service}</b><small>{b.id} · {b.date}</small><small>{b.address}</small><small>{b.amountPaise!=null?'Agreed amount: ₹'+(b.amountPaise/100).toLocaleString('en-IN'):''} · Payment: {b.paymentStatus||'—'}</small>{b.status==='completion_pending'&&<button onClick={async()=>{try{await confirmCashPayment(b.id,b.amountPaise||0);flash('Cash payment confirmation saved. Ab Service Partner swipe karke job complete karega.')}catch(e){flash(e instanceof Error?e.message:'Payment confirmation failed.')}}}>Confirm cash payment</button>}{b.status==='completed'&&<><button onClick={()=>setRatingBooking(b.id)}>Rate service</button><button onClick={()=>setComplaintBooking(b.id)}>Raise complaint</button></>}</div><em>{b.status}</em></div>):<p>No bookings found. Secure login aur backend setup check karein.</p>}{ratingBooking&&<div className="customer-form"><h3>Rate your service</h3><label>Stars<select value={rating} onChange={e=>setRating(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Comment<textarea value={ratingComment} onChange={e=>setRatingComment(e.target.value)}/></label><button className="customer-primary" onClick={submitRating}>Submit rating</button></div>}{complaintBooking&&<div className="customer-form"><h3>Register a complaint</h3><label>Category<select value={complaintCategory} onChange={e=>setComplaintCategory(e.target.value)}><option value="service_quality">Service quality</option><option value="payment">Payment</option><option value="mechanic_behavior">Service Partner behaviour</option><option value="damage">Property damage</option><option value="other">Other</option></select></label><label>Details<textarea value={complaintText} onChange={e=>setComplaintText(e.target.value)}/></label><button className="customer-primary" onClick={submitComplaint}>Submit complaint</button></div>}</section>}
+      {tab==='Saved Addresses'&&<section className="customer-panel customer-form"><div className="customer-panel-head"><div><h3>Saved addresses</h3><p>Add and manage the addresses used for your bookings.</p></div><button className="customer-primary" onClick={()=>{resetAddressForm();setAddressForm({...blankAddress(),recipientName:String(authUser?.name||''),phone:String(authUser?.phone||'')})}}><Plus size={16}/>Add address</button></div>
+        {addressLoading?<p>Loading saved addresses…</p>:addresses.length===0?<p>No saved addresses yet. Add your first address below.</p>:<div className="customer-address-list">{addresses.map(item=><article className="customer-address-card" key={item.id}><div className="customer-address-title"><div><b>{item.label||'Saved address'}</b>{item.isDefault&&<span className="customer-default-tag"><Star size={12} fill="currentColor"/> Default</span>}</div><div className="customer-address-actions"><button disabled={busy} onClick={()=>startAddressEdit(item)} aria-label="Edit address"><Pencil size={16}/></button><button disabled={busy} onClick={()=>removeAddress(item)} aria-label="Delete address"><Trash2 size={16}/></button></div></div><p>{item.recipientName} · {item.phone}</p><p>{item.line1}{item.line2?', '+item.line2:''}{item.landmark?', Near '+item.landmark:''}</p><p>{item.city}{item.district?', '+item.district:''}, {item.state} – {item.pincode}</p>{!item.isDefault&&<button className="customer-link-button" disabled={busy} onClick={()=>makeDefault(item.id)}>Set as default</button>}</article>)}</div>}
+        {(editingAddress||addressForm.recipientName!==''||addressForm.line1!=='')&&<div className="customer-address-editor"><h3>{editingAddress?'Edit address':'Add new address'}</h3><label>Address label<select value={addressForm.label} onChange={e=>updateAddressField('label',e.target.value)}><option>Home</option><option>Work</option><option>Other</option></select></label><label>Recipient name<input value={addressForm.recipientName} onChange={e=>updateAddressField('recipientName',e.target.value)} maxLength={120}/></label><label>Phone number<input value={addressForm.phone} onChange={e=>updateAddressField('phone',e.target.value)} inputMode="tel" maxLength={15}/></label><label>Address line 1<input value={addressForm.line1} onChange={e=>updateAddressField('line1',e.target.value)} maxLength={255}/></label><label>Address line 2 (optional)<input value={addressForm.line2} onChange={e=>updateAddressField('line2',e.target.value)} maxLength={255}/></label><label>Landmark (optional)<input value={addressForm.landmark} onChange={e=>updateAddressField('landmark',e.target.value)} maxLength={160}/></label><label>City<input value={addressForm.city} onChange={e=>updateAddressField('city',e.target.value)} maxLength={100}/></label><label>District (optional)<input value={addressForm.district} onChange={e=>updateAddressField('district',e.target.value)} maxLength={100}/></label><label>State<input value={addressForm.state} onChange={e=>updateAddressField('state',e.target.value)} maxLength={100}/></label><label>PIN code<input value={addressForm.pincode} onChange={e=>updateAddressField('pincode',e.target.value.replace(/\\D/g,'').slice(0,6))} inputMode="numeric" maxLength={6}/></label><label className="customer-check-label"><input type="checkbox" checked={addressForm.isDefault} onChange={e=>updateAddressField('isDefault',e.target.checked)}/> Set as default address</label><div className="customer-address-form-actions"><button className="customer-primary" disabled={busy} onClick={submitAddress}>{busy?'Saving…':'Save address'}</button><button className="customer-secondary" disabled={busy} onClick={resetAddressForm}>Cancel</button></div></div>}
+      </section>}
+      {tab==='Profile'&&<section className="customer-panel customer-form"><h3>Customer profile</h3><label>Full name<input value={String(authUser?.name||'')} readOnly/></label><label>Mobile number<input value={String(authUser?.phone||'')} readOnly/></label><p className="customer-hint">Mobile number verification and profile management are handled during secure account setup.</p></section>}
     </main>
   </div>
 }
