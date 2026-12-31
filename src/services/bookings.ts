@@ -176,6 +176,25 @@ export async function submitBookingComplaint(bookingId: string, category: string
   })
 }
 
+export async function uploadCustomerBookingEvidence(bookingId: string, photo?: File | null, voiceNote?: File | null) {
+  const { client, user } = requireRole('customer')
+  if (!photo && !voiceNote) return
+  if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 10 * 1024 * 1024)) {
+    throw new Error('Photo must be JPG, PNG or WebP and no larger than 10 MB.')
+  }
+  if (voiceNote && (!['audio/mpeg', 'audio/mp4', 'audio/aac', 'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/ogg'].includes(voiceNote.type) || voiceNote.size > 20 * 1024 * 1024)) {
+    throw new Error('Voice note must be MP3, M4A, AAC, WAV, WebM or OGG and no larger than 20 MB.')
+  }
+  await client.collection('booking_media').create({
+    booking: bookingId,
+    uploadedBy: user.id,
+    photos: photo || undefined,
+    voiceNote: voiceNote || undefined,
+    caption: 'Customer booking issue evidence',
+    visibility: 'owner',
+  })
+}
+
 export async function createOnlinePaymentOrder(bookingId: string, provider: 'cashfree' | 'razorpay') {
   const { client } = requireRole('customer')
   return client.send<{ provider: string; providerOrderId: string; amountPaise: number; paymentSessionId: string; checkoutUrl: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/payment-order`, {
