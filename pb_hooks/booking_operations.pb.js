@@ -133,6 +133,7 @@ routerAdd("GET","/api/fixkaro/bookings/mine",(e)=>{
 routerAdd("POST","/api/fixkaro/bookings/{id}/cancel",(e)=>{
  fkJobRole(e,["customer"]);const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
  if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("This booking can no longer be cancelled online. Contact FixKaro support.");
+ if(b.get("status")==="assigned")b.set("mechanic","");
  b.set("status","cancelled");b.set("cancelledAt",new Date().toISOString());e.app.save(b);
  fkJobAudit(e.app,e.auth.id,"cancelled",b.id,"Customer cancelled booking before Service Partner travel.");
  return e.json(200,{id:b.id,status:"cancelled"});
