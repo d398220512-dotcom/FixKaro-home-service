@@ -85,7 +85,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Mechanic availability and service-area matching; dispatch currently uses Owner-selected approved/available mechanics
 - [x] Added Owner-only mechanic assignment endpoint, live Owner dispatch queue/eligible-mechanic APIs and Owner Bookings dispatch UI; live runtime test pending
 - [x] Added first arrival OTP issue/verify endpoints; work-start is blocked until arrival OTP passes. SMS secret and live OTP test pending
-- [x] Added second OTP after Customer cash-payment confirmation; mechanic completion is blocked until the second OTP passes. Online gateway payment remains pending
+- [x] Booking completion uses one Customer arrival OTP only; after Customer payment confirmation, Service Partner completes using the dashboard swipe. No second completion OTP
 - [x] Added invoice record creation after second OTP and scoped invoice read API; PDF/GST invoice format remains pending
 - [x] Added one-rating-per-completed-booking endpoint and Customer rating form
 - [x] Added booking-participant complaint creation endpoint and Customer complaint form; Owner investigation/resolution dashboard pending
@@ -107,14 +107,14 @@ Primary color: #F07824 | Currency: INR | Target: All India
 
 ## 7. Location, notifications and operations
 - [x] Added State/UT selector for all 28 States and 8 Union Territories, city suggestions/free entry, locality and six-digit PIN validation; full authoritative nationwide city/PIN directory remains pending.
-- [x] Added mechanic GPS start/stop sharing for active bookings and a trusted server location endpoint.
-- [x] Added customer-only latest mechanic location endpoint with freshness check and 15-second customer refresh.
-- [x] Added Google Maps link to open the mechanic's current coordinates; embedded routing, ETA and turn-by-turn navigation remain pending.
+- [ ] GPS/live location tracking is intentionally excluded by Owner decision; no customer or Service Partner GPS tracking.
+- [ ] No customer live location endpoint or polling; location tracking is not part of FixKaro.
+- [ ] No GPS coordinates or live Google Maps tracking are collected or displayed.
 - [x] Added booking lifecycle notification outbox for SMS, WhatsApp and email with server webhook adapters and delivery status recording; provider credentials/templates and live tests remain pending.
 - [ ] Official India PIN-code validation and serviceability coverage by PIN.
 - [ ] SMS/WhatsApp/email provider setup, approved templates, consent and delivery verification.
 - [ ] Notification retries, in-app notification center, user preferences and push notifications.
-- [ ] Background GPS reliability, map routing/ETA, geocoding and full privacy/security testing.
+- [ ] GPS tracking, route ETA and live location are excluded. Address-based serviceability remains a separate pending feature.
 - [ ] Support, complaints, ratings and feedback.
 - [ ] Offers, coupons and referral system
 
@@ -153,7 +153,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 ## Owner approvals required before external integrations
 - Payment provider/account and commercial activation.
 - SMS/WhatsApp/email provider and approved templates/credentials.
-- Maps/GPS provider and applicable billing.
+- Location/serviceability data provider, if required for address validation (no GPS tracking).
 - Production deployment and public launch.
 
 
@@ -177,7 +177,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added server-side customer booking creation with saved-address ownership checks and current Owner-approved price lookup.
 - [x] Added Owner dispatch route restricted to approved and available mechanics.
 - [x] Added mechanic-only job inbox and assigned-job accept/reject routes.
-- [x] Added first OTP arrival checkpoint and second OTP completion checkpoint; both use server-only SMS adapter, hashed codes, 5-minute expiry and attempt limits.
+- [x] Added one Customer arrival OTP checkpoint; Service Partner completion uses the swipe action after payment confirmation. OTP uses server-only SMS adapter, hashed code, 5-minute expiry and attempt limit.
 - [x] Added Customer cash-payment confirmation gate; digital payment is explicitly blocked until signed provider webhooks are integrated.
 - [x] Added completion invoice record, scoped invoice read, one-time rating and booking-participant complaint routes.
 - [x] Connected Customer booking form and booking/rating/complaint/payment-confirmation actions to the API client.
