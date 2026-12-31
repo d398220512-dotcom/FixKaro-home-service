@@ -43,11 +43,22 @@ migrate((app) => {
     app.save(categories);
   }
 
-  // Repair the missing category relation without replacing any existing services fields.
+  // Ensure services.category is a relation to service_categories.
+  // Never silently accept a pre-existing text/number field with the same name:
+  // that would leave the booking schema incompatible while appearing successful.
   const services = find("services");
-  if (services && !has(services, "category")) {
-    services.fields.add(rel("category", categories.id, true));
-    app.save(services);
+  if (services) {
+    let categoryField = null;
+    try { categoryField = services.fields.getByName("category"); } catch (_) {}
+    if (!categoryField) {
+      services.fields.add(rel("category", categories.id, true));
+      app.save(services);
+    } else if (categoryField.type !== "relation" || categoryField.collectionId !== categories.id) {
+      throw new Error(
+        "Existing services.category field is not a relation to service_categories. " +
+        "Stop migration and review the live services schema/data before changing it."
+      );
+    }
   }
 
   // Address records are a booking dependency. Add only if the collection is absent.
