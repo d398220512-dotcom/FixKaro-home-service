@@ -115,11 +115,44 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   return e.json(200,{id:b.id,bookingCode:b.get("bookingCode"),status:"requested",amountPaise:b.get("agreedAmountPaise")});
 },$apis.requireAuth());
 
-// Customer lists only own bookings; relation expansions expose only minimal assigned mechanic fields.
+// Customer booking history includes only safe, minimal booking and assigned-partner details.
 routerAdd("GET","/api/fixkaro/bookings/mine",(e)=>{
  fkJobRole(e,["customer"]);
  const rows=e.app.findRecordsByFilter("bookings","customer = {:u}","-created",100,0,{u:e.auth.id});
- return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,paymentStatus:b.get("paymentStatus")||"unpaid"})));
+ return e.json(200,rows.map(b=>{
+  let serviceName=b.get("serviceId"),addressText="",city="",state="",pincode="",partner=null,invoice=null;
+  try{const s=e.app.findRecordById("services",b.get("service"));serviceName=s.get("name")||serviceName;}catch(_){}
+  try{const a=e.app.findRecordById("customer_addresses",b.get("address"));addressText=[a.get("line1"),a.get("line2"),a.get("landmark")].filter(Boolean).join(", ");city=a.get("city")||"";state=a.get("state")||"";pincode=a.get("pincode")||"";}catch(_){}
+  if(b.get("mechanic")){try{const ps=e.app.findRecordsByFilter("mechanic_profiles","user = {:u}","",1,0,{u:b.get("mechanic")});if(ps.length)partner={name:ps[0].get("fullName"),phone:ps[0].get("phone")};}catch(_){}}
+  try{const inv=e.app.findRecordsByFilter("booking_invoices","booking = {:b}","",1,0,{b:b.id});if(inv.length)invoice={invoiceNumber:inv[0].get("invoiceNumber"),issuedAt:inv[0].get("issuedAt")};}catch(_){}
+  return {id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),serviceName:serviceName,scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,servicePartner:partner,address:addressText,city:city,state:state,pincode:pincode,paymentStatus:b.get("paymentStatus")||"unpaid",paymentMethod:b.get("paymentMethod")||"",invoice:invoice};
+ }));
+},$apis.requireAuth());
+
+// Customer may cancel only before the assigned Service Partner starts travel.
+routerAdd("POST","/api/fixkaro/bookings/{id}/cancel",(e)=>{
+ fkJobRole(e,["customer"]);const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("This booking can no longer be cancelled online. Contact FixKaro support.");
+ b.set("status","cancelled");b.set("cancelledAt",new Date().toISOString());e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"cancelled",b.id,"Customer cancelled booking before Service Partner travel.");
+ return e.json(200,{id:b.id,status:"cancelled"});
+},$apis.requireAuth());
+
+// Customer may reschedule only before Service Partner travel begins.
+routerAdd("POST","/api/fixkaro/bookings/{id}/reschedule",(e)=>{
+ fkJobRole(e,["customer"]);const d=fkJobBody(e,{scheduledAt:""});const b=fkJobCustomerBooking(e,e.request.pathValue("id"));
+ if(["requested","assigned"].indexOf(b.get("status"))<0)throw new BadRequestError("This booking can no longer be rescheduled online.");
+ const when=Date.parse(d.scheduledAt||"");if(!Number.isFinite(when)||when<=Date.now())throw new BadRequestError("Choose a future appointment date and time.");
+ b.set("scheduledAt",new Date(when).toISOString());e.app.save(b);
+ fkJobAudit(e.app,e.auth.id,"note",b.id,"Customer rescheduled booking to "+new Date(when).toISOString());
+ return e.json(200,{id:b.id,scheduledAt:b.get("scheduledAt"),status:b.get("status")});
+},$apis.requireAuth());
+
+// Customer can view only their own complaint records and their current review status.
+routerAdd("GET","/api/fixkaro/complaints/mine",(e)=>{
+ fkJobRole(e,["customer"]);
+ const rows=e.app.findRecordsByFilter("booking_complaints","raisedBy = {:u}","-created",100,0,{u:e.auth.id});
+ return e.json(200,rows.map(r=>({id:r.id,bookingId:r.get("booking"),category:r.get("category"),description:r.get("description"),status:r.get("status"),created:r.get("created")})));
 },$apis.requireAuth());
 
 // Owner dispatches only to approved, available mechanics.
