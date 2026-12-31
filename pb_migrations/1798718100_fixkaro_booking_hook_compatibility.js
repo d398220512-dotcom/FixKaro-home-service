@@ -24,8 +24,10 @@ migrate((app) => {
   };
 
   addText("bookingCode", 40);
+  addText("paymentMethod", 24);
   addDate("assignedAt");
   addDate("acceptedAt");
+  addDate("paidAt");
   if (changed) app.save(bookings);
 }, (app) => {
   // Non-destructive rollback: never remove fields from a live booking collection.
