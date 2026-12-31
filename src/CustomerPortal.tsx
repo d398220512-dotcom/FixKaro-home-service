@@ -45,7 +45,7 @@ export default function CustomerPortal() {
     }
     setBusy(true)
     try {
-      const result = await pocketbase.collection('users').authWithOAuth2({ provider: 'google' })
+      const result = await pocketbase.collection('users').authWithOAuth2({ provider: 'google', createData: { role: 'customer' } })
       const user = result.record as CustomerUser
       if (user.role !== 'customer') {
         pocketbase.authStore.clear()
