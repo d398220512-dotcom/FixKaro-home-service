@@ -86,7 +86,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added Owner-only mechanic assignment endpoint, live Owner dispatch queue/eligible-mechanic APIs and Owner Bookings dispatch UI; live runtime test pending
 - [x] Added first arrival OTP issue/verify endpoints; work-start is blocked until arrival OTP passes. SMS secret and live OTP test pending
 - [x] Booking completion uses one Customer arrival OTP only; after Customer payment confirmation, Service Partner completes using the dashboard swipe. No second completion OTP
-- [x] Added invoice record creation after second OTP and scoped invoice read API; PDF/GST invoice format remains pending
+- [x] Added invoice record creation after Service Partner swipe completion and scoped invoice read API; PDF/GST invoice format remains pending
 - [x] Added one-rating-per-completed-booking endpoint and Customer rating form
 - [x] Added booking-participant complaint creation endpoint and Customer complaint form; Owner investigation/resolution dashboard pending
 - [ ] Extra-work request and customer approval
@@ -147,7 +147,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [ ] Browser/device testing and manual interaction verification.
 - [x] GitHub Actions frontend TypeScript/Vite build passed after pricing client integration (workflow run 48392662250).
 - [x] Mechanic proposals submit to trusted API; Owner dashboard loads pending proposals and can approve/reject through transactional routes. Persistent operation requires the documented PocketBase collections and deployed hook.
-- [ ] Backend, authentication, OTP, pricing persistence/approval, photo storage, mechanic deposit ledger persistence/payment verification, payment and GPS integrations.
+- [ ] Backend, authentication, arrival OTP, pricing persistence/approval, photo storage, Service Partner deposit ledger persistence/payment verification and payment integrations.
 - [ ] Production security and end-to-end testing.
 
 ## Owner approvals required before external integrations
@@ -179,7 +179,7 @@ Primary color: #F07824 | Currency: INR | Target: All India
 - [x] Added mechanic-only job inbox and assigned-job accept/reject routes.
 - [x] Added one Customer arrival OTP checkpoint; Service Partner completion uses the swipe action after payment confirmation. OTP uses server-only SMS adapter, hashed code, 5-minute expiry and attempt limit.
 - [x] Added Customer cash-payment confirmation gate; digital payment is explicitly blocked until signed provider webhooks are integrated.
-- [x] Added completion invoice record, scoped invoice read, one-time rating and booking-participant complaint routes.
+- [x] Added completion invoice record after swipe completion, scoped invoice read, one-time rating and booking-participant complaint routes.
 - [x] Connected Customer booking form and booking/rating/complaint/payment-confirmation actions to the API client.
 - [x] Connected Mechanic job list and accept/reject/arrival/work/completion actions to the API client.
 - [ ] Customer booking address history/detail view, invoice PDF/GST, complaint investigation, extra-work approval and cancellation workflows.
