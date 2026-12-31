@@ -1,15 +1,26 @@
 name: FixKaro frontend build
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
+      - feature/customer-profile-provisioning
+      - feature/booking-cancellation-and-atomic-completion
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feature/owner-login-foundation
+      - fix/pocketbase-schema-forward-migration
+      - feature/customer-profile-provisioning
+      - feature/booking-cancellation-and-atomic-completion
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
