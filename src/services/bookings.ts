@@ -213,3 +213,13 @@ export async function loadCustomerInvoice(bookingId: string) {
     `/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/invoice`, { method: 'GET' },
   )
 }
+
+export type CustomerProfile = { id:string; fullName:string; phone:string; phoneVerified:boolean }
+export async function loadCustomerProfile() {
+  const { client } = requireRole('customer')
+  return client.send<CustomerProfile>('/api/fixkaro/customer/profile/ensure', { method: 'POST' })
+}
+export async function updateCustomerProfile(input:{fullName:string;phone:string}) {
+  const { client } = requireRole('customer')
+  return client.send<CustomerProfile>('/api/fixkaro/customer/profile', { method: 'PATCH', body: input })
+}
