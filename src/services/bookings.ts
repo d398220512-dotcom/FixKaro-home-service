@@ -109,20 +109,28 @@ export async function createCustomerBooking(input: {
   state: string
   pincode: string
   customerIssue?: string
+  addressId?: string
 }) {
   const { client, user } = requireRole('customer')
   const profile = await client.collection('customer_profiles').getFirstListItem(`user = "${user.id}"`).catch(() => null)
   const fullName = String(profile?.fullName || user.name || 'Customer')
   const phone = String(profile?.phone || user.phone || '')
   if (!phone) throw new Error('Verified customer phone is required before booking.')
-  const addressRecord = await client.collection('customer_addresses').create({
-    customer: user.id, label: 'Booking address', recipientName: fullName, phone,
-    line1: input.address.trim(), city: input.city.trim(), state: input.state.trim(),
-    pincode: input.pincode.trim(), isDefault: false,
-  })
+  let addressId = input.addressId
+  if (addressId) {
+    const savedAddress = await client.collection('customer_addresses').getOne<CustomerAddress>(addressId)
+    if (savedAddress.customer !== user.id) throw new Error('You can only book using your own saved address.')
+  } else {
+    const addressRecord = await client.collection('customer_addresses').create({
+      customer: user.id, label: 'Booking address', recipientName: fullName, phone,
+      line1: input.address.trim(), city: input.city.trim(), state: input.state.trim(),
+      pincode: input.pincode.trim(), isDefault: false,
+    })
+    addressId = addressRecord.id
+  }
   return client.send<{ id: string; bookingCode: string; status: string; amountPaise: number }>('/api/fixkaro/bookings/create', {
     method: 'POST',
-    body: { serviceId: input.serviceId, addressId: addressRecord.id, scheduledAt: new Date(input.scheduledAt).toISOString(), customerIssue: input.customerIssue || '' },
+    body: { serviceId: input.serviceId, addressId, scheduledAt: new Date(input.scheduledAt).toISOString(), customerIssue: input.customerIssue || '' },
   })
 }
 
