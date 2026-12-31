@@ -84,6 +84,7 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   if(!serviceRows.length)throw new BadRequestError("Selected service is unavailable.");
   const addr=e.app.findRecordById("customer_addresses",d.addressId);
   if(addr.get("customer")!==e.auth.id)throw new ForbiddenError("Select one of your saved addresses.");
+  if(!String(addr.get("phone")||"").trim())throw new BadRequestError("Add a contact phone number to the selected saved address.");
   const category=e.app.findRecordById("service_categories",serviceRows[0].get("category"));
   const priceRows=e.app.findRecordsByFilter("price_records",'categoryId = {:cat} && serviceId = {:sid} && status = "approved" && mechanic = ""',"-effectiveAt",20,0,{cat:category.get("name"),sid:d.serviceId});
   const now=Date.now();let applicable=null;
@@ -197,8 +198,6 @@ routerAdd("POST","/api/fixkaro/bookings/{id}/payment-confirm",(e)=>{
  const due=b.get("agreedAmountPaise");if(d.amountPaise!==due)throw new BadRequestError("Payment amount does not match the agreed booking price.");
  if(d.method!=="cash")throw new BadRequestError("Online payment requires verified payment-provider integration.");
  b.set("paymentStatus","customer_confirmed_cash");b.set("paymentMethod","cash");b.set("paidAmountPaise",due);b.set("paidAt",new Date().toISOString());e.app.save(b);
- const cp=e.app.findRecordsByFilter("customer_profiles","user = {:u}","",1,0,{u:e.auth.id});
- if(!cp.length||!cp[0].get("phone"))throw new BadRequestError("Customer phone is unavailable.");
  fkJobAudit(e.app,e.auth.id,"payment_customer_confirmed",b.id,"Customer confirmed cash payment; mechanic may swipe to complete");
  return e.json(200,{ok:true,completionOtpSent:false,paymentStatus:"customer_confirmed_cash"});
 },$apis.requireAuth());
