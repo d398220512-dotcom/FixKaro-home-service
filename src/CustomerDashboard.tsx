@@ -122,7 +122,28 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
     if(!date||!address.trim()||!pincode.trim()||!/^\d{6}$/.test(pincode)||!area.trim()||!stateName.trim()){flash('Appointment date, full address, city, state aur PIN code bharein.');return}
     setBusy(true)
     try{
-      await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue,addressId:selectedAddressId||undefined})
+      // Booking API requires a customer-owned saved address. Persist a new address first
+      // so the booking always references an owned address record instead of dropping it.
+      let bookingAddressId=selectedAddressId
+      if(!bookingAddressId){
+        const saved=await saveCustomerAddress({
+          label:'Booking address',
+          recipientName:String(authUser?.name||profileName||'Customer'),
+          phone:String(authUser?.phone||profilePhone||''),
+          line1:address.trim(),
+          line2:'',
+          landmark:'',
+          city:area.trim(),
+          district:'',
+          state:stateName.trim(),
+          pincode:pincode.trim(),
+          isDefault:false,
+        })
+        bookingAddressId=saved.id
+        setAddresses(previous=>[saved,...previous])
+        setSelectedAddressId(saved.id)
+      }
+      await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue,addressId:bookingAddressId})
       flash('Booking request backend par save ho gayi. Service Partner assignment Owner dispatch ke baad hoga.')
       setAddress('');setIssue('');setTab('My Bookings');await refresh()
     }catch(e){flash(e instanceof Error?e.message:'Booking request save nahi hui.')}
