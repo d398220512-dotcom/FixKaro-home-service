@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, CalendarPlus, Home, LogOut, Phone, ReceiptText, UserRound } from 'lucide-react'
 import Banners from './Banners'
 import CatalogPhoto from './CatalogPhoto'
+import Logo from './Logo'
 import IndiaLocationFields from './IndiaLocationFields'
 import PublicPolicies from './PublicPolicies'
 import { createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
@@ -33,9 +34,9 @@ function JobSlip({ booking: b }: { booking: BookingSummary }) {
   </article>
 }
 
-export default function CustomerDashboard({ onClose, onSignOut, initialChoice }: { onClose: () => void; onSignOut: () => void; initialChoice?: Choice | null }) {
+export default function CustomerDashboard({ onClose, onSignOut, initialChoice, initialTab = 'home', initialCity = '' }: { onClose: () => void; onSignOut: () => void; initialChoice?: Choice | null; initialTab?: Tab; initialCity?: string }) {
   const { catalog, loading } = useCatalog()
-  const [tab, setTab] = useState<Tab>(initialChoice ? 'book' : 'home')
+  const [tab, setTab] = useState<Tab>(initialChoice ? 'book' : initialTab)
   const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null)
   const [category, setCategory] = useState(initialChoice?.category ?? '')
   const [bookings, setBookings] = useState<BookingSummary[]>([])
@@ -48,9 +49,9 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice }:
   const [savedPhone, setSavedPhone] = useState<string | null>(null)
   const [date, setDate] = useState('')
   const [address, setAddress] = useState('')
-  const [city, setCity] = useState('Hyderabad')
+  const [city, setCity] = useState(initialCity.split(',')[0]?.trim() || 'Hyderabad')
   const [area, setArea] = useState('')
-  const [stateName, setStateName] = useState('Telangana')
+  const [stateName, setStateName] = useState(initialCity.split(',')[1]?.trim() || 'Telangana')
   const [pincode, setPincode] = useState('')
   const [issue, setIssue] = useState('')
   const signedIn = isCustomerSignedIn()
@@ -98,7 +99,7 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice }:
     : rows.length ? rows.map(b => <JobSlip key={b.id} booking={b} />) : <p className="d-empty">{empty}</p>
 
   return <div className="dash" role="dialog" aria-modal="true" aria-label="Customer dashboard">
-    <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> Fix<b>Karo</b></button>
+    <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> <Logo /></button>
       <nav className="d-nav" aria-label="Dashboard">{tabs.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
     <main className="d-main">
       {notice && <div className="d-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Message band karein">×</button></div>}

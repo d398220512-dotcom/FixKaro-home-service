@@ -1,4 +1,12 @@
 import { useEffect, useState } from 'react'
+import ac from '../assets/home/ac.webp'
+import carpenter from '../assets/home/carpenter.webp'
+import cleaning from '../assets/home/cleaning.webp'
+import electrician from '../assets/home/electrician.webp'
+import fridge from '../assets/home/fridge.webp'
+import painting from '../assets/home/painting.webp'
+import plumbing from '../assets/home/plumbing.webp'
+import washing from '../assets/home/washing.webp'
 import { serviceCatalog } from '../data/serviceCatalog'
 import { pocketbase } from '../lib/pocketbase'
 
@@ -18,15 +26,16 @@ function client() {
   return pocketbase
 }
 
+/** The Owner's photo, or the built-in one for that category. */
+export const categoryPhoto = (c: CategoryRow) => photoUrl(c) || stockPhotos[c.name] || ''
 export const photoUrl = (row: Row, thumb = '600x400') => row.photo ? client().files.getURL(row, row.photo, { thumb }) : ''
 /** Records added in the PocketBase dashboard have no order yet, so they go last. */
 const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOrder || 1e9) - (b.sortOrder || 1e9) || a.created.localeCompare(b.created))
 
-/** Stock photos until the Owner uploads one. Categories without a fitting one show an icon tile. */
-const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=600&q=80`
+/** Photos from the approved design, used until the Owner uploads one. Other categories show an icon tile. */
 const stockPhotos: Record<string, string> = {
-  'Refrigerator Repair': unsplash('1571175443880-49e1d25b2bc5'), 'Washing Machine Repair': unsplash('1626806787461-102c1bfaaea1'), Electrician: unsplash('1621905251918-48416bd8575a'),
-  Plumbing: unsplash('1607472586893-edb57bdc0e39'), Painting: unsplash('1562259949-e8e7689d7828'), 'Home Cleaning': unsplash('1581578731548-c64695cc6952'), 'Other Home Repairs & Maintenance': unsplash('1600585154340-be6161a56a0c'),
+  'Home Cleaning': cleaning, 'AC Repair & Service': ac, 'Refrigerator Repair': fridge, 'Washing Machine Repair': washing,
+  Electrician: electrician, Plumbing: plumbing, Carpenter: carpenter, Painting: painting,
 }
 
 /** Shown until the live catalog loads, or if it cannot be reached. Booking stays off in that case. */
@@ -48,7 +57,7 @@ export async function loadCatalogRows() {
 async function loadCatalog(): Promise<Catalog> {
   const rows = await loadCatalogRows()
   const categories = rows.categories.filter(c => !c.hidden).map(c => ({
-    id: c.id, name: c.name, photo: photoUrl(c) || stockPhotos[c.name] || '',
+    id: c.id, name: c.name, photo: categoryPhoto(c),
     services: rows.services.filter(s => s.category === c.id && !s.hidden).map(s => ({ id: s.id, name: s.name, price: s.price, photo: photoUrl(s) })),
   })).filter(c => c.services.length)
   const banners = rows.banners.filter(b => !b.hidden).map(b => {
@@ -71,7 +80,7 @@ export function useCatalog() {
 }
 
 /** Phone photos are often 5 MB or more; the site needs far less. Falls back to the original file. */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   try {
     const image = await createImageBitmap(file)
     const scale = Math.min(1, 1600 / Math.max(image.width, image.height))

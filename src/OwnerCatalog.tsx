@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ImagePlus, Plus } from 'lucide-react'
 import CatalogPhoto from './CatalogPhoto'
-import { catalogError, deleteBanner, loadCatalogRows, photoUrl, saveBanner, saveCategory, saveService, type BannerRow, type CategoryRow, type ServiceRow } from './services/catalog'
+import { catalogError, categoryPhoto, deleteBanner, loadCatalogRows, photoUrl, saveBanner, saveCategory, saveService, type BannerRow, type CategoryRow, type ServiceRow } from './services/catalog'
 
 type Rows = { categories: CategoryRow[]; services: ServiceRow[]; banners: BannerRow[] }
 type Flash = (text: string) => void
@@ -20,7 +20,7 @@ function useRows(flash: Flash) {
   return { rows, failed, run }
 }
 
-function PhotoField({ file, current, category, onPick, required }: { file: File | null; current: string; category: string; onPick: (f: File | null) => void; required?: boolean }) {
+export function PhotoField({ file, current, category, onPick, required }: { file: File | null; current: string; category: string; onPick: (f: File | null) => void; required?: boolean }) {
   const [preview, setPreview] = useState('')
   useEffect(() => { if (!file) { setPreview(''); return } const url = URL.createObjectURL(file); setPreview(url); return () => URL.revokeObjectURL(url) }, [file])
   return <label className="oc-photo"><CatalogPhoto src={preview || current} category={category} /><span><ImagePlus size={16} /> {preview || current ? 'Photo badlein' : 'Photo lagayein'}</span>
@@ -54,6 +54,10 @@ export function OwnerServices({ flash }: { flash: Flash }) {
   if (!rows) return <p className="d-empty">{failed ? 'Services load nahi hui. Page refresh karein.' : 'Services load ho rahi hain…'}</p>
   const category = rows.categories.find(c => c.id === categoryId) ?? rows.categories[0]
   const services = category ? rows.services.filter(s => s.category === category.id) : []
+  const moveUp = () => {
+    const list = [...rows.categories], i = list.findIndex(c => c.id === category.id); [list[i - 1], list[i]] = [list[i], list[i - 1]]
+    void run(() => Promise.all(list.map((c, n) => c.sortOrder === (n + 1) * 10 ? null : saveCategory(c.id, { sortOrder: (n + 1) * 10 }))), 'Category ka kram badal gaya.')
+  }
   const addCategory = async (e: FormEvent) => {
     e.preventDefault()
     let id = ''
@@ -63,8 +67,8 @@ export function OwnerServices({ flash }: { flash: Flash }) {
     <div className="d-chips" role="group" aria-label="Category">{rows.categories.map(c => <button key={c.id} className={c.id === category?.id && editing !== 'category' ? 'active' : ''} onClick={() => { setCategoryId(c.id); setEditing('') }}>{c.name}{c.hidden ? ' (band)' : ''}</button>)}<button onClick={() => { setNewCategory(''); setEditing('category') }}><Plus size={15} /> Nayi category</button></div>
     {editing === 'category' ? <form className="oc-form" onSubmit={addCategory}><label>Category ka naam<input required maxLength={100} value={newCategory} onChange={e => setNewCategory(e.target.value)} /></label><div className="d-row"><button className="d-primary">Category banayein</button><button type="button" onClick={() => setEditing('')}>Rehne dein</button></div></form>
     : category && <>
-      <section className="oc-head"><PhotoField file={null} current={photoUrl(category)} category={category.name} onPick={f => { if (f) void run(() => saveCategory(category.id, {}, f), `${category.name} ki photo lag gayi.`) }} />
-        <div><h2>{category.name}</h2><p>{services.length} services</p><div className="d-row"><button className="d-primary" onClick={() => setEditing('new')}><Plus size={16} /> Nayi service</button><button onClick={() => void run(() => saveCategory(category.id, { hidden: !category.hidden }), category.hidden ? 'Category chalu ho gayi.' : 'Category band ho gayi. Customer ko nahi dikhegi.')}>{category.hidden ? 'Chalu karein' : 'Category band karein'}</button></div></div></section>
+      <section className="oc-head"><PhotoField file={null} current={categoryPhoto(category)} category={category.name} onPick={f => { if (f) void run(() => saveCategory(category.id, {}, f), `${category.name} ki photo lag gayi.`) }} />
+        <div><h2>{category.name}</h2>{category.hidden ? <p className="oc-hidden">Yeh category band hai, customer ko nahi dikh rahi.</p> : <p>{services.length} services</p>}<div className="d-row"><button className="d-primary" onClick={() => setEditing('new')}><Plus size={16} /> Nayi service</button>{rows.categories[0]?.id !== category.id && <button onClick={() => moveUp()}>Pehle laayein</button>}<button onClick={() => void run(() => saveCategory(category.id, { hidden: !category.hidden }), category.hidden ? 'Category chalu ho gayi.' : 'Category band ho gayi. Customer ko nahi dikhegi.')}>{category.hidden ? 'Chalu karein' : 'Category band karein'}</button></div></div></section>
       {editing === 'new' && <ServiceForm key="new" service={null} category={category} order={nextOrder(rows.services)} run={run} onDone={() => setEditing('')} />}
       {services.map(s => editing === s.id ? <ServiceForm key={s.id} service={s} category={category} order={0} run={run} onDone={() => setEditing('')} />
         : <article key={s.id} className={'oc-row' + (s.hidden ? ' oc-off' : '')}><CatalogPhoto src={photoUrl(s)} category={category.name} /><div><b>{s.name}</b><small>₹{s.price.toLocaleString('en-IN')}{s.hidden ? ' · Band hai' : ''}</small></div><div className="d-row"><button onClick={() => setEditing(s.id)} aria-label={s.name + ' badlein'}>Badlein</button><button onClick={() => void run(() => saveService(s.id, { hidden: !s.hidden }), `${s.name} ${s.hidden ? 'chalu' : 'band'} ho gaya.`)} aria-label={`${s.name} ${s.hidden ? 'chalu' : 'band'} karein`}>{s.hidden ? 'Chalu karein' : 'Band karein'}</button></div></article>)}

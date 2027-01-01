@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Images, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, Wrench } from 'lucide-react'
+import { Home, Images, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, Wrench } from 'lucide-react'
+import Logo from './Logo'
 import { OwnerBanners, OwnerServices } from './OwnerCatalog'
+import OwnerHome from './OwnerHome'
 import { authErrorMessage } from './services/customerAuth'
 import { isOwnerSignedIn, loadOwnerBookings, loadOwnerMechanics, loginOwner, signOutOwner, updateOwnerBooking, type BookingAction, type OwnerBooking, type OwnerMechanic } from './services/owner'
 import './Workspaces.css'
@@ -78,7 +80,7 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
 
 export default function OwnerPanel() {
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn())
-  const [tab, setTab] = useState<'bookings' | 'services' | 'banners'>('bookings')
+  const [tab, setTab] = useState<'bookings' | 'services' | 'banners' | 'home'>('bookings')
   const [filter, setFilter] = useState<Filter>('requested')
   const [query, setQuery] = useState('')
   const [bookings, setBookings] = useState<OwnerBooking[]>([])
@@ -111,13 +113,13 @@ export default function OwnerPanel() {
   }
   if (!signedIn) return <Login onDone={() => { setLoading(true); setSignedIn(true) }} />
   const open = (next: typeof tab) => { setTab(next); setNotice('') }
-  const nav = [{ key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'services', label: 'Services', icon: Wrench }, { key: 'banners', label: 'Banners', icon: Images }] as const
+  const nav = [{ key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'services', label: 'Services', icon: Wrench }, { key: 'banners', label: 'Banners', icon: Images }, { key: 'home', label: 'Homepage', icon: Home }] as const
   return <div className="dash dash-owner">
-    <header className="d-top"><span className="d-brand">Fix<b>Karo</b></span><nav className="d-nav" aria-label="Owner panel">{nav.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => open(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
+    <header className="d-top"><span className="d-brand"><Logo /></span><nav className="d-nav" aria-label="Owner panel">{nav.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => open(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
     <main className="d-main">
-    <div className="oc-bar"><h1>{tab === 'bookings' ? 'Bookings' : tab === 'services' ? 'Services aur daam' : 'Banners'}</h1><button onClick={logout}><LogOut size={16} /> Logout</button></div>
+    <div className="oc-bar"><h1>{tab === 'bookings' ? 'Bookings' : tab === 'services' ? 'Services aur daam' : tab === 'banners' ? 'Banners' : 'Homepage'}</h1><button onClick={logout}><LogOut size={16} /> Logout</button></div>
     {notice && <div className="d-notice" role="status"><span>{notice}</span><button aria-label="Message band karein" onClick={() => setNotice('')}>×</button></div>}
-    {tab === 'services' ? <OwnerServices flash={flash} /> : tab === 'banners' ? <OwnerBanners flash={flash} /> : <>
+    {tab === 'services' ? <OwnerServices flash={flash} /> : tab === 'banners' ? <OwnerBanners flash={flash} /> : tab === 'home' ? <OwnerHome flash={flash} /> : <>
       <div className="d-chips">{filters.map(f => <button key={f.key} className={filter === f.key ? 'active' : ''} onClick={() => setFilter(f.key)}>{f.label} ({bookings.filter(b => inGroup(b, f.key)).length})</button>)}</div>
       <div className="op-search"><input aria-label="Booking khojein" value={query} onChange={e => setQuery(e.target.value)} placeholder="Naam, mobile ya booking number" /><button onClick={() => void refresh()}><RotateCcw size={15} /> Refresh</button></div>
       {loading ? <p className="d-empty">Load ho raha hai…</p> : shown.length ? shown.map(b => <BookingCard key={b.id} booking={b} mechanics={mechanics} onAction={act} />) : <p className="d-empty">Yahan koi booking nahi hai.</p>}
