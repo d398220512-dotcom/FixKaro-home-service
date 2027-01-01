@@ -10,12 +10,14 @@ import './CustomerDashboard.css'
 import PublicPolicies from './PublicPolicies'
 
 type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
-export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
-  const [tab,setTab]=useState('Overview')
+export default function CustomerDashboard({onClose,initialServiceName='',openBooking=false}:{onClose:()=>void;initialServiceName?:string;openBooking?:boolean}) {
+  const initialCategory=serviceCatalog.find(item=>item.subcategories.some(sub=>sub.name.trim().toLowerCase()===initialServiceName.trim().toLowerCase()))
+  const initialSubcategory=initialCategory?.subcategories.find(sub=>sub.name.trim().toLowerCase()===initialServiceName.trim().toLowerCase())
+  const [tab,setTab]=useState(openBooking?'Book a Service':'Overview')
   const [showPolicies,setShowPolicies]=useState(false)
   const [bookings,setBookings]=useState<Booking[]>([])
-  const [service,setService]=useState(serviceCatalog[0].name)
-  const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
+  const [service,setService]=useState(initialCategory?.name||serviceCatalog[0].name)
+  const [subcategory,setSubcategory]=useState(initialSubcategory?.name||serviceCatalog[0].subcategories[0].name)
   const [date,setDate]=useState('')
   const [address,setAddress]=useState('')
   const [area,setArea]=useState('Hyderabad')
