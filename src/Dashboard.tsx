@@ -132,7 +132,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role:'cu
     <form onSubmit={submit}>
       {mode==='signup'&&<label style={label}>Full Name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your full name" style={field}/></label>}
       <label style={label}>WhatsApp Mobile Number<input required value={identity} onChange={e=>setIdentity(e.target.value)} type="tel" placeholder="+91 XXXXX XXXXX" style={field}/></label>
-      <label style={label}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="At least 8 characters" style={field}/></label>
+      <label style={label}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type="password" minLength={mode==='signup'?8:1} placeholder={mode==='signup'?"At least 8 characters":"Enter your password"} style={field}/></label>
       {mode==='signup'&&<label style={label}>Confirm Password<input required minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} type="password" placeholder="Re-enter password" style={field}/></label>}
       <button type="submit" disabled={busy} style={primary}>{busy?(mode==='login'?'Signing in…':'Creating account…'):(mode==='login'?'Login':'Create Account')} <ArrowRight size={17}/></button>
     </form>
