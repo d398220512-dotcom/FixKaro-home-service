@@ -29,8 +29,8 @@ function client() {
 
 /** The Owner's photo, or the built-in one for that category. */
 export const categoryPhoto = (c: CategoryRow) => photoUrl(c) || stockPhotos[c.name] || ''
-/** The Owner's photo for a service, or the built-in picture for its name. */
-export const serviceRowPhoto = (s: ServiceRow) => photoUrl(s) || servicePhoto(s.name)
+/** The Owner's photo for a service, or its built-in one, or its category's photo. */
+export const serviceRowPhoto = (s: ServiceRow, c: CategoryRow) => photoUrl(s) || servicePhoto(s.name) || categoryPhoto(c)
 export const photoUrl = (row: Row, thumb = '600x400') => row.photo ? client().files.getURL(row, row.photo, { thumb }) : ''
 /** Records added in the PocketBase dashboard have no order yet, so they go last. */
 const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOrder || 1e9) - (b.sortOrder || 1e9) || a.created.localeCompare(b.created))
@@ -45,7 +45,7 @@ const stockPhotos: Record<string, string> = {
 /** Shown until the live catalog loads, or if it cannot be reached. Booking stays off in that case. */
 const builtIn: Catalog = {
   live: false, banners: [],
-  categories: serviceCatalog.map(c => ({ id: c.name, name: c.name, photo: stockPhotos[c.name] ?? '', services: c.subcategories.map(s => ({ id: c.name + '|' + s.name, name: s.name, price: s.startingPrice, photo: servicePhoto(s.name) })) })),
+  categories: serviceCatalog.map(c => ({ id: c.name, name: c.name, photo: stockPhotos[c.name] ?? '', services: c.subcategories.map(s => ({ id: c.name + '|' + s.name, name: s.name, price: s.startingPrice, photo: servicePhoto(s.name) || (stockPhotos[c.name] ?? '') })) })),
 }
 
 export async function loadCatalogRows() {
@@ -62,7 +62,7 @@ async function loadCatalog(): Promise<Catalog> {
   const rows = await loadCatalogRows()
   const categories = rows.categories.filter(c => !c.hidden).map(c => ({
     id: c.id, name: c.name, photo: categoryPhoto(c),
-    services: rows.services.filter(s => s.category === c.id && !s.hidden).map(s => ({ id: s.id, name: s.name, price: s.price, photo: serviceRowPhoto(s) })),
+    services: rows.services.filter(s => s.category === c.id && !s.hidden).map(s => ({ id: s.id, name: s.name, price: s.price, photo: serviceRowPhoto(s, c) })),
   })).filter(c => c.services.length)
   const banners = rows.banners.filter(b => !b.hidden).map(b => {
     const category = categories.find(c => c.services.some(s => s.id === b.service))

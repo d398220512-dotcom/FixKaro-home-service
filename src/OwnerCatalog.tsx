@@ -39,7 +39,7 @@ function ServiceForm({ service, category, order, run, onDone }: { service: Servi
     setBusy(false)
   }
   return <form className="oc-form" onSubmit={submit}>
-    <PhotoField file={file} current={service ? serviceRowPhoto(service) : ''} category={category.name} onPick={setFile} />
+    <PhotoField file={file} current={service ? serviceRowPhoto(service, category) : ''} category={category.name} onPick={setFile} />
     <label>Service ka naam<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>
     <label>Daam (₹)<input required type="number" inputMode="numeric" min={1} max={1000000} step={1} value={price} onChange={e => setPrice(e.target.value)} /></label>
     <div className="d-row"><button className="d-primary" disabled={busy}>{busy ? 'Saving…' : 'Save karein'}</button><button type="button" onClick={onDone}>Rehne dein</button></div>
@@ -71,7 +71,7 @@ export function OwnerServices({ flash }: { flash: Flash }) {
         <div><h2>{category.name}</h2>{category.hidden ? <p className="oc-hidden">Yeh category band hai, customer ko nahi dikh rahi.</p> : <p>{services.length} services</p>}<div className="d-row"><button className="d-primary" onClick={() => setEditing('new')}><Plus size={16} /> Nayi service</button>{rows.categories[0]?.id !== category.id && <button onClick={() => moveUp()}>Pehle laayein</button>}<button onClick={() => void run(() => saveCategory(category.id, { hidden: !category.hidden }), category.hidden ? 'Category chalu ho gayi.' : 'Category band ho gayi. Customer ko nahi dikhegi.')}>{category.hidden ? 'Chalu karein' : 'Category band karein'}</button></div></div></section>
       {editing === 'new' && <ServiceForm key="new" service={null} category={category} order={nextOrder(rows.services)} run={run} onDone={() => setEditing('')} />}
       {services.map(s => editing === s.id ? <ServiceForm key={s.id} service={s} category={category} order={0} run={run} onDone={() => setEditing('')} />
-        : <article key={s.id} className={'oc-row' + (s.hidden ? ' oc-off' : '')}><CatalogPhoto src={serviceRowPhoto(s)} category={category.name} /><div><b>{s.name}</b><small>₹{s.price.toLocaleString('en-IN')}{s.hidden ? ' · Band hai' : ''}</small></div><div className="d-row"><button onClick={() => setEditing(s.id)} aria-label={s.name + ' badlein'}>Badlein</button><button onClick={() => void run(() => saveService(s.id, { hidden: !s.hidden }), `${s.name} ${s.hidden ? 'chalu' : 'band'} ho gaya.`)} aria-label={`${s.name} ${s.hidden ? 'chalu' : 'band'} karein`}>{s.hidden ? 'Chalu karein' : 'Band karein'}</button></div></article>)}
+        : <article key={s.id} className={'oc-row' + (s.hidden ? ' oc-off' : '')}><CatalogPhoto src={serviceRowPhoto(s, category)} category={category.name} /><div><b>{s.name}</b><small>₹{s.price.toLocaleString('en-IN')}{s.hidden ? ' · Band hai' : ''}</small></div><div className="d-row"><button onClick={() => setEditing(s.id)} aria-label={s.name + ' badlein'}>Badlein</button><button onClick={() => void run(() => saveService(s.id, { hidden: !s.hidden }), `${s.name} ${s.hidden ? 'chalu' : 'band'} ho gaya.`)} aria-label={`${s.name} ${s.hidden ? 'chalu' : 'band'} karein`}>{s.hidden ? 'Chalu karein' : 'Band karein'}</button></div></article>)}
     </>}
   </>
 }
