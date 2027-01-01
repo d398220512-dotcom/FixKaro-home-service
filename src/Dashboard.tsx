@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { pocketbase } from './lib/pocketbase'
+import ShowPassword from './ShowPassword'
 import { requestPasswordReset } from './services/auth'
 import { authErrorMessage, loginCustomer, normalizePhone, signUpCustomer } from './services/customerAuth'
 import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
@@ -14,6 +15,7 @@ export default function Dashboard({ role, onClose, onCustomerSignedIn }: { role:
   const [identity, setIdentity] = useState('')
   const [phone, setPhone] = useState('')
   const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -123,10 +125,11 @@ export default function Dashboard({ role, onClose, onCustomerSignedIn }: { role:
       {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Full Name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your full name" style={field}/></label>}
       <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Email Address<input required value={identity} onChange={e=>setIdentity(e.target.value)} type="email" autoComplete="email" placeholder="name@example.com" style={field}/></label>
       {mode==='signup' && isCustomer && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>WhatsApp Mobile Number<input required value={phone} onChange={e=>setPhone(e.target.value)} type="tel" autoComplete="tel" placeholder="98765 43210" style={field}/></label>}
-      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type="password" autoComplete={mode==='login'?'current-password':'new-password'} placeholder="At least 8 characters" style={field}/></label>
-      {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Confirm Password<input required minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} type="password" autoComplete="new-password" placeholder="Re-enter password" style={field}/></label>}
+      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type={show?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} placeholder="At least 8 characters" style={field}/></label>
+      {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Confirm Password<input required minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} type={show?'text':'password'} autoComplete="new-password" placeholder="Re-enter password" style={field}/></label>}
+      <ShowPassword on={show} onChange={setShow} />
       <button type="submit" disabled={busy} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:8, border:0, borderRadius:11, padding:14, background:'#f07824', color:'#fff', fontWeight:800, fontSize:15, cursor:busy?'wait':'pointer', opacity:busy?.7:1 }}>{busy?'Please wait…':mode==='login'?'Login':'Create Account'} <ArrowRight size={17}/></button>
-      {mode==='login' && <button type="button" disabled={busy} onClick={resetPassword} style={{ display:'block', margin:'12px auto 0', border:0, background:'none', color:'#c2570c', fontWeight:700, fontSize:13, cursor:'pointer' }}>Password bhool gaye?</button>}
+      {mode==='login' && <button type="button" disabled={busy} onClick={resetPassword} style={{ display:'block', margin:'8px auto 0', minHeight:44, padding:'0 12px', border:0, background:'none', color:'#c2570c', fontWeight:700, fontSize:15, cursor:'pointer' }}>Password bhool gaye?</button>}
     </form>
     {notice && <p role="status" style={{ padding:12, background:'#fff4eb', color:'#8b481c', borderRadius:10, fontSize:13, lineHeight:1.5 }}>{notice}</p>}
     <div style={{ display:'flex', alignItems:'center', gap:10, margin:'16px 0', color:'#89909a', fontSize:12 }}><span style={{height:1,background:'#e5e7eb',flex:1}}/> OR <span style={{height:1,background:'#e5e7eb',flex:1}}/></div>

@@ -6,6 +6,7 @@ import { requestPasswordReset } from './services/auth'
 import { useCatalog } from './services/catalog'
 import PartnerMoney from './PartnerMoney'
 import QrCode from './QrCode'
+import ShowPassword from './ShowPassword'
 import { loadPaymentInfo, rupees, upiLink, type PayMethod, type PaymentInfo } from './services/money'
 import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
@@ -24,12 +25,14 @@ function Login({ onDone, flash }: { onDone: () => void; flash: (t: string) => vo
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
   const work = async (job: () => Promise<void>) => { setBusy(true); flash(''); try { await job() } catch (e) { flash(authErrorMessage(e, 'login')) } finally { setBusy(false) } }
   const submit = (e: FormEvent) => { e.preventDefault(); void work(async () => { await loginPartner(email, password); onDone() }) }
   const reset = () => { if (!email.trim()) { flash('Pehle apna email likhein.'); return } void work(async () => { await requestPasswordReset(email.trim().toLowerCase()); flash('Agar is email se account hai, to password badalne ka link bheja gaya hai. Spam folder bhi dekhein.') }) }
   return <form className="oc-form" onSubmit={submit}>
     <label>Email<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label>
-    <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+    <label>Password<input type={show ? 'text' : 'password'} required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+    <ShowPassword on={show} onChange={setShow} />
     <button className="d-primary" disabled={busy}>{busy ? 'Please wait…' : 'Login'}</button><button type="button" className="d-link" disabled={busy} onClick={reset}>Password bhool gaye?</button>
   </form>
 }
@@ -47,6 +50,7 @@ function Application({ current, signedIn, onDone, flash }: { current: PartnerRec
   const [file, setFile] = useState<File | null>(null)
   const [agree, setAgree] = useState(Boolean(current))
   const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
   const options = [...new Set([...catalog.categories.map(c => c.name), ...skills])]
   const submit = async (e: FormEvent) => {
     e.preventDefault(); flash('')
@@ -63,7 +67,7 @@ function Application({ current, signedIn, onDone, flash }: { current: PartnerRec
   return <form className="oc-form" onSubmit={submit}>
     <label>Poora naam<input required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
     <label>Mobile number<input required type="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={e => setPhone(e.target.value)} /></label>
-    {!signedIn && <><label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Naya password (kam se kam 8 characters)<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label></>}
+    {!signedIn && <><label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Naya password (kam se kam 8 characters)<input required type={show ? 'text' : 'password'} minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label><ShowPassword on={show} onChange={setShow} /></>}
     <PlaceFields value={place} onChange={setPlace} />
     <fieldset><legend>Aap kaunsa kaam karte hain?</legend><div className="pp-skills">{options.map(s => <label key={s}><input type="checkbox" checked={skills.includes(s)} onChange={e => setSkills(e.target.checked ? [...skills, s] : skills.filter(x => x !== s))} />{s}</label>)}</div></fieldset>
     <label>Kitne saal ka anubhav hai?<input required type="number" inputMode="numeric" min={0} max={60} step={1} value={years} onChange={e => setYears(e.target.value)} /></label>
@@ -120,7 +124,7 @@ export default function PartnerPortal() {
   const [signedIn, setSignedIn] = useState(isPartnerSignedIn())
   const [record, setRecord] = useState<PartnerRecord | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [mode, setMode] = useState<'join' | 'login'>('join')
+  const [mode, setMode] = useState<'join' | 'login'>(window.location.hash === '#login' ? 'login' : 'join')
   const [page, setPage] = useState<'jobs' | 'money'>('jobs')
   const [notice, setNotice] = useState('')
   const flash = useCallback((text: string) => { setNotice(text); if (text) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [])

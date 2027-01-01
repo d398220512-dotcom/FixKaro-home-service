@@ -6,6 +6,8 @@ import { OwnerBanners, OwnerServices } from './OwnerCatalog'
 import OwnerHome from './OwnerHome'
 import OwnerMoney from './OwnerMoney'
 import OwnerPartners from './OwnerPartners'
+import ShowPassword from './ShowPassword'
+import { requestPasswordReset } from './services/auth'
 import { authErrorMessage } from './services/customerAuth'
 import { isOwnerSignedIn, loadOwnerBookings, loadOwnerMechanics, loginOwner, signOutOwner, updateOwnerBooking, type BookingAction, type OwnerBooking, type OwnerMechanic } from './services/owner'
 import './Workspaces.css'
@@ -27,6 +29,12 @@ function Login({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [show, setShow] = useState(false)
+  const reset = async () => {
+    if (!email.trim()) { setNotice('Pehle apna email likhein.'); return }
+    setBusy(true); setNotice('')
+    try { await requestPasswordReset(email.trim().toLowerCase()); setNotice('Agar is email se account hai, to password badalne ka link bheja gaya hai. Spam folder bhi dekhein.') } catch (e) { setNotice(authErrorMessage(e, 'login')) } finally { setBusy(false) }
+  }
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true); setNotice('')
@@ -36,9 +44,11 @@ function Login({ onDone }: { onDone: () => void }) {
     <span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">FIXKARO</span><h1>Owner Login</h1>
     <form onSubmit={submit}>
       <label>Email<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+      <label>Password<input type={show ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
+      <ShowPassword on={show} onChange={setShow} />
       {notice && <p className="mechanic-auth-notice" role="alert">{notice}</p>}
       <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Please wait…' : 'Login'}</button>
+      <button type="button" disabled={busy} onClick={() => void reset()} style={{ minHeight: 44, border: 0, background: 'none', color: '#c94700', fontWeight: 700, fontSize: 15, cursor: 'pointer' }}>Password bhool gaye?</button>
     </form>
   </main></div>
 }

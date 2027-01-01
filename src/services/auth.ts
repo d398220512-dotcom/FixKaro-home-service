@@ -42,6 +42,13 @@ export async function requestPasswordReset(email: string) {
   await client.collection('users').requestPasswordReset(email.trim())
 }
 
+/** Uses the one-time token from the reset email. Any login saved in this browser is cleared. */
+export async function confirmPasswordReset(token: string, password: string) {
+  const client = requirePocketBase()
+  await client.collection('users').confirmPasswordReset(token, password, password)
+  client.authStore.clear()
+}
+
 /** Email/password auth helper for accounts provisioned through trusted onboarding. */
 export async function loginWithPassword(email: string, password: string): Promise<RecordAuthResponse<any>> {
   return requirePocketBase().collection('users').authWithPassword(email.trim(), password)
