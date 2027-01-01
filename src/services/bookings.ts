@@ -8,6 +8,8 @@ function requireRole(role: 'customer' | 'mechanic' | 'owner') {
   return { client: pocketbase, user }
 }
 
+export type BookedItem = { name: string; qty: number; pricePaise: number }
+
 export type BookingSummary = {
   id: string
   bookingCode: string
@@ -22,13 +24,16 @@ export type BookingSummary = {
   mechanicPhone?: string
   cancellationReason?: string
   visitPin?: string
+  items?: BookedItem[]
+  rating?: number
+  review?: string
   paymentStatus: string
 }
 
 /** The server saves the address, and takes the price, name and phone from its own records. */
 export async function createCustomerBooking(input: {
   categoryId: string
-  serviceId: string
+  items: { serviceId: string; qty: number }[]
   scheduledAt: string
   address: string
   city: string

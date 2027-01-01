@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, CalendarPlus, Home, LogOut, Phone, ReceiptText, UserRound } from 'lucide-react'
+import { ArrowLeft, Home, LogOut, Phone, ReceiptText, ShoppingCart, Star, UserRound } from 'lucide-react'
 import Banners from './Banners'
+import BookedItems from './BookedItems'
 import CatalogPhoto from './CatalogPhoto'
 import Logo from './Logo'
+import Qty from './Qty'
 import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
 import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
-import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
+import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, submitBookingRating, type BookingSummary } from './services/bookings'
+import { cartItems, cartTotal, clearCategory, useCart } from './services/cart'
 import { useCatalog } from './services/catalog'
 import { showPhone, useHome, whatsappLink } from './services/home'
 import { isCustomerSignedIn, loadCustomerProfile, saveCustomerProfile } from './services/customerAuth'
@@ -16,8 +19,7 @@ import './dashboards.css'
 import './money.css'
 
 type Tab = 'home' | 'book' | 'bookings' | 'profile'
-type Choice = { category: string; service: string }
-const tabs = [{ key: 'home', label: 'Home', icon: Home }, { key: 'book', label: 'Book karein', icon: CalendarPlus }, { key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'profile', label: 'Profile', icon: UserRound }] as const
+const tabs = [{ key: 'home', label: 'Home', icon: Home }, { key: 'book', label: 'Cart', icon: ShoppingCart }, { key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'profile', label: 'Profile', icon: UserRound }] as const
 const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
 const text = (e: unknown, fallback: string) => e instanceof Error && e.message ? e.message : fallback
@@ -36,14 +38,26 @@ function CancelForm({ booking: b, onCancel, onBack }: { booking: BookingSummary;
   </form>
 }
 
+function RatingForm({ booking: b, onRate }: { booking: BookingSummary; onRate: (b: BookingSummary, score: number, comment: string) => Promise<boolean> }) {
+  const [editing, setEditing] = useState(!b.rating)
+  const [score, setScore] = useState(b.rating ?? 0)
+  const [comment, setComment] = useState(b.review ?? '')
+  const [busy, setBusy] = useState(false)
+  if (!editing) return <p className="rate-done">Aapki rating: <b>{b.rating} / 5</b> <button className="d-link" onClick={() => setEditing(true)}>Badlein</button></p>
+  return <form className="op-form" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await onRate(b, score, comment)) setEditing(false); setBusy(false) }}>
+    <fieldset className="rate"><legend>Kaam kaisa laga?</legend>{[1, 2, 3, 4, 5].map(n => <label key={n} className={n <= score ? 'on' : ''}><input type="radio" required name={'rate-' + b.id} checked={score === n} onChange={() => setScore(n)} /><Star size={32} /><span className="sr">{n} star</span></label>)}</fieldset>
+    {score > 0 && <><label>Kuch kehna chahenge? (zaroori nahi)<textarea rows={2} maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /></label><button className="d-primary" disabled={busy}>{busy ? 'Bhej rahe hain…' : 'Rating bhejein'}</button></>}
+  </form>
+}
+
 /** A booking drawn as the job slip a technician would carry: details on top, number on the stub. */
-function JobSlip({ booking: b, info, whatsapp, onCancel }: { booking: BookingSummary; info: PaymentInfo | null; whatsapp: string; onCancel: (b: BookingSummary, reason: string) => Promise<void> }) {
+function JobSlip({ booking: b, info, whatsapp, onCancel, onRate }: { booking: BookingSummary; info: PaymentInfo | null; whatsapp: string; onCancel: (b: BookingSummary, reason: string) => Promise<void>; onRate: (b: BookingSummary, score: number, comment: string) => Promise<boolean> }) {
   const [cancelling, setCancelling] = useState(false)
   const owing = b.paymentStatus === 'unpaid' && (b.status === 'work_started' || b.status === 'completed')
   const step = b.status === 'completed' ? 4 : b.status === 'work_started' ? 3 : b.status === 'requested' ? 1 : 2
   return <article className={'slip' + (b.status === 'cancelled' ? ' slip-off' : '')}>
     <div className="slip-main">
-      <h3>{b.serviceId}</h3><p>{when(b.scheduledAt)}</p>
+      <h3>{b.serviceId}</h3><BookedItems items={b.items} /><p>{when(b.scheduledAt)}</p>
       {b.addressText && <p className="slip-address">{b.addressText}</p>}
       {b.mechanicName && b.status !== 'cancelled' && <div className="slip-partner"><div><small>Aapke service partner</small><b>{b.mechanicName}</b>{b.mechanicPhone && isOpen(b) && <span>{showPhone(b.mechanicPhone)}</span>}</div>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={17} /> Call karein</a>}</div>}
       {b.status === 'requested' && <p>Partner tay hote hi unka naam aur mobile number yahan dikhega.</p>}
@@ -53,6 +67,7 @@ function JobSlip({ booking: b, info, whatsapp, onCancel }: { booking: BookingSum
       {b.status === 'completed' && b.paymentStatus === 'paid' && <p className="slip-paid">Payment mil gaya. Dhanyavaad!</p>}
       {b.paymentStatus === 'pending' && <p>UPI payment ki jaanch ho rahi hai.</p>}
       {owing && <div className="slip-pay"><p><b>Payment baaki: {rupees(b.amountPaise / 100)}</b></p>{info?.upiId ? <><a href={upiLink(info, b.amountPaise, b.bookingCode)}>UPI se dein</a><p>UPI ID: <b className="mo-id">{info.upiId}</b>. Ya partner ke phone par FixKaro ka QR scan karein. Cash dena ho to partner ko dein.</p></> : <p>Kaam dekhkar partner ko cash dein.</p>}</div>}
+      {b.status === 'completed' && b.rating !== undefined && <RatingForm booking={b} onRate={onRate} />}
       {canCancel.includes(b.status) && !cancelling && <div className="d-row"><button className="d-danger" onClick={() => setCancelling(true)}>Booking cancel karein</button></div>}
       {canCancel.includes(b.status) && cancelling && <CancelForm booking={b} onCancel={onCancel} onBack={() => setCancelling(false)} />}
       {(b.status === 'arrived' || b.status === 'work_started') && <p>Koi dikkat hai? <a href={whatsappLink(whatsapp, `Hello FixKaro, booking ${b.bookingCode} mein madad chahiye.`)} target="_blank" rel="noreferrer">FixKaro ko WhatsApp karein</a></p>}
@@ -61,12 +76,11 @@ function JobSlip({ booking: b, info, whatsapp, onCancel }: { booking: BookingSum
   </article>
 }
 
-export default function CustomerDashboard({ onClose, onSignOut, initialChoice, initialTab = 'home', initialCity = '' }: { onClose: () => void; onSignOut: () => void; initialChoice?: Choice | null; initialTab?: Tab; initialCity?: string }) {
+export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialTab = 'home', initialCity = '' }: { onClose: () => void; onSignOut: () => void; onOpen: (category: string, service?: string) => void; initialTab?: Tab; initialCity?: string }) {
   const { catalog, loading } = useCatalog()
   const { home } = useHome()
-  const [tab, setTab] = useState<Tab>(initialChoice ? 'book' : initialTab)
-  const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null)
-  const [category, setCategory] = useState(initialChoice?.category ?? '')
+  const [tab, setTab] = useState<Tab>(initialTab)
+  const cart = useCart()
   const [bookings, setBookings] = useState<BookingSummary[]>([])
   const [bookingState, setBookingState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [notice, setNotice] = useState('')
@@ -109,27 +123,34 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
   }, [])
 
   const go = (next: Tab) => { setTab(next); setNotice('') }
-  const pick = (next: Choice) => { setCategory(next.category); setChoice(next); go('book') }
-  const current = catalog.categories.find(c => c.name === category) ?? catalog.categories[0]
-  const chosen = useMemo(() => choice ? catalog.categories.find(c => c.name === choice.category)?.services.find(s => s.name === choice.service) ?? null : null, [catalog, choice])
+  const items = useMemo(() => cartItems(cart, catalog), [cart, catalog]), count = items.reduce((n, i) => n + i.qty, 0)
+  const groups = useMemo(() => [...new Set(items.map(i => i.category))].map(name => ({ name, items: items.filter(i => i.category === name) })), [items])
   const active = bookings.filter(isOpen)
 
   const book = async (event: FormEvent) => {
     event.preventDefault()
-    if (!choice || !chosen) return
+    if (!groups.length) return
     if (!savedPhone) { setTab('profile'); setNotice('Booking se pehle apna naam aur mobile number save karein.'); return }
     if (!date || !address.trim() || !place.town.trim() || !place.district || !place.state || !/^\d{6}$/.test(pincode)) { setNotice('Date, poora address, rajya, zila, gaon/shehar aur 6-digit PIN code bharein.'); return }
     setBusy(true)
+    const codes: string[] = []
     try {
-      const saved = await createCustomerBooking({ categoryId: choice.category, serviceId: choice.service, scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
-      setChoice(null); setIssue(''); setDate(''); setTab('bookings')
+      // Each kind of work goes to its own partner, so it becomes its own booking. What is saved leaves the cart at once.
+      for (const g of groups) {
+        const saved = await createCustomerBooking({ categoryId: g.name, items: g.items.map(i => ({ serviceId: i.service, qty: i.qty })), scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
+        codes.push(saved.bookingCode); clearCategory(g.name)
+      }
+      setIssue(''); setDate(''); setTab('bookings')
       await refresh()
-      setNotice('Booking request save ho gayi. Booking number: ' + saved.bookingCode + '. Partner tay hote hi unka number yahan dikhega.')
-    } catch (e) { setNotice(text(e, 'Booking save nahi hui. Dobara try karein.')) } finally { setBusy(false) }
+      setNotice('Booking request save ho gayi. Booking number: ' + codes.join(', ') + '. Partner tay hote hi unka number yahan dikhega.')
+    } catch (e) { setNotice((codes.length ? 'Yeh booking ho gayi: ' + codes.join(', ') + '. Baaki nahi hui: ' : '') + text(e, 'Booking save nahi hui. Dobara try karein.')); if (codes.length) void refresh() } finally { setBusy(false) }
   }
   const cancel = async (b: BookingSummary, reason: string) => {
     try { await cancelCustomerBooking(b.id, reason); setNotice(`Booking ${b.bookingCode} cancel ho gayi.`) } catch (e) { setNotice(text(e, 'Cancel nahi hui. Dobara try karein.')) }
     await refresh()
+  }
+  const rate = async (b: BookingSummary, score: number, comment: string) => {
+    try { await submitBookingRating(b.id, score, comment); await refresh(); setNotice('Rating ke liye dhanyavaad!'); return true } catch (e) { setNotice(text(e, 'Rating save nahi hui. Dobara try karein.')); return false }
   }
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true)
@@ -138,31 +159,25 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
 
   const slips = (rows: BookingSummary[], empty: string) => bookingState === 'loading' ? <p className="d-empty">Bookings load ho rahi hain…</p>
     : bookingState === 'failed' ? <p className="d-empty">Aapki bookings load nahi ho payi. <button className="d-link" onClick={() => void refresh()}>Dobara try karein</button></p>
-    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} whatsapp={home.whatsapp} onCancel={cancel} />) : <p className="d-empty">{empty}</p>
+    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} whatsapp={home.whatsapp} onCancel={cancel} onRate={rate} />) : <p className="d-empty">{empty}</p>
 
   return <div className="dash" role="dialog" aria-modal="true" aria-label="Customer dashboard">
     <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> <Logo /></button>
-      <nav className="d-nav" aria-label="Dashboard">{tabs.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
+      <nav className="d-nav" aria-label="Dashboard">{tabs.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><t.icon size={20} /><span>{t.label}{t.key === 'book' && count > 0 && ` (${count})`}</span></button>)}</nav></header>
     <main className="d-main">
       {notice && <div className="d-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Message band karein">×</button></div>}
 
       {tab === 'home' && <>
         <section className="d-hero"><h1>{name ? `Namaste, ${name.split(' ')[0]}` : 'Namaste'}</h1><p>{active.length ? `Aapki ${active.length} booking chal rahi hai.` : 'Aaj ghar mein kya theek karna hai?'}</p></section>
-        <Banners banners={catalog.banners} onOpen={pick} />
+        <Banners banners={catalog.banners} onOpen={t => onOpen(t.category, t.service)} />
         {active.length > 0 && <section><h2>Chalu booking</h2>{slips(active.slice(0, 2), '')}</section>}
-        <section><h2>Services</h2><div className="d-cats">{catalog.categories.map(c => <button key={c.id} className="d-cat" onClick={() => { setCategory(c.name); setChoice(null); go('book') }}><CatalogPhoto src={c.photo} category={c.name} /><span>{c.name}</span></button>)}</div></section>
+        <section><h2>Services</h2><div className="d-cats">{catalog.categories.map(c => <button key={c.id} className="d-cat" onClick={() => onOpen(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><span>{c.name}</span></button>)}</div></section>
       </>}
 
-      {tab === 'book' && !choice && current && <>
-        <h1>Service chunein</h1>
-        <div className="d-chips" role="group" aria-label="Category">{catalog.categories.map(c => <button key={c.id} className={c.name === current.name ? 'active' : ''} aria-pressed={c.name === current.name} onClick={() => setCategory(c.name)}>{c.name}</button>)}</div>
-        <div className="d-services">{current.services.map(s => <button key={s.id} className="d-service" onClick={() => setChoice({ category: current.name, service: s.name })}><CatalogPhoto src={s.photo} category={current.name} /><span><b>{s.name}</b><small>{rupees(s.price)} se shuru</small></span></button>)}</div>
-      </>}
-
-      {tab === 'book' && choice && <>
-        <button className="d-link d-back" onClick={() => setChoice(null)}><ArrowLeft size={16} /> Doosri service chunein</button>
-        {loading ? <p className="d-empty">Service load ho rahi hai…</p> : !chosen ? <p className="d-empty">Yeh service abhi uplabdh nahi hai. Koi doosri service chunein.</p> : <form className="d-form" onSubmit={book}>
-          <div className="d-chosen"><CatalogPhoto src={chosen.photo} category={choice.category} /><div><h1>{chosen.name}</h1><p>{choice.category}</p></div><strong>{rupees(chosen.price)}</strong></div>
+      {tab === 'book' && (!items.length ? <><h1>Aapka cart</h1><p className="d-empty">{loading ? 'Cart load ho raha hai…' : 'Cart khali hai. Neeche se category kholein aur service jodein.'}</p><div className="d-cats">{catalog.categories.map(c => <button key={c.id} className="d-cat" onClick={() => onOpen(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><span>{c.name}</span></button>)}</div></> : <><h1>Aapka cart</h1>
+        <section className="cart">{groups.map(g => <div key={g.name}><h2>{g.name}<button className="d-link" onClick={() => onOpen(g.name)}>Aur jodein</button></h2>{g.items.map(i => <div className="cart-line" key={i.service}><CatalogPhoto src={i.item.photo} category={g.name} /><span><b>{i.service}</b><small>{rupees(i.item.price)}</small></span><Qty category={g.name} service={i.service} /></div>)}</div>)}
+          <p className="cart-total"><span>Kul daam</span><strong>{rupees(cartTotal(items))}</strong></p>{groups.length > 1 && <p>Alag-alag kaam ke liye alag partner aayenge, isliye {groups.length} booking banengi.</p>}<p>Parts ya saamaan ka paisa alag lagta hai, aapse poochkar.</p></section>
+        <form className="d-form" onSubmit={book}><h2>Kab aur kahan aana hai?</h2>
           {!catalog.live && <p className="d-warn">Abhi booking server se connection nahi hai. Thodi der baad dobara try karein.</p>}
           <label>Kab aana hai?<input type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /></label>
           <PlaceFields value={place} onChange={setPlace} />
@@ -171,10 +186,9 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
           <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label>
           <label>Kya dikkat hai? (zaroori nahi)<textarea rows={3} value={issue} onChange={e => setIssue(e.target.value)} placeholder="Jaise: AC thanda nahi kar raha" /></label>
           <button className="d-primary" disabled={busy || !catalog.live}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
-        </form>}
-      </>}
+        </form></>)}
 
-      {tab === 'bookings' && <><h1>Aapki bookings</h1>{slips(bookings, 'Abhi koi booking nahi hai. Book karein se pehli service chunein.')}</>}
+      {tab === 'bookings' && <><h1>Aapki bookings</h1>{slips(bookings, 'Abhi koi booking nahi hai. Home se pehli service chunein.')}</>}
 
       {tab === 'profile' && <><h1>Profile</h1><form className="d-form" onSubmit={saveProfile}>
         <label>Full name<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></label>

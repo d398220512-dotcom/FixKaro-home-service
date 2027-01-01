@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Home, Images, IndianRupee, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, UsersRound, Wrench } from 'lucide-react'
+import BookedItems from './BookedItems'
 import Logo from './Logo'
 import { OwnerBanners, OwnerServices } from './OwnerCatalog'
 import OwnerHome from './OwnerHome'
@@ -72,7 +73,8 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
       {b.visitPin && <div className="op-wide"><dt>Kaam shuru karne ka PIN</dt><dd><b>{b.visitPin}</b>. Customer ko app mein PIN na dikhe to unhe phone par batayein.</dd></div>}
       {b.customerIssue && <div className="op-wide"><dt>Problem</dt><dd>{b.customerIssue}</dd></div>}
       {b.cancellationReason && <div className="op-wide"><dt>{b.cancelledBy === 'customer' ? 'Customer ne cancel kiya' : 'Cancel ka karan'}</dt><dd>{b.cancellationReason}</dd></div>}
-    </dl>
+      {!!b.rating && <div className="op-wide"><dt>Customer ki rating</dt><dd>{b.rating} / 5{b.review && ': ' + b.review}</dd></div>}
+    </dl><BookedItems items={b.items} />
     <div className="op-actions">
       <a href={'tel:' + b.contactPhone}><Phone size={15} /> Call</a>
       <a href={'https://wa.me/' + b.contactPhone.replace(/\D/g, '')} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>
