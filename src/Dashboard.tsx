@@ -133,10 +133,22 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
       }
 
       if (!identity.trim() || !password) throw new Error('Enter your registered email and password.')
-      const auth = await pb.collection('users').authWithPassword(identity.trim(), password)
+      if (mode === 'signup') {
+        if (!name.trim()) throw new Error('Enter your full name.')
+        if (password.length < 8) throw new Error('Password must be at least 8 characters.')
+        if (password !== confirmPassword) throw new Error('Password aur Confirm Password match nahi karte.')
+        await pb.collection('users').create({
+          email: identity.trim().toLowerCase(), password, passwordConfirm: confirmPassword,
+          emailVisibility: false, name: name.trim(), role: 'mechanic',
+        })
+      }
+      const auth = await pb.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
       if (auth.record.role !== 'mechanic') {
         pb.authStore.clear()
         throw new Error('This account does not have Service Partner access.')
+      }
+      if (mode === 'signup') {
+        await pb.send('/api/fixkaro/mechanics/register-google', { method: 'POST', body: { fullName: name.trim() } })
       }
       onAuthenticated?.('mechanic')
     } catch (error) {
