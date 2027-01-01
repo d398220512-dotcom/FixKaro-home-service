@@ -102,7 +102,7 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
 routerAdd("GET","/api/fixkaro/bookings/mine",(e)=>{
  fkJobRole(e,["customer"]);
  const rows=e.app.findRecordsByFilter("bookings","customer = {:u}","-created",100,0,{u:e.auth.id});
- return e.json(200,rows.map(b=>({id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,paymentStatus:b.get("paymentStatus")||"unpaid"})));
+ return e.json(200,rows.map(b=>{const address=e.app.findRecordById("customer_addresses",b.get("address"));return {id:b.id,bookingCode:b.get("bookingCode"),serviceId:b.get("serviceId"),scheduledAt:b.get("scheduledAt"),status:b.get("status"),amountPaise:b.get("agreedAmountPaise"),mechanicId:b.get("mechanic")||null,paymentStatus:b.get("paymentStatus")||"unpaid",address:{label:address.get("label"),recipientName:address.get("recipientName"),line1:address.get("line1"),city:address.get("city"),state:address.get("state"),pincode:address.get("pincode")}};}));
 },$apis.requireAuth());
 
 // Owner dispatches only to approved, available mechanics.
