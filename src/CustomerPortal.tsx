@@ -5,6 +5,20 @@ import { pocketbase } from './lib/pocketbase'
 
 type CustomerUser = { id?: string; role?: string; email?: string; name?: string }
 
+async function ensureCustomerProfile(user: CustomerUser) {
+  if (!pocketbase || !user.id || user.role !== 'customer') {
+    throw new Error('This Google account is not registered as a FixKaro Customer.')
+  }
+  const profiles = pocketbase.collection('customer_profiles')
+  const existing = await profiles.getFirstListItem(`user = "${user.id}"`).catch(error => {
+    if (error && typeof error === 'object' && 'status' in error && error.status === 404) return null
+    throw error
+  })
+  if (existing) return existing
+  const fullName = user.name?.trim() || user.email?.split('@')[0] || 'Customer'
+  return profiles.create({ user: user.id, fullName })
+}
+
 export default function CustomerPortal() {
   const [checking, setChecking] = useState(true)
   const [authorized, setAuthorized] = useState(false)
@@ -21,14 +35,13 @@ export default function CustomerPortal() {
       try {
         const result = await pocketbase.collection('users').authRefresh()
         const user = result.record as CustomerUser
-        if (active && user.role === 'customer') setAuthorized(true)
-        else {
-          pocketbase.authStore.clear()
-          if (active) setNotice('This account does not have Customer access.')
-        }
-      } catch {
-        pocketbase?.authStore.clear()
-        if (active) setNotice('Your session expired. Please sign in again.')
+        if (user.role !== 'customer') throw new Error('This Google account does not have Customer access. Please contact FixKaro support.')
+        await ensureCustomerProfile(user)
+        if (active) setAuthorized(true)
+      } catch (error) {
+        // Do not silently discard a valid login when profile creation or a temporary
+        // network request fails. Keep the session so the same Google account can retry.
+        if (active) setNotice(error instanceof Error ? error.message : 'Could not load your Customer profile. Please try again.')
       } finally {
         if (active) setChecking(false)
       }
@@ -45,17 +58,21 @@ export default function CustomerPortal() {
     }
     setBusy(true)
     try {
-      const result = await pocketbase.collection('users').authWithOAuth2({ provider: 'google', createData: { role: 'customer' } })
+      const result = await pocketbase.collection('users').authWithOAuth2({
+        provider: 'google',
+        createData: { role: 'customer' },
+      })
       const user = result.record as CustomerUser
       if (user.role !== 'customer') {
-        pocketbase.authStore.clear()
-        setNotice('Google account verified, but Customer access is not provisioned for this account. Contact FixKaro support.')
+        setNotice('Your Google account is signed in, but Customer access is not enabled for it. Please contact FixKaro support; do not register again.')
         return
       }
+      await ensureCustomerProfile(user)
       setAuthorized(true)
-    } catch {
-      pocketbase.authStore.clear()
-      setNotice('Google sign-in did not complete. Check Google OAuth configuration in PocketBase and try again.')
+    } catch (error) {
+      // Preserve PocketBase's authStore after OAuth success so an interrupted profile
+      // request does not force the customer through Google registration repeatedly.
+      setNotice(error instanceof Error ? error.message : 'Google sign-in could not be completed. Please try again.')
     } finally {
       setBusy(false)
     }
@@ -75,11 +92,11 @@ export default function CustomerPortal() {
       <span className="customer-auth-mark"><ShieldCheck size={28}/></span>
       <small>FIXKARO CUSTOMER PORTAL</small>
       <h1>Welcome back</h1>
-      <p>Sign in securely with your Google account to manage bookings and saved details.</p>
+      <p>Use the same Google account each time. Your Customer profile is saved to your account.</p>
       {notice && <p className="customer-auth-notice" role="alert">{notice}</p>}
       <button className="customer-auth-google" type="button" disabled={busy} onClick={signInWithGoogle}>{busy ? 'Connecting to Google…' : 'Continue with Google'}</button>
-      <div className="customer-auth-security"><ShieldCheck size={17}/><span>Only accounts with an authorized Customer role can open the Customer Dashboard.</span></div>
-      <p className="customer-auth-footnote">Google OAuth must be enabled and configured in PocketBase. New customer account provisioning must be completed by the trusted backend before access is granted.</p>
+      <div className="customer-auth-security"><ShieldCheck size={17}/><span>One Google account, one saved Customer profile. Existing profile details are kept when you sign in again.</span></div>
+      <p className="customer-auth-footnote">Google OAuth must be enabled and configured in PocketBase. Customer role assignment is controlled by the trusted account-creation flow.</p>
     </section>
   </main>
 }
