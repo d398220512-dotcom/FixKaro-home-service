@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, BadgeCheck, Bell, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Clock3, Headphones, IndianRupee, MapPin, Menu, MessageCircle, Search, ShieldCheck, UserRound, UserRoundPlus } from 'lucide-react'
+import { ArrowRight, BadgeCheck, Bell, CalendarDays, CheckCircle2, Clock3, Headphones, IndianRupee, MapPin, Menu, MessageCircle, Search, ShieldCheck, UserRound, UserRoundPlus } from 'lucide-react'
 import heroPhoto from './assets/home/hero.webp'
 import Banners from './Banners'
 import CatalogPhoto from './CatalogPhoto'
@@ -34,7 +34,6 @@ export default function HomePage() {
   const [screen, setScreen] = useState<'' | 'login' | 'dashboard'>('')
   const [startTab, setStartTab] = useState<'home' | 'bookings'>('home')
   const [showPolicies, setShowPolicies] = useState(false)
-  const row = useRef<HTMLDivElement>(null)
   const searchBox = useRef<HTMLInputElement>(null)
   const signedIn = isCustomerSignedIn()
   const cityNow = home.cities.includes(city) ? city : home.cities[0]
@@ -48,7 +47,6 @@ export default function HomePage() {
   const category = catalog.categories.find(c => c.name === selected)
   const scrollTo = (id: string) => window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   const show = (name: string) => { setSelected(name); setMenu(false); scrollTo('service-list') }
-  const slide = (direction: number) => row.current?.scrollBy({ left: direction * row.current.clientWidth * .8, behavior: 'smooth' })
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
     if (!words.length) return []
@@ -81,9 +79,7 @@ export default function HomePage() {
       {catalog.banners.length > 0 && <section className="h-wrap h-banners"><Banners banners={catalog.banners} onOpen={open} /></section>}
 
       <section className="h-wrap h-services" id="services"><div className="h-title"><div><h2>{t.our} <em>{t.services}</em></h2><p>{t.range}</p></div><button onClick={() => setAll(!all)}>{all ? t.viewLess : t.viewAll} <ArrowRight size={17} /></button></div>
-        <div className="h-slider">{!all && <button className="h-arrow" aria-label={t.prev} onClick={() => slide(-1)}><ChevronLeft size={22} /></button>}
-          <div className={all ? 'h-cards h-cards-all' : 'h-cards'} ref={row}>{catalog.categories.map(c => <button key={c.id} className={'h-card' + (c.name === selected ? ' active' : '')} aria-pressed={c.name === selected} onClick={() => show(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><b>{c.name}</b><span>{lang === 'hi' ? `${rupees(Math.min(...c.services.map(s => s.price)))} से ${t.from}` : `${t.from} ${rupees(Math.min(...c.services.map(s => s.price)))}`}<ArrowRight size={18} /></span></button>)}</div>
-          {!all && <button className="h-arrow" aria-label={t.next} onClick={() => slide(1)}><ChevronRight size={22} /></button>}</div>
+        <div className="h-slider"><div className={all ? 'h-cards h-cards-all' : 'h-cards'}>{catalog.categories.map(c => <button key={c.id} className={'h-card' + (c.name === selected ? ' active' : '')} aria-pressed={c.name === selected} onClick={() => show(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><b>{c.name}</b><span>{lang === 'hi' ? `${rupees(Math.min(...c.services.map(s => s.price)))} से ${t.from}` : `${t.from} ${rupees(Math.min(...c.services.map(s => s.price)))}`}<ArrowRight size={18} /></span></button>)}</div></div>
         {category && <div className="h-list" id="service-list"><h3>{category.name}</h3><div>{category.services.map(s => <button key={s.id} onClick={() => open({ category: category.name, service: s.name })}>{s.photo && <CatalogPhoto src={s.photo} category={category.name} />}<span><b>{s.name}</b><small>{rupees(s.price)}</small></span><em>{t.bookOne} <ArrowRight size={16} /></em></button>)}</div></div>}
       </section>
 
