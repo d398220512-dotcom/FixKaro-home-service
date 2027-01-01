@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import Dashboard from './Dashboard'
 import CustomerDashboard from './CustomerDashboard'
+import { loadApprovedPrices } from './services/pricing'
 import { isCustomerSignedIn, signOutCustomer } from './services/customerAuth'
 import MechanicPortal from './MechanicPortal'
 import OwnerPanel from './OwnerPanel'
@@ -36,6 +37,14 @@ function PublicApp() {
   const [showAuth, setShowAuth] = useState(false)
   const [showCustomer, setShowCustomer] = useState(false)
   const [bookingChoice, setBookingChoice] = useState<{ category: string; service: string } | null>(null)
+
+  // Cards show the Owner's current prices; the built-in ones are used until they load.
+  const [livePrices, setLivePrices] = useState<Record<string, number>>({})
+  useEffect(() => {
+    let active = true
+    loadApprovedPrices().then(rows => { if (active) setLivePrices(Object.fromEntries(rows.map(p => [p.categoryId + '|' + p.serviceId, p.amountPaise / 100]))) }).catch(() => undefined)
+    return () => { active = false }
+  }, [])
 
   // Signed-in customers go straight to their dashboard; everyone else signs in first.
   const openCustomer = (choice: { category: string; service: string } | null = null) => {
@@ -93,7 +102,7 @@ function PublicApp() {
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
           <div className="service-category-grid" aria-label="Service categories">{services.map(({name,icon:Icon}) => <button type="button" className={selectedCategory === name ? 'service-category-card active' : 'service-category-card'} key={name} aria-pressed={selectedCategory === name} onClick={() => setSelectedCategory(name)}><img src={categoryPhoto(name)} alt={name} loading="lazy" /><span className="service-category-overlay"><Icon size={22} /><strong>{name}</strong><small>View services <ArrowRight size={14}/></small></span></button>)}</div>
           {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory}</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
-          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => { setSelectedService(sub.name); openCustomer({ category: selectedCategory, service: sub.name }) }}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{sub.startingPrice.toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
+          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => { setSelectedService(sub.name); openCustomer({ category: selectedCategory, service: sub.name }) }}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{(livePrices[selectedCategory + '|' + sub.name] ?? sub.startingPrice).toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
           <p className="price-note">Choose a category to see only its services.</p>
         </section>
 
