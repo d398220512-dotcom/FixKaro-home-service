@@ -94,8 +94,30 @@ routerAdd("POST","/api/fixkaro/bookings/create",(e)=>{
   b.set("categoryId",category.get("name"));b.set("serviceId",d.serviceId);b.set("scheduledAt",new Date(d.scheduledAt).toISOString());
   b.set("status","requested");b.set("quotedAmountPaise",applicable.get("amountPaise"));b.set("agreedAmountPaise",applicable.get("amountPaise"));
   b.set("customerIssue",String(d.customerIssue||"").slice(0,3000));b.set("paymentStatus","unpaid");b.set("bookingCode","FK-"+Date.now().toString(36).toUpperCase());
-  e.app.save(b);fkJobAudit(e.app,e.auth.id,"booking.requested",b.id,"Customer requested "+d.serviceId);
-  return e.json(200,{id:b.id,bookingCode:b.get("bookingCode"),status:"requested",amountPaise:b.get("agreedAmountPaise")});
+  // Auto-dispatch to the first approved, online Service Partner whose skills and service area match.
+  const areaKey = String(addr.get("city") || "").trim().toLowerCase();
+  const pinKey = String(addr.get("pincode") || "").trim();
+  const skillKeys = [String(d.serviceId || ""), String(serviceRows[0].get("name") || ""), String(category.get("name") || "")]
+    .map(v => v.trim().toLowerCase()).filter(Boolean);
+  const eligible = e.app.findRecordsByFilter("mechanic_profiles", 'approvalStatus = "approved" && isAvailable = true', "fullName", 500, 0);
+  let assigned = false;
+  for (const profile of eligible) {
+    const skills = String(profile.get("skills") || "").toLowerCase();
+    const areas = String(profile.get("serviceAreas") || "").toLowerCase();
+    const skillMatch = skillKeys.some(key => skills.indexOf(key) >= 0) || skills.indexOf("all services") >= 0;
+    const areaMatch = (areaKey && areas.indexOf(areaKey) >= 0) || (pinKey && areas.indexOf(pinKey) >= 0);
+    if (skillMatch && areaMatch) {
+      b.set("mechanic", profile.get("user"));
+      b.set("status", "assigned");
+      b.set("assignedAt", new Date().toISOString());
+      assigned = true;
+      break;
+    }
+  }
+  e.app.save(b);
+  fkJobAudit(e.app, e.auth.id, assigned ? "assigned" : "booking.requested", b.id,
+    assigned ? "Booking automatically assigned to an approved, available Service Partner." : "Customer requested booking; Owner dispatch is required because no eligible Service Partner is available.");
+  return e.json(200,{id:b.id,bookingCode:b.get("bookingCode"),status:assigned?"assigned":"requested",amountPaise:b.get("agreedAmountPaise")});
 },$apis.requireAuth());
 
 // Customer lists only own bookings; relation expansions expose only minimal assigned mechanic fields.

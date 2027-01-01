@@ -131,3 +131,48 @@ routerAdd("GET", "/api/fixkaro/mechanic/onboarding/kyc", (e) => {
   const rows=e.app.findRecordsByFilter("mechanic_kyc_documents","mechanic = {:u}","-created",50,0,{u:e.auth.id});
   return e.json(200,rows.map(r=>({id:r.id,documentType:r.get("documentType"),reviewStatus:r.get("reviewStatus"),reviewReason:r.get("reviewReason"),created:r.get("created")})));
 }, $apis.requireAuth());
+
+
+// Customer profile bootstrap is idempotent and scoped to the authenticated customer.
+routerAdd("POST", "/api/fixkaro/customer/profile/ensure", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+  let profile = rows.length ? rows[0] : null;
+  if (!profile) {
+    profile = new Record(e.app.findCollectionByNameOrId("customer_profiles"));
+    profile.set("user", e.auth.id);
+    const displayName = String(e.auth.get("name") || e.auth.get("email") || "FixKaro Customer").trim();
+    profile.set("fullName", displayName.slice(0, 120));
+    profile.set("phone", String(e.auth.get("phone") || ""));
+    try {
+      e.app.save(profile);
+    } catch (saveError) {
+      const concurrent = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+      if (!concurrent.length) throw saveError;
+      profile = concurrent[0];
+    }
+  }
+  return e.json(200, { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone") || "", phoneVerified: false });
+}, $apis.requireAuth());
+
+// Customer may update only their own profile contact details.
+routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
+  fkAuthRequireRole(e, ["customer"]);
+  const data = fkAuthBody(e, { fullName: "", phone: "" });
+  const fullName = String(data.fullName || "").trim();
+  const phone = String(data.phone || "").replace(/[\\s()-]/g, "");
+  if (!fullName || fullName.length > 120) throw new BadRequestError("Enter a name up to 120 characters.");
+  if (phone && !/^\\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
+  const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
+  if (!rows.length) throw new NotFoundError("Customer profile is not provisioned. Sign in again.");
+  if (phone) {
+    const duplicates = e.app.findRecordsByFilter("customer_profiles", "phone = {:phone}", "", 10, 0, { phone: phone });
+    if (duplicates.some(row => row.id !== rows[0].id)) throw new BadRequestError("This mobile number is already linked to another FixKaro customer account.");
+  }
+  const profile = rows[0];
+  profile.set("fullName", fullName);
+  profile.set("phone", phone);
+  e.app.save(profile);
+  fkAuthAudit(e.app, e.auth.id, "customer.profile_updated", "customer_profiles", profile.id, "Customer updated profile details; phone verification remains pending.");
+  return e.json(200, { id: profile.id, fullName: profile.get("fullName"), phone: profile.get("phone"), phoneVerified: false });
+}, $apis.requireAuth());

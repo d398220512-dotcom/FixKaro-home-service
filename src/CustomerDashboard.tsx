@@ -10,12 +10,14 @@ import './CustomerDashboard.css'
 import PublicPolicies from './PublicPolicies'
 
 type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
-export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
-  const [tab,setTab]=useState('Overview')
+export default function CustomerDashboard({onClose,initialServiceName='',openBooking=false}:{onClose:()=>void;initialServiceName?:string;openBooking?:boolean}) {
+  const initialCategory=serviceCatalog.find(item=>item.subcategories.some(sub=>sub.name.trim().toLowerCase()===initialServiceName.trim().toLowerCase()))
+  const initialSubcategory=initialCategory?.subcategories.find(sub=>sub.name.trim().toLowerCase()===initialServiceName.trim().toLowerCase())
+  const [tab,setTab]=useState(openBooking?'Book a Service':'Overview')
   const [showPolicies,setShowPolicies]=useState(false)
   const [bookings,setBookings]=useState<Booking[]>([])
-  const [service,setService]=useState(serviceCatalog[0].name)
-  const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
+  const [service,setService]=useState(initialCategory?.name||serviceCatalog[0].name)
+  const [subcategory,setSubcategory]=useState(initialSubcategory?.name||serviceCatalog[0].subcategories[0].name)
   const [date,setDate]=useState('')
   const [address,setAddress]=useState('')
   const [area,setArea]=useState('Hyderabad')
@@ -44,6 +46,7 @@ export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
   }
   useEffect(()=>{let active=true;loadApprovedPrices().then(records=>{if(active)setApprovedPrices(records)}).catch(()=>{if(active)setApprovedPrices([])}).finally(()=>{if(active)setPriceLoading(false)});return()=>{active=false}},[])
   useEffect(()=>{if(signedIn)refresh().catch(e=>flash(e instanceof Error?e.message:'Could not load bookings.'))},[signedIn])
+  useEffect(()=>{if(!signedIn||!pocketbase)return;let active=true;const user=pocketbase.authStore.record as {id?:string}|null;if(!user?.id)return;void pocketbase.collection('customer_addresses').getFirstListItem(`customer = "${user.id}" && isDefault = true`).then(item=>{if(!active)return;setAddress([item.line1,item.line2,item.landmark].filter(Boolean).join(', '));setArea(item.city||'Hyderabad');setStateName(item.state||'Telangana');setPincode(item.pincode||'')}).catch(()=>{});return()=>{active=false}},[signedIn])
   const activeCatalogPrice=approvedPrices.filter(p=>p.categoryId===service&&p.serviceId===subcategory&&!p.mechanic&&p.status==='approved'&&p.effectiveAt&&Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const filtered=useMemo(()=>bookings.filter(b=>(b.service+' '+b.id+' '+b.status).toLowerCase().includes(query.toLowerCase())),[bookings,query])
   const chooseService=(name:string)=>{const item=serviceCatalog.find(s=>s.name===name)??serviceCatalog[0];setService(item.name);setSubcategory(item.subcategories[0]?.name??'General service')}
