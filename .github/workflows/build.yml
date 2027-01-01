@@ -1,7 +1,7 @@
 name: FixKaro frontend build
 on:
   push:
-    branches: [main, feature/live-pocketbase-category-view]
+    branches: [main, feature/live-pocketbase-category-view, fix/customer-auth-live]
   pull_request:
     branches: [main]
   workflow_dispatch:
