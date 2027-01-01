@@ -72,7 +72,7 @@ export default function CustomerBookService() {
       <button onClick={()=>{if(isCustomer)setShowDashboard(true);else setShowLogin(true)}} style={{...primary,width:'100%'}}>Book Now <ArrowRight size={16}/></button>
       
     </section></div>}
-    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)}/></div></div>}
+    {showLogin&&<div style={overlay}><div style={{width:'min(540px,96vw)'}}><Dashboard role="customer" onClose={()=>setShowLogin(false)} onAuthenticated={()=>{setShowLogin(false);setShowDashboard(true)}}/></div></div>}
   </main>
 }
 const primary:React.CSSProperties={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8,background:'#f07824',color:'#fff',border:0,borderRadius:10,padding:'12px 16px',fontWeight:800,cursor:'pointer'}
