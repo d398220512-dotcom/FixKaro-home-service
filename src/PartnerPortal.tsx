@@ -4,6 +4,8 @@ import { Clock3, LogOut, MapPin, Phone, RotateCcw, ShieldCheck } from 'lucide-re
 import Logo from './Logo'
 import { requestPasswordReset } from './services/auth'
 import { useCatalog } from './services/catalog'
+import PlaceFields from './PlaceFields'
+import { parsePlace, townText, type Place } from './services/places'
 import { authErrorMessage, normalizePhone } from './services/customerAuth'
 import { showPhone, useHome, whatsappLink } from './services/home'
 import { createPartnerAccount, isPartnerSignedIn, loadJobs, loadMyApplication, loginPartner, partnerError, saveApplication, signOutPartner, updateJob, type JobAction, type PartnerJob, type PartnerRecord } from './services/partner'
@@ -31,28 +33,27 @@ function Login({ onDone, flash }: { onDone: () => void; flash: (t: string) => vo
 
 function Application({ current, signedIn, onDone, flash }: { current: PartnerRecord | null; signedIn: boolean; onDone: () => void; flash: (t: string) => void }) {
   const { catalog } = useCatalog()
-  const { home } = useHome()
   const [name, setName] = useState(current?.fullName ?? '')
   const [phone, setPhone] = useState(current?.phone ?? '')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [city, setCity] = useState(current?.city ?? '')
+  const [place, setPlace] = useState<Place>(() => parsePlace(current?.city ?? ''))
   const [skills, setSkills] = useState<string[]>(current ? current.skills.split(', ').filter(Boolean) : [])
   const [years, setYears] = useState(current ? String(current.experienceYears) : '')
   const [kind, setKind] = useState<string>(current?.documentType ?? 'aadhaar')
   const [file, setFile] = useState<File | null>(null)
   const [agree, setAgree] = useState(Boolean(current))
   const [busy, setBusy] = useState(false)
-  const cities = current && !home.cities.includes(current.city) ? [current.city, ...home.cities] : home.cities
   const options = [...new Set([...catalog.categories.map(c => c.name), ...skills])]
   const submit = async (e: FormEvent) => {
     e.preventDefault(); flash('')
     if (!skills.length) { flash('Kam se kam ek kaam chunein.'); return }
+    if (!place.town.trim()) { flash('Gaon ya shehar ka naam likhein.'); return }
     if (!normalizePhone(phone)) { flash('Sahi mobile number likhein, jaise 98765 43210.'); return }
     setBusy(true)
     try {
       if (!signedIn && !isPartnerSignedIn()) { try { await createPartnerAccount(email, password, name) } catch (error) { flash(authErrorMessage(error, 'signup')); return } }
-      await saveApplication(current?.id ?? null, { fullName: name, phone, city: city || cities[0], skills, experienceYears: Number(years), documentType: kind }, file)
+      await saveApplication(current?.id ?? null, { fullName: name, phone, city: townText(place) + ', ' + place.state, skills, experienceYears: Number(years), documentType: kind }, file)
       onDone()
     } catch (error) { flash(partnerError(error)) } finally { setBusy(false) }
   }
@@ -60,7 +61,7 @@ function Application({ current, signedIn, onDone, flash }: { current: PartnerRec
     <label>Poora naam<input required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
     <label>Mobile number<input required type="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={e => setPhone(e.target.value)} /></label>
     {!signedIn && <><label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Naya password (kam se kam 8 characters)<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label></>}
-    <label>Shehar<select value={city || cities[0]} onChange={e => setCity(e.target.value)}>{cities.map(c => <option key={c}>{c}</option>)}</select></label>
+    <PlaceFields value={place} onChange={setPlace} />
     <fieldset><legend>Aap kaunsa kaam karte hain?</legend><div className="pp-skills">{options.map(s => <label key={s}><input type="checkbox" checked={skills.includes(s)} onChange={e => setSkills(e.target.checked ? [...skills, s] : skills.filter(x => x !== s))} />{s}</label>)}</div></fieldset>
     <label>Kitne saal ka anubhav hai?<input required type="number" inputMode="numeric" min={0} max={60} step={1} value={years} onChange={e => setYears(e.target.value)} /></label>
     <label>Kaunsa document dena chahte hain?<select value={kind} onChange={e => setKind(e.target.value)}><option value="aadhaar">Aadhaar Card</option><option value="pan">PAN Card</option></select></label>

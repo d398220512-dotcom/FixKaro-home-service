@@ -69,7 +69,7 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
         <button className="d-danger" onClick={() => setOpen(open === 'cancel' ? '' : 'cancel')}>Cancel</button></>}
     </div>
     {open === 'assign' && <form className="op-form" onSubmit={e => { e.preventDefault(); void run(mechanicId ? { action: 'assign', mechanicId } : { action: 'assign', mechanicName: name, mechanicPhone: phone }) }}>
-      {mechanics.length > 0 && <label>Approved partner<select value={mechanicId} onChange={e => setMechanicId(e.target.value)}><option value="">Naam khud likhein</option>{mechanics.map(m => <option key={m.id} value={m.id}>{m.name} · {m.phone}{m.skills?.split(', ').includes(b.categoryId) ? ' · yeh kaam karte hain' : ''}</option>)}</select></label>}
+      {mechanics.length > 0 && <label>Approved partner<select value={mechanicId} onChange={e => setMechanicId(e.target.value)}><option value="">Naam khud likhein</option>{mechanics.map(m => <option key={m.id} value={m.id}>{m.name} · {m.phone}{m.city ? ' · ' + m.city : ''}{m.skills?.split(', ').includes(b.categoryId) ? ' · yeh kaam karte hain' : ''}</option>)}</select></label>}
       {!mechanicId && <><label>Mechanic ka naam<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label><label>Mechanic ka mobile<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" /></label></>}
       <button className="d-primary" disabled={busy}>{busy ? 'Saving…' : 'Assign karein'}</button>
     </form>}

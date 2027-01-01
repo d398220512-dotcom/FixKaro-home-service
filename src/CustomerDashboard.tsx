@@ -4,7 +4,8 @@ import { ArrowLeft, CalendarPlus, Home, LogOut, Phone, ReceiptText, UserRound } 
 import Banners from './Banners'
 import CatalogPhoto from './CatalogPhoto'
 import Logo from './Logo'
-import IndiaLocationFields from './IndiaLocationFields'
+import PlaceFields from './PlaceFields'
+import { parsePlace, townText, type Place } from './services/places'
 import PublicPolicies from './PublicPolicies'
 import { createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
 import { useCatalog } from './services/catalog'
@@ -49,9 +50,8 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
   const [savedPhone, setSavedPhone] = useState<string | null>(null)
   const [date, setDate] = useState('')
   const [address, setAddress] = useState('')
-  const [city, setCity] = useState(initialCity.split(',')[0]?.trim() || 'Hyderabad')
+  const [place, setPlace] = useState<Place>(() => parsePlace(initialCity))
   const [area, setArea] = useState('')
-  const [stateName, setStateName] = useState(initialCity.split(',')[1]?.trim() || 'Telangana')
   const [pincode, setPincode] = useState('')
   const [issue, setIssue] = useState('')
   const signedIn = isCustomerSignedIn()
@@ -80,10 +80,10 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
     event.preventDefault()
     if (!choice || !chosen) return
     if (!savedPhone) { setTab('profile'); setNotice('Booking se pehle apna naam aur mobile number save karein.'); return }
-    if (!date || !address.trim() || !city.trim() || !stateName.trim() || !/^\d{6}$/.test(pincode)) { setNotice('Date, poora address, city, state aur 6-digit PIN code bharein.'); return }
+    if (!date || !address.trim() || !place.town.trim() || !place.district || !place.state || !/^\d{6}$/.test(pincode)) { setNotice('Date, poora address, rajya, zila, gaon/shehar aur 6-digit PIN code bharein.'); return }
     setBusy(true)
     try {
-      const saved = await createCustomerBooking({ categoryId: choice.category, serviceId: choice.service, scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city, state: stateName, pincode, customerIssue: issue })
+      const saved = await createCustomerBooking({ categoryId: choice.category, serviceId: choice.service, scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
       setChoice(null); setIssue(''); setDate(''); setTab('bookings')
       await refresh()
       setNotice('Booking request save ho gayi. Booking number: ' + saved.bookingCode + '. Mechanic tay hote hi yahan dikhega.')
@@ -123,7 +123,9 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
           <div className="d-chosen"><CatalogPhoto src={chosen.photo} category={choice.category} /><div><h1>{chosen.name}</h1><p>{choice.category}</p></div><strong>{rupees(chosen.price)}</strong></div>
           {!catalog.live && <p className="d-warn">Abhi booking server se connection nahi hai. Thodi der baad dobara try karein.</p>}
           <label>Kab aana hai?<input type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /></label>
-          <IndiaLocationFields stateName={stateName} city={city} area={area} pincode={pincode} onStateChange={setStateName} onCityChange={setCity} onAreaChange={setArea} onPincodeChange={setPincode} />
+          <PlaceFields value={place} onChange={setPlace} />
+          <div className="place-fields"><label>Area / mohalla (zaroori nahi)<input maxLength={100} value={area} onChange={e => setArea(e.target.value)} placeholder="Colony, mohalla ya tola" /></label>
+          <label>6-digit PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN code" /></label></div>
           <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label>
           <label>Kya dikkat hai? (zaroori nahi)<textarea rows={3} value={issue} onChange={e => setIssue(e.target.value)} placeholder="Jaise: AC thanda nahi kar raha" /></label>
           <button className="d-primary" disabled={busy || !catalog.live}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
