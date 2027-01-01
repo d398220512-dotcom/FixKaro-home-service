@@ -5,7 +5,8 @@ import Logo from './Logo'
 import { requestPasswordReset } from './services/auth'
 import { useCatalog } from './services/catalog'
 import PartnerMoney from './PartnerMoney'
-import { loadPaymentInfo, rupees, type PayMethod, type PaymentInfo } from './services/money'
+import QrCode from './QrCode'
+import { loadPaymentInfo, rupees, upiLink, type PayMethod, type PaymentInfo } from './services/money'
 import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
 import { authErrorMessage, normalizePhone } from './services/customerAuth'
@@ -90,7 +91,7 @@ function JobCard({ job: j, info, onAct }: { job: PartnerJob; info: PaymentInfo |
     {confirming && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('complete', '', pay) }}><fieldset><legend>Customer ne {rupees(j.amountPaise)} kaise diye?</legend><div className="mo-pay">
       <label><input type="radio" required name={'pay-' + j.id} checked={pay === 'cash'} onChange={() => setPay('cash')} /><span>Cash mujhe mila{j.sharePaise !== undefined && <small>{rupees(j.sharePaise)} aapke. {rupees(j.amountPaise - j.sharePaise)} FixKaro ko dene honge.</small>}</span></label>
       {info?.upiId && <label><input type="radio" required name={'pay-' + j.id} checked={pay === 'upi'} onChange={() => setPay('upi')} /><span>FixKaro ke UPI par diya<small>UPI ID: <span className="mo-id">{info.upiId}</span>{j.sharePaise !== undefined && <>. Owner ki jaanch ke baad {rupees(j.sharePaise)} aapke hisaab mein judenge.</>}</small></span></label>}
-    </div></fieldset><p>Iske baad job band ho jaayegi.</p><div className="d-row"><button className="d-primary" disabled={busy}>Haan, kaam poora</button><button type="button" onClick={() => setConfirming(false)}>Abhi nahi</button></div></form>}
+    </div></fieldset>{pay === 'upi' && info && <div className="mo-scan"><QrCode text={upiLink(info, j.amountPaise, j.bookingCode)} label="Customer ke payment ka QR code" /><div><p><b>Customer ko yeh QR dikhayein</b></p><p>Scan karte hi {rupees(j.amountPaise)} apne aap bhar jaayega. Payment hone ke baad hi neeche ka button dabayein.</p></div></div>}<p>Iske baad job band ho jaayegi.</p><div className="d-row"><button className="d-primary" disabled={busy}>Haan, kaam poora</button><button type="button" onClick={() => setConfirming(false)}>Abhi nahi</button></div></form>}
     {j.sharePaise !== undefined && j.status !== 'cancelled' && !confirming && <p>Aapka hissa: <b>{rupees(j.sharePaise)}</b>{j.status === 'completed' && (j.paymentStatus === 'paid' ? (j.paymentMethod === 'upi' ? ' · UPI mil gaya' : ' · Cash mila') : j.paymentStatus === 'pending' ? ' · UPI ki jaanch baaki' : ' · Payment darj hona baaki')}</p>}
     {declining && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('decline', reason) }}><label>Karan likhein<input required maxLength={300} value={reason} onChange={e => setReason(e.target.value)} /></label><button className="d-danger" disabled={busy}>Job wapas karein</button></form>}
   </div><div className="slip-stub"><span>{j.bookingCode}</span><b>₹{(j.amountPaise / 100).toLocaleString('en-IN')}</b></div></article>
