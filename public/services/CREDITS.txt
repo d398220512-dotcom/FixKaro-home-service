@@ -1,16 +1,16 @@
 Photographs from Unsplash, cropped and resized. Unsplash License: https://unsplash.com/license
 https://unsplash.com/photos/<id>
-card-cctv KNt4zd8HPb0
-card-kitchen-appliance 1bQSP0_iLMc
-card-geyser VCUbsNJdZpQ
-card-tv L9-sfN04jdk
-card-gardening PKcTuA_CRAo
-card-laundry NPPNHZK1U0s
-card-cook UI0AsDyxn6Y
-card-decor V0ESJ57J0XY
-card-inverter 9-eTixAqB_M
-card-ro MUOhSYEqbHo
-card-other 9JU2CKqtw0M
+photo-cctv KNt4zd8HPb0
+photo-kitchen-appliance 1bQSP0_iLMc
+photo-geyser VCUbsNJdZpQ
+photo-tv L9-sfN04jdk
+photo-gardening PKcTuA_CRAo
+photo-laundry NPPNHZK1U0s
+photo-cook UI0AsDyxn6Y
+photo-decor V0ESJ57J0XY
+photo-inverter 9-eTixAqB_M
+photo-ro MUOhSYEqbHo
+photo-other 9JU2CKqtw0M
 ironing Bf8ojHnEvVc
 drying ZA72fIisdwA
 stove-pots KwU5Cl0LSXs

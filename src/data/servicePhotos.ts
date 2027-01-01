@@ -1,16 +1,16 @@
 /** Real photographs in public/services (see CREDITS.txt there), used until the Owner uploads a photo. */
 export const cardPhotos: Record<string, string> = {
-  'Kitchen Appliance Repair': '/services/card-kitchen-appliance.webp',
-  'Geyser Repair': '/services/card-geyser.webp',
-  'TV Repair & Installation': '/services/card-tv.webp',
-  'CCTV & Smart Home': '/services/card-cctv.webp',
-  'Inverter & Battery': '/services/card-inverter.webp',
-  'Gardening': '/services/card-gardening.webp',
-  'Laundry & Ironing': '/services/card-laundry.webp',
-  'Cook at Home': '/services/card-cook.webp',
-  'Home Decor': '/services/card-decor.webp',
-  'RO & Water Purifier Repair': '/services/card-ro.webp',
-  'Other Home Repairs & Maintenance': '/services/card-other.webp',
+  'Kitchen Appliance Repair': '/services/photo-kitchen-appliance.webp',
+  'Geyser Repair': '/services/photo-geyser.webp',
+  'TV Repair & Installation': '/services/photo-tv.webp',
+  'CCTV & Smart Home': '/services/photo-cctv.webp',
+  'Inverter & Battery': '/services/photo-inverter.webp',
+  'Gardening': '/services/photo-gardening.webp',
+  'Laundry & Ironing': '/services/photo-laundry.webp',
+  'Cook at Home': '/services/photo-cook.webp',
+  'Home Decor': '/services/photo-decor.webp',
+  'RO & Water Purifier Repair': '/services/photo-ro.webp',
+  'Other Home Repairs & Maintenance': '/services/photo-other.webp',
 }
 /** Services with a photo of their own. Every other service shows its category's photo. */
 const ownPhoto: Record<string, string> = {
