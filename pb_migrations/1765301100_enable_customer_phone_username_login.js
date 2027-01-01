@@ -15,7 +15,7 @@ migrate((app) => {
     const existingUsername = String(user.get("username") || "").trim();
     if (existingUsername) continue;
 
-    const digits = String(user.get("phone") || "").replace(/\\D/g, "");
+    const digits = String(user.get("phone") || "").replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) continue;
 
     const duplicates = app.findRecordsByFilter("users", "username = {:username}", "", 2, 0, { username: digits });
