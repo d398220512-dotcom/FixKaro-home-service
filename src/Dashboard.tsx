@@ -68,7 +68,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role:'cu
         if(!name.trim())throw new Error('Enter your full name.')
         if(password.length<8)throw new Error('Password must be at least 8 characters.')
         if(password!==confirmPassword)throw new Error('Password aur Confirm Password match nahi karte.')
-        await pb.collection('users').create({email,password,passwordConfirm:confirmPassword,emailVisibility:false,name:name.trim(),phone,role:'customer'})
+        await pb.collection('users').create({email,username:phone.replace(/\\D/g,''),password,passwordConfirm:confirmPassword,emailVisibility:false,name:name.trim(),phone,role:'customer'})
         await pb.collection('users').authWithPassword(email,password)
       }else{
         try{await pb.collection('users').authWithPassword(identity.trim(),password)}
