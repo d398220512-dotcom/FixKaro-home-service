@@ -72,7 +72,8 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role:'cu
         await pb.collection('users').authWithPassword(email,password)
       }else{
         try{await pb.collection('users').authWithPassword(identity.trim(),password)}
-        catch{await pb.collection('users').authWithPassword(email,password)}
+        catch{try{await pb.collection('users').authWithPassword(phone.replace(/\\D/g,''),password)}
+          catch{await pb.collection('users').authWithPassword(email,password)}}
       }
       const user=pb.authStore.record as {role?:string;name?:string;phone?:string}|null
       if(user?.role!=='customer'){pb.authStore.clear();throw new Error('This account does not have Customer access.')}
