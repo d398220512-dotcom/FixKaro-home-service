@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Home, Images, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, UsersRound, Wrench } from 'lucide-react'
+import { Home, Images, IndianRupee, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, UsersRound, Wrench } from 'lucide-react'
 import Logo from './Logo'
 import { OwnerBanners, OwnerServices } from './OwnerCatalog'
 import OwnerHome from './OwnerHome'
+import OwnerMoney from './OwnerMoney'
 import OwnerPartners from './OwnerPartners'
 import { authErrorMessage } from './services/customerAuth'
 import { isOwnerSignedIn, loadOwnerBookings, loadOwnerMechanics, loginOwner, signOutOwner, updateOwnerBooking, type BookingAction, type OwnerBooking, type OwnerMechanic } from './services/owner'
@@ -82,7 +83,7 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
 
 export default function OwnerPanel() {
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn())
-  const [tab, setTab] = useState<'bookings' | 'services' | 'banners' | 'home' | 'partners'>('bookings')
+  const [tab, setTab] = useState<'bookings' | 'services' | 'banners' | 'home' | 'partners' | 'money'>('bookings')
   const [filter, setFilter] = useState<Filter>('requested')
   const [query, setQuery] = useState('')
   const [bookings, setBookings] = useState<OwnerBooking[]>([])
@@ -109,19 +110,19 @@ export default function OwnerPanel() {
   const act = async (b: OwnerBooking, action: BookingAction) => {
     try {
       await updateOwnerBooking(b.id, action); await refresh()
-      flash(`${b.bookingCode}: ` + (action.action === 'assign' ? 'mechanic assign ho gaya.' : action.action === 'complete' ? 'kaam poora.' : 'booking cancel ho gayi.'))
+      flash(`${b.bookingCode}: ` + (action.action === 'assign' ? 'mechanic assign ho gaya.' : action.action === 'complete' ? 'kaam poora. Payment Paisa tab mein darj karein.' : 'booking cancel ho gayi.'))
       return true
     } catch (e) { flash(message(e)); return false }
   }
   if (!signedIn) return <Login onDone={() => { setLoading(true); setSignedIn(true) }} />
   const open = (next: typeof tab) => { setTab(next); setNotice('') }
-  const nav = [{ key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'partners', label: 'Partners', icon: UsersRound }, { key: 'services', label: 'Services', icon: Wrench }, { key: 'banners', label: 'Banners', icon: Images }, { key: 'home', label: 'Homepage', icon: Home }] as const
+  const nav = [{ key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'partners', label: 'Partners', icon: UsersRound }, { key: 'money', label: 'Paisa', icon: IndianRupee }, { key: 'services', label: 'Services', icon: Wrench }, { key: 'banners', label: 'Banners', icon: Images }, { key: 'home', label: 'Homepage', icon: Home }] as const
   return <div className="dash dash-owner">
     <header className="d-top"><span className="d-brand"><Logo /></span><nav className="d-nav" aria-label="Owner panel">{nav.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => open(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
     <main className="d-main">
-    <div className="oc-bar"><h1>{tab === 'bookings' ? 'Bookings' : tab === 'services' ? 'Services aur daam' : tab === 'banners' ? 'Banners' : tab === 'partners' ? 'Service partners' : 'Homepage'}</h1><button onClick={logout}><LogOut size={16} /> Logout</button></div>
+    <div className="oc-bar"><h1>{tab === 'bookings' ? 'Bookings' : tab === 'services' ? 'Services aur daam' : tab === 'banners' ? 'Banners' : tab === 'partners' ? 'Service partners' : tab === 'money' ? 'Paisa aur hisaab' : 'Homepage'}</h1><button onClick={logout}><LogOut size={16} /> Logout</button></div>
     {notice && <div className="d-notice" role="status"><span>{notice}</span><button aria-label="Message band karein" onClick={() => setNotice('')}>×</button></div>}
-    {tab === 'services' ? <OwnerServices flash={flash} /> : tab === 'banners' ? <OwnerBanners flash={flash} /> : tab === 'home' ? <OwnerHome flash={flash} /> : tab === 'partners' ? <OwnerPartners flash={flash} /> : <>
+    {tab === 'services' ? <OwnerServices flash={flash} /> : tab === 'banners' ? <OwnerBanners flash={flash} /> : tab === 'home' ? <OwnerHome flash={flash} /> : tab === 'partners' ? <OwnerPartners flash={flash} /> : tab === 'money' ? <OwnerMoney flash={flash} /> : <>
       <div className="d-chips">{filters.map(f => <button key={f.key} className={filter === f.key ? 'active' : ''} onClick={() => setFilter(f.key)}>{f.label} ({bookings.filter(b => inGroup(b, f.key)).length})</button>)}</div>
       <div className="op-search"><input aria-label="Booking khojein" value={query} onChange={e => setQuery(e.target.value)} placeholder="Naam, mobile ya booking number" /><button onClick={() => void refresh()}><RotateCcw size={15} /> Refresh</button></div>
       {loading ? <p className="d-empty">Load ho raha hai…</p> : shown.length ? shown.map(b => <BookingCard key={b.id} booking={b} mechanics={mechanics} onAction={act} />) : <p className="d-empty">Yahan koi booking nahi hai.</p>}

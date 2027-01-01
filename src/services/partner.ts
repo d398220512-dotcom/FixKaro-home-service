@@ -5,7 +5,7 @@ import { normalizePhone } from './customerAuth'
 export type PartnerStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
 export type PartnerRecord = { id: string; collectionId: string; collectionName: string; fullName: string; phone: string; city: string; skills: string; experienceYears: number; documentType: 'aadhaar' | 'pan'; document: string; status: PartnerStatus; reviewNote: string }
 export type OwnerPartner = Omit<PartnerRecord, 'collectionId' | 'collectionName'> & { user: string; email: string; created: string }
-export type PartnerJob = { id: string; bookingCode: string; serviceId: string; categoryId: string; scheduledAt: string; status: string; amountPaise: number; customerIssue: string; area: string; contactName: string; contactPhone: string; addressText: string }
+export type PartnerJob = { id: string; bookingCode: string; serviceId: string; categoryId: string; scheduledAt: string; status: string; amountPaise: number; sharePaise?: number; paymentStatus?: string; paymentMethod?: string; customerIssue: string; area: string; contactName: string; contactPhone: string; addressText: string }
 export type JobAction = 'accept' | 'decline' | 'travel' | 'start' | 'complete'
 export type PartnerDetails = { fullName: string; phone: string; city: string; skills: string[]; experienceYears: number; documentType: string }
 
@@ -63,7 +63,7 @@ export function partnerError(e: unknown): string {
 }
 
 export const loadJobs = () => client().send<PartnerJob[]>('/api/fixkaro/partner/jobs', { method: 'GET' })
-export const updateJob = (id: string, action: JobAction, reason = '') => client().send<{ status: string }>(`/api/fixkaro/partner/jobs/${encodeURIComponent(id)}`, { method: 'POST', body: { action, reason } })
+export const updateJob = (id: string, action: JobAction, reason = '', payment = '') => client().send<{ status: string }>(`/api/fixkaro/partner/jobs/${encodeURIComponent(id)}`, { method: 'POST', body: { action, reason, payment } })
 export const loadOwnerPartners = () => client().send<OwnerPartner[]>('/api/fixkaro/owner/partners', { method: 'GET' })
 export const reviewPartner = (id: string, action: 'approve' | 'reject' | 'suspend', note = '') => client().send<{ status: PartnerStatus }>(`/api/fixkaro/owner/partners/${encodeURIComponent(id)}`, { method: 'POST', body: { action, note } })
 

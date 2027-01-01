@@ -6,11 +6,13 @@ import CatalogPhoto from './CatalogPhoto'
 import Logo from './Logo'
 import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
+import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
 import { createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
 import { useCatalog } from './services/catalog'
 import { isCustomerSignedIn, loadCustomerProfile, saveCustomerProfile } from './services/customerAuth'
 import './dashboards.css'
+import './money.css'
 
 type Tab = 'home' | 'book' | 'bookings' | 'profile'
 type Choice = { category: string; service: string }
@@ -21,7 +23,8 @@ const text = (e: unknown, fallback: string) => e instanceof Error && e.message ?
 const isOpen = (b: BookingSummary) => b.status !== 'completed' && b.status !== 'cancelled'
 
 /** A booking drawn as the job slip a technician would carry: details on top, number on the stub. */
-function JobSlip({ booking: b }: { booking: BookingSummary }) {
+function JobSlip({ booking: b, info }: { booking: BookingSummary; info: PaymentInfo | null }) {
+  const owing = b.paymentStatus === 'unpaid' && (b.status === 'work_started' || b.status === 'completed')
   const step = b.status === 'completed' ? 4 : b.status === 'work_started' ? 3 : b.status === 'requested' ? 1 : 2
   return <article className={'slip' + (b.status === 'cancelled' ? ' slip-off' : '')}>
     <div className="slip-main">
@@ -30,6 +33,9 @@ function JobSlip({ booking: b }: { booking: BookingSummary }) {
       {b.mechanicName && b.status !== 'cancelled' && <p className="slip-mechanic"><span>Mechanic: <b>{b.mechanicName}</b></span>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={15} /> Call</a>}</p>}
       {b.status === 'cancelled' ? <p className="slip-cancelled">Cancelled{b.cancellationReason ? ': ' + b.cancellationReason : ''}</p>
         : <ol className="slip-steps">{['Request mili', b.status === 'on_the_way' ? 'Raste mein' : 'Mechanic tay', 'Kaam chalu', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
+      {b.status === 'completed' && b.paymentStatus === 'paid' && <p className="slip-paid">Payment mil gaya. Dhanyavaad!</p>}
+      {b.paymentStatus === 'pending' && <p>UPI payment ki jaanch ho rahi hai.</p>}
+      {owing && <div className="slip-pay"><p><b>Payment baaki: {rupees(b.amountPaise / 100)}</b></p>{info?.upiId ? <><a href={upiLink(info, b.amountPaise, b.bookingCode)}>UPI se dein</a><p>UPI ID: <b className="mo-id">{info.upiId}</b>. Cash dena ho to mechanic ko dein.</p></> : <p>Kaam dekhkar mechanic ko cash dein.</p>}</div>}
     </div>
     <div className="slip-stub"><span>{b.bookingCode}</span><b>{rupees(b.amountPaise / 100)}</b></div>
   </article>
@@ -54,6 +60,7 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
   const [area, setArea] = useState('')
   const [pincode, setPincode] = useState('')
   const [issue, setIssue] = useState('')
+  const [info, setInfo] = useState<PaymentInfo | null>(null)
   const signedIn = isCustomerSignedIn()
 
   const refresh = useCallback(async () => {
@@ -62,6 +69,7 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
   useEffect(() => {
     if (!signedIn) return
     void refresh()
+    loadPaymentInfo().then(setInfo).catch(() => setInfo(null))
     loadCustomerProfile().then(p => { setName(p?.fullName ?? ''); setPhone(p?.phone ?? ''); setSavedPhone(p?.phone ?? '') }).catch(() => setNotice('Profile load nahi ho paya. Dobara login karke dekhein.'))
   }, [signedIn, refresh])
   useEffect(() => {
@@ -96,7 +104,7 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
 
   const slips = (rows: BookingSummary[], empty: string) => bookingState === 'loading' ? <p className="d-empty">Bookings load ho rahi hain…</p>
     : bookingState === 'failed' ? <p className="d-empty">Aapki bookings load nahi ho payi. <button className="d-link" onClick={() => void refresh()}>Dobara try karein</button></p>
-    : rows.length ? rows.map(b => <JobSlip key={b.id} booking={b} />) : <p className="d-empty">{empty}</p>
+    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} />) : <p className="d-empty">{empty}</p>
 
   return <div className="dash" role="dialog" aria-modal="true" aria-label="Customer dashboard">
     <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> <Logo /></button>
