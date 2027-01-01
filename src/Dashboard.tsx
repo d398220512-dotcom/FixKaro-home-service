@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { pocketbase } from './lib/pocketbase'
-import { X, UserRound, Wrench, ShieldCheck, ArrowRight, MapPin } from 'lucide-react'
+import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 type CustomerProfile = { fullName: string; phone: string }
@@ -154,7 +154,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
       const pb = requireClient()
       const phone = normalizePhone(profilePhone)
       if (!profileName.trim()) throw new Error('Enter your full name.')
-      if (!address.line1.trim() || !address.city.trim() || !address.state.trim() || !/^\\d{6}$/.test(address.pincode)) {
+      if (!address.line1.trim() || !address.city.trim() || !address.state.trim() || !/^\d{6}$/.test(address.pincode)) {
         throw new Error('Complete house address, city, state and six-digit PIN code.')
       }
       await pb.send('/api/fixkaro/customer/profile', {
