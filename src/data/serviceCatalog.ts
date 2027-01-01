@@ -29,7 +29,7 @@ export const serviceCatalog: ServiceCategory[] = [
   ]},
   { name:'Washing Machine Repair',detail:'Front-load and top-load service',startingPrice:249,icon:WashingMachine,subcategories:[
     {name:'Machine Not Starting',startingPrice:299},{name:'Water Inlet / Drainage',startingPrice:349},{name:'Spin Problem',startingPrice:399},
-    {name:' drum Noise / Vibration',startingPrice:399},{name:'Motor Repair',startingPrice:999},{name:'PCB Repair',startingPrice:999},
+    {name:'Drum Noise / Vibration',startingPrice:399},{name:'Motor Repair',startingPrice:999},{name:'PCB Repair',startingPrice:999},
     {name:'Installation',startingPrice:499},{name:'Deep Cleaning',startingPrice:599}
   ]},
   { name:'Electrician',detail:'Wiring, switches and fitting',startingPrice:149,icon:Zap,subcategories:[
