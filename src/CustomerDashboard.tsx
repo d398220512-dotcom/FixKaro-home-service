@@ -21,14 +21,14 @@ const isOpen = (b: BookingSummary) => b.status !== 'completed' && b.status !== '
 
 /** A booking drawn as the job slip a technician would carry: details on top, number on the stub. */
 function JobSlip({ booking: b }: { booking: BookingSummary }) {
-  const step = b.status === 'completed' ? 3 : b.status === 'requested' ? 1 : 2
+  const step = b.status === 'completed' ? 4 : b.status === 'work_started' ? 3 : b.status === 'requested' ? 1 : 2
   return <article className={'slip' + (b.status === 'cancelled' ? ' slip-off' : '')}>
     <div className="slip-main">
       <h3>{b.serviceId}</h3><p>{when(b.scheduledAt)}</p>
       {b.addressText && <p className="slip-address">{b.addressText}</p>}
       {b.mechanicName && b.status !== 'cancelled' && <p className="slip-mechanic"><span>Mechanic: <b>{b.mechanicName}</b></span>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={15} /> Call</a>}</p>}
       {b.status === 'cancelled' ? <p className="slip-cancelled">Cancelled{b.cancellationReason ? ': ' + b.cancellationReason : ''}</p>
-        : <ol className="slip-steps">{['Request mili', 'Mechanic tay', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
+        : <ol className="slip-steps">{['Request mili', b.status === 'on_the_way' ? 'Raste mein' : 'Mechanic tay', 'Kaam chalu', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
     </div>
     <div className="slip-stub"><span>{b.bookingCode}</span><b>{rupees(b.amountPaise / 100)}</b></div>
   </article>

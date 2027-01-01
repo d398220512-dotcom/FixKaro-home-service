@@ -68,14 +68,14 @@ export default function HomePage() {
         <button className="h-bell" aria-label={t.updates} title={t.updates} onClick={() => open(null, 'bookings')}><Bell size={22} /></button>
         <button className="h-login" onClick={() => open()}><UserRound size={20} /> <span>{signedIn ? t.bookings : t.login}</span></button></div>
       <div className="h-row2"><div className="h-wrap"><div className="h-menu"><button className="h-all" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu size={19} /> {t.all}</button>{menu && <ul>{catalog.categories.map(c => <li key={c.id}><button onClick={() => show(c.name)}>{c.name}</button></li>)}</ul>}</div>
-        <nav aria-label="Main"><a className="active" href="/" aria-current="page">{t.home}</a><a href="#how">{t.how}</a><a href={whatsappLink(home.whatsapp, t.partnerMessage)} target="_blank" rel="noreferrer">{t.partner}</a><a href={whatsappLink(home.whatsapp, t.businessMessage)} target="_blank" rel="noreferrer">{t.business}</a></nav>
+        <nav aria-label="Main"><a className="active" href="/" aria-current="page">{t.home}</a><a href="#how">{t.how}</a><a href="/partner">{t.partner}</a><a href={whatsappLink(home.whatsapp, t.businessMessage)} target="_blank" rel="noreferrer">{t.business}</a></nav>
         <a className="h-wa" href={whatsappLink(home.whatsapp, t.supportMessage)} target="_blank" rel="noreferrer"><span><MessageCircle size={21} /></span><span><small>{t.support}</small><b>{showPhone(home.whatsapp)}</b></span></a></div></div>
     </header>
 
     <main>
       <section className="h-hero"><img className={home.photo ? 'custom' : ''} src={home.photo || heroPhoto} alt="" />
         <div className="h-wrap"><h1>{home.titleTop || t.titleTop}<em>{home.titleAccent || t.titleAccent}</em></h1><ul>{points.map(p => <li key={p}><CheckCircle2 size={24} /> {p}</li>)}</ul>
-          <div className="h-cta"><button className="h-book" onClick={() => scrollTo('services')}><CalendarDays size={28} /> {t.book} <ArrowRight size={20} /></button><a className="h-join" href={whatsappLink(home.whatsapp, t.partnerMessage)} target="_blank" rel="noreferrer"><UserRoundPlus size={32} /><span>{t.partnerTop}<b>{t.partnerBottom}</b></span></a></div></div></section>
+          <div className="h-cta"><button className="h-book" onClick={() => scrollTo('services')}><CalendarDays size={28} /> {t.book} <ArrowRight size={20} /></button><a className="h-join" href="/partner"><UserRoundPlus size={32} /><span>{t.partnerTop}<b>{t.partnerBottom}</b></span></a></div></div></section>
       <div className="h-wrap"><ul className="h-benefits">{t.benefits.map((b, i) => { const Icon = benefitIcons[i]; return <li key={b}><Icon size={34} strokeWidth={1.7} /><span>{b}</span></li> })}</ul></div>
 
       {catalog.banners.length > 0 && <section className="h-wrap h-banners"><Banners banners={catalog.banners} onOpen={open} /></section>}
@@ -90,7 +90,7 @@ export default function HomePage() {
       <section className="h-wrap" id="how"><div className="h-how"><h2>{t.works}</h2><ol>{t.steps.map(([title, text], i) => { const Icon = stepIcons[i]; return <li key={title}><Icon size={42} strokeWidth={1.6} /><span><b>{i + 1}. {title}</b>{text}</span></li> })}</ol></div></section>
     </main>
 
-    <footer className="h-foot"><div className="h-wrap"><Logo /><a href="mailto:support@fixkaro.store">support@fixkaro.store</a><a href="/mechanic/login">{t.mechanic}</a><button onClick={() => setShowPolicies(true)}>{t.policies}</button><small>© {new Date().getFullYear()} FixKaro</small></div></footer>
+    <footer className="h-foot"><div className="h-wrap"><Logo /><a href="mailto:support@fixkaro.store">support@fixkaro.store</a><a href="/partner">{t.mechanic}</a><button onClick={() => setShowPolicies(true)}>{t.policies}</button><small>© {new Date().getFullYear()} FixKaro</small></div></footer>
   </div>
     {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     {screen === 'login' && <div className="h-modal"><Dashboard role="customer" onClose={close} onCustomerSignedIn={() => setScreen('dashboard')} /></div>}

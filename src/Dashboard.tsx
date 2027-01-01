@@ -81,7 +81,7 @@ export default function Dashboard({ role, onClose, onCustomerSignedIn }: { role:
         pocketbase.authStore.clear()
         throw new Error('Yeh account Service Partner account nahi hai.')
       }
-      window.location.assign('/mechanic/login')
+      window.location.assign('/partner')
     } catch (error) {
       setNotice(authErrorMessage(error, mode))
     } finally {
@@ -111,7 +111,7 @@ export default function Dashboard({ role, onClose, onCustomerSignedIn }: { role:
 
     <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:9, margin:'20px 0 14px' }}>
       <button type="button" onClick={() => { setActiveRole('customer'); setNotice('') }} style={{ display:'flex', justifyContent:'center', alignItems:'center', gap:8, padding:12, borderRadius:11, border:activeRole==='customer'?'2px solid #f07824':'1px solid #e1e4e8', background:activeRole==='customer'?'#fff4eb':'#fff', color:'#303640', fontWeight:700 }}><UserRound size={18}/> Customer</button>
-      <button type="button" onClick={() => { setActiveRole('mechanic'); setNotice('') }} style={{ display:'flex', justifyContent:'center', alignItems:'center', gap:8, padding:12, borderRadius:11, border:activeRole==='mechanic'?'2px solid #f07824':'1px solid #e1e4e8', background:activeRole==='mechanic'?'#fff4eb':'#fff', color:'#303640', fontWeight:700 }}><Wrench size={18}/> Mechanic</button>
+      <button type="button" onClick={() => window.location.assign('/partner')} style={{ display:'flex', justifyContent:'center', alignItems:'center', gap:8, padding:12, borderRadius:11, border:activeRole==='mechanic'?'2px solid #f07824':'1px solid #e1e4e8', background:activeRole==='mechanic'?'#fff4eb':'#fff', color:'#303640', fontWeight:700 }}><Wrench size={18}/> Service Partner</button>
     </div>
 
     <div style={{ display:'flex', background:'#f2f3f5', borderRadius:11, padding:4, marginBottom:18 }}>

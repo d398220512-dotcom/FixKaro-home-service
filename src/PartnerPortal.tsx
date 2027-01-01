@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Clock3, LogOut, MapPin, Phone, RotateCcw, ShieldCheck } from 'lucide-react'
+import Logo from './Logo'
+import { requestPasswordReset } from './services/auth'
+import { useCatalog } from './services/catalog'
+import { authErrorMessage, normalizePhone } from './services/customerAuth'
+import { showPhone, useHome, whatsappLink } from './services/home'
+import { createPartnerAccount, isPartnerSignedIn, loadJobs, loadMyApplication, loginPartner, partnerError, saveApplication, signOutPartner, updateJob, type JobAction, type PartnerJob, type PartnerRecord } from './services/partner'
+import './dashboards.css'
+import './HomePage.css'
+import './PartnerPortal.css'
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
+const statusText: Record<string, string> = { assigned: 'Nayi job', accepted: 'Accept ki', on_the_way: 'Raste mein', arrived: 'Pahunch gaye', work_started: 'Kaam chalu', completed: 'Poori', cancelled: 'Cancelled' }
+const nextStep: Record<string, { action: JobAction; label: string }> = { assigned: { action: 'accept', label: 'Accept karein' }, accepted: { action: 'travel', label: 'Raste mein hoon' }, on_the_way: { action: 'start', label: 'Kaam shuru' }, work_started: { action: 'complete', label: 'Kaam poora' } }
+
+function Login({ onDone, flash }: { onDone: () => void; flash: (t: string) => void }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const work = async (job: () => Promise<void>) => { setBusy(true); flash(''); try { await job() } catch (e) { flash(authErrorMessage(e, 'login')) } finally { setBusy(false) } }
+  const submit = (e: FormEvent) => { e.preventDefault(); void work(async () => { await loginPartner(email, password); onDone() }) }
+  const reset = () => { if (!email.trim()) { flash('Pehle apna email likhein.'); return } void work(async () => { await requestPasswordReset(email.trim().toLowerCase()); flash('Agar is email se account hai, to password badalne ka link bheja gaya hai. Spam folder bhi dekhein.') }) }
+  return <form className="oc-form" onSubmit={submit}>
+    <label>Email<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label>
+    <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+    <button className="d-primary" disabled={busy}>{busy ? 'Please wait…' : 'Login'}</button><button type="button" className="d-link" disabled={busy} onClick={reset}>Password bhool gaye?</button>
+  </form>
+}
+
+function Application({ current, signedIn, onDone, flash }: { current: PartnerRecord | null; signedIn: boolean; onDone: () => void; flash: (t: string) => void }) {
+  const { catalog } = useCatalog()
+  const { home } = useHome()
+  const [name, setName] = useState(current?.fullName ?? '')
+  const [phone, setPhone] = useState(current?.phone ?? '')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [city, setCity] = useState(current?.city ?? '')
+  const [skills, setSkills] = useState<string[]>(current ? current.skills.split(', ').filter(Boolean) : [])
+  const [years, setYears] = useState(current ? String(current.experienceYears) : '')
+  const [kind, setKind] = useState<string>(current?.documentType ?? 'aadhaar')
+  const [file, setFile] = useState<File | null>(null)
+  const [agree, setAgree] = useState(Boolean(current))
+  const [busy, setBusy] = useState(false)
+  const cities = current && !home.cities.includes(current.city) ? [current.city, ...home.cities] : home.cities
+  const options = [...new Set([...catalog.categories.map(c => c.name), ...skills])]
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); flash('')
+    if (!skills.length) { flash('Kam se kam ek kaam chunein.'); return }
+    if (!normalizePhone(phone)) { flash('Sahi mobile number likhein, jaise 98765 43210.'); return }
+    setBusy(true)
+    try {
+      if (!signedIn && !isPartnerSignedIn()) { try { await createPartnerAccount(email, password, name) } catch (error) { flash(authErrorMessage(error, 'signup')); return } }
+      await saveApplication(current?.id ?? null, { fullName: name, phone, city: city || cities[0], skills, experienceYears: Number(years), documentType: kind }, file)
+      onDone()
+    } catch (error) { flash(partnerError(error)) } finally { setBusy(false) }
+  }
+  return <form className="oc-form" onSubmit={submit}>
+    <label>Poora naam<input required maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>
+    <label>Mobile number<input required type="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={e => setPhone(e.target.value)} /></label>
+    {!signedIn && <><label>Email<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Naya password (kam se kam 8 characters)<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label></>}
+    <label>Shehar<select value={city || cities[0]} onChange={e => setCity(e.target.value)}>{cities.map(c => <option key={c}>{c}</option>)}</select></label>
+    <fieldset><legend>Aap kaunsa kaam karte hain?</legend><div className="pp-skills">{options.map(s => <label key={s}><input type="checkbox" checked={skills.includes(s)} onChange={e => setSkills(e.target.checked ? [...skills, s] : skills.filter(x => x !== s))} />{s}</label>)}</div></fieldset>
+    <label>Kitne saal ka anubhav hai?<input required type="number" inputMode="numeric" min={0} max={60} step={1} value={years} onChange={e => setYears(e.target.value)} /></label>
+    <label>Kaunsa document dena chahte hain?<select value={kind} onChange={e => setKind(e.target.value)}><option value="aadhaar">Aadhaar Card</option><option value="pan">PAN Card</option></select></label>
+    <label>Document ki photo ya PDF<input type="file" required={!current} accept="image/jpeg,image/png,image/webp,application/pdf" onChange={e => setFile(e.target.files?.[0] ?? null)} /></label>
+    <p>{kind === 'aadhaar' ? 'Aadhaar ke pehle 8 ank chhupi hui (masked) copy lagayein. ' : ''}{current ? 'Nayi photo na chunein to purani hi rahegi. ' : ''}Yeh document sirf FixKaro Owner jaanch ke liye dekhega.</p>
+    {!current && <label className="pp-check"><input type="checkbox" required checked={agree} onChange={e => setAgree(e.target.checked)} />Main apni pehchaan ki jaanch ke liye yeh jaankari dene ko sehmat hoon.</label>}
+    <button className="d-primary" disabled={busy}>{busy ? 'Bhej rahe hain…' : current ? 'Theek karke dobara bhejein' : 'Partner request bhejein'}</button>
+  </form>
+}
+
+function JobCard({ job: j, onAct }: { job: PartnerJob; onAct: (j: PartnerJob, a: JobAction, reason?: string) => Promise<void> }) {
+  const [declining, setDeclining] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const step = nextStep[j.status]
+  const run = async (action: JobAction, why = '') => { setBusy(true); await onAct(j, action, why); setBusy(false); setDeclining(false); setConfirming(false) }
+  return <article className="slip"><div className="slip-main"><span className={'op-status op-' + (j.status === 'completed' || j.status === 'cancelled' ? j.status : j.status === 'assigned' ? 'requested' : 'assigned')}>{statusText[j.status] ?? j.status}</span><h3>{j.serviceId}</h3>
+    <p className="pp-line"><Clock3 size={16} /> {when(j.scheduledAt)}</p><p className="pp-line"><MapPin size={16} /> {j.addressText || j.area}</p>{j.customerIssue && <p>Problem: {j.customerIssue}</p>}
+    {j.status === 'assigned' && <p>Poora pata aur customer ka number Accept ke baad dikhega.</p>}
+    {j.contactPhone && <div className="d-row"><span className="pp-name">{j.contactName}</span><a href={'tel:' + j.contactPhone}><Phone size={16} /> Call</a><a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(j.addressText)} target="_blank" rel="noreferrer"><MapPin size={16} /> Map</a></div>}
+    {step && !confirming && <div className="d-row"><button className="d-primary" disabled={busy} onClick={() => step.action === 'complete' ? setConfirming(true) : void run(step.action)}>{busy ? 'Please wait…' : step.label}</button>{j.status === 'assigned' && <button className="d-danger" disabled={busy} onClick={() => setDeclining(!declining)}>Nahi kar sakta</button>}</div>}
+    {confirming && <div className="op-form"><p>Kya kaam poora ho gaya? Iske baad job band ho jaayegi.</p><div className="d-row"><button className="d-primary" disabled={busy} onClick={() => void run('complete')}>Haan, kaam poora</button><button onClick={() => setConfirming(false)}>Abhi nahi</button></div></div>}
+    {declining && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('decline', reason) }}><label>Karan likhein<input required maxLength={300} value={reason} onChange={e => setReason(e.target.value)} /></label><button className="d-danger" disabled={busy}>Job wapas karein</button></form>}
+  </div><div className="slip-stub"><span>{j.bookingCode}</span><b>₹{(j.amountPaise / 100).toLocaleString('en-IN')}</b></div></article>
+}
+
+function Jobs({ flash }: { flash: (t: string) => void }) {
+  const [jobs, setJobs] = useState<PartnerJob[] | null>(null)
+  const [tab, setTab] = useState<'new' | 'active' | 'done'>('new')
+  const load = useCallback(async () => { try { setJobs(await loadJobs()) } catch (e) { flash(partnerError(e)); setJobs(old => old ?? []) } }, [flash])
+  useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 60000); return () => window.clearInterval(timer) }, [load])
+  const group = (j: PartnerJob) => j.status === 'assigned' ? 'new' : j.status === 'completed' || j.status === 'cancelled' ? 'done' : 'active'
+  const act = async (j: PartnerJob, action: JobAction, reason = '') => {
+    try { await updateJob(j.id, action, reason); flash(action === 'decline' ? 'Job wapas kar di. Owner ko bata diya jaayega.' : action === 'complete' ? 'Bahut badhiya! Kaam poora darj ho gaya.' : 'Status badal gaya.'); if (action === 'accept') setTab('active'); if (action === 'complete') setTab('done') } catch (e) { flash(partnerError(e)) }
+    await load()
+  }
+  if (!jobs) return <p className="d-empty">Jobs load ho rahi hain…</p>
+  const shown = jobs.filter(j => group(j) === tab)
+  return <><div className="d-chips">{([['new', 'Nayi'], ['active', 'Chalu'], ['done', 'Purani']] as const).map(([key, label]) => <button key={key} className={tab === key ? 'active' : ''} aria-pressed={tab === key} onClick={() => setTab(key)}>{label} ({jobs.filter(j => group(j) === key).length})</button>)}<button onClick={() => void load()}><RotateCcw size={15} /> Refresh</button></div>
+    <div>{shown.length ? shown.map(j => <JobCard key={j.id} job={j} onAct={act} />) : <p className="d-empty">{tab === 'new' ? 'Abhi koi nayi job nahi hai. Job aate hi aapko email milega.' : 'Yahan koi job nahi hai.'}</p>}</div></>
+}
+
+export default function PartnerPortal() {
+  const { home } = useHome()
+  const [signedIn, setSignedIn] = useState(isPartnerSignedIn())
+  const [record, setRecord] = useState<PartnerRecord | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [mode, setMode] = useState<'join' | 'login'>('join')
+  const [notice, setNotice] = useState('')
+  const flash = useCallback((text: string) => { setNotice(text); if (text) window.scrollTo({ top: 0, behavior: 'smooth' }) }, [])
+  const load = useCallback(async () => {
+    const inNow = isPartnerSignedIn(); setSignedIn(inNow)
+    if (!inNow) { setState('ready'); return }
+    try { setRecord(await loadMyApplication()); setState('ready') } catch { setState('failed') }
+  }, [])
+  useEffect(() => { void load() }, [load])
+  const logout = () => { signOutPartner(); setRecord(null); setSignedIn(false); setMode('login'); setNotice('') }
+  const sent = () => { setNotice(''); void load() }
+  const help = <p className="pp-help">Madad chahiye? <a href={whatsappLink(home.whatsapp, 'Hello FixKaro, mujhe partner account mein madad chahiye.')} target="_blank" rel="noreferrer">WhatsApp karein: {showPhone(home.whatsapp)}</a></p>
+
+  return <div className="dash dash-owner"><header className="d-top"><a className="d-brand" href="/" aria-label="FixKaro homepage"><Logo /></a>{signedIn ? <div className="d-row"><button onClick={logout}><LogOut size={16} /> Logout</button></div> : <span className="pp-tag">Service Partner</span>}</header>
+    <main className={'d-main' + (signedIn && record?.status === 'approved' ? '' : ' pp-narrow')}>
+      {notice && <div className="d-notice" role="status"><span>{notice}</span><button aria-label="Message band karein" onClick={() => setNotice('')}>×</button></div>}
+      {state === 'loading' ? <p className="d-empty">Load ho raha hai…</p>
+      : state === 'failed' ? <p className="d-empty">Partner ki jaankari load nahi hui. <button className="d-link" onClick={() => void load()}>Dobara try karein</button></p>
+      : !signedIn ? <><div><h1>FixKaro ke saath kaam karein</h1><p>Form bharein, apna document lagayein. Jaanch ke baad aapko apne shehar ki jobs milengi.</p></div>
+          <div className="d-chips"><button className={mode === 'join' ? 'active' : ''} aria-pressed={mode === 'join'} onClick={() => { setMode('join'); setNotice('') }}>Naya partner banein</button><button className={mode === 'login' ? 'active' : ''} aria-pressed={mode === 'login'} onClick={() => { setMode('login'); setNotice('') }}>Partner login</button></div>
+          {mode === 'join' ? <Application current={null} signedIn={false} onDone={sent} flash={flash} /> : <Login onDone={sent} flash={setNotice} />}{help}</>
+      : !record ? <><div><h1>Apni request poori karein</h1><p>Aapka account ban gaya hai. Ab yeh jaankari bhejein.</p></div><Application current={null} signedIn onDone={sent} flash={flash} />{help}</>
+      : record.status === 'pending' ? <><section className="pp-state"><ShieldCheck size={40} /><h1>Aapki request jaanch mein hai</h1><p>Namaste {record.fullName}. Aapki jaankari aur document mil gaye hain. Faisla hote hi aapko email aayega.</p></section>{help}</>
+      : record.status === 'rejected' ? <><section className="pp-state"><h1>Request mein kuch theek karna hai</h1><p><b>Karan:</b> {record.reviewNote}</p></section><Application current={record} signedIn onDone={sent} flash={flash} />{help}</>
+      : record.status === 'suspended' ? <><section className="pp-state"><h1>Aapka account abhi ruka hua hai</h1><p><b>Karan:</b> {record.reviewNote}</p></section>{help}</>
+      : <><div><h1>Namaste, {record.fullName.split(' ')[0]}</h1><p>{record.skills}</p></div><Jobs flash={flash} />{help}</>}
+    </main></div>
+}

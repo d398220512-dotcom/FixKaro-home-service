@@ -1,5 +1,5 @@
 import HomePage from './HomePage'
-import MechanicPortal from './MechanicPortal'
 import OwnerPanel from './OwnerPanel'
+import PartnerPortal from './PartnerPortal'
 
-export default function App() { return /^\/owner(\/|$)/.test(window.location.pathname) ? <OwnerPanel /> : window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <HomePage /> }
+export default function App() { return /^\/owner(\/|$)/.test(window.location.pathname) ? <OwnerPanel /> : /^\/(partner|mechanic)(\/|$)/.test(window.location.pathname) ? <PartnerPortal /> : <HomePage /> }
