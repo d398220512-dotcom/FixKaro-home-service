@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { pocketbase } from './lib/pocketbase'
+import { requestPasswordReset } from './services/auth'
+import { authErrorMessage, loginCustomer, normalizePhone, signUpCustomer } from './services/customerAuth'
 import { X, UserRound, Wrench, ShieldCheck, ArrowRight } from 'lucide-react'
 
 type Role = 'customer' | 'mechanic' | 'owner' | 'employee'
 
-export default function Dashboard({ role, onClose }: { role: Role; onClose: () => void }) {
+export default function Dashboard({ role, onClose, onCustomerSignedIn }: { role: Role; onClose: () => void; onCustomerSignedIn: () => void }) {
   const [activeRole, setActiveRole] = useState<'customer' | 'mechanic'>(role === 'mechanic' ? 'mechanic' : 'customer')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [notice, setNotice] = useState('')
   const [name, setName] = useState('')
   const [identity, setIdentity] = useState('')
+  const [phone, setPhone] = useState('')
+  const [busy, setBusy] = useState(false)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [googleLoading, setGoogleLoading] = useState(false)
@@ -37,7 +41,7 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
         setNotice('Yeh Google account Customer portal ke liye authorized nahi hai. Sahi portal se login karein.');
         return;
       }
-      setNotice(`Google login successful. Welcome${auth.record.name ? `, ${auth.record.name}` : ''}!`);
+      onCustomerSignedIn();
     }).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : 'Google login complete nahi ho saka.';
       setNotice(message);
@@ -54,73 +58,48 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
       setNotice('PocketBase connection configured nahi hai. Please contact support.')
       return
     }
-    if (mode === 'signup' && password !== confirmPassword) {
-      setNotice('Password aur Confirm Password match nahi karte.')
+    if (!isCustomer && mode === 'signup') {
+      setNotice('Naya mechanic account FixKaro Owner verification ke baad kholte hain. FixKaro support se sampark karein.')
       return
     }
-    if (mode === 'signup' && password.length < 8) {
-      setNotice('Password kam se kam 8 characters ka hona chahiye.')
-      return
+    if (mode === 'signup') {
+      if (!name.trim()) { setNotice('Apna poora naam enter karein.'); return }
+      if (!normalizePhone(phone)) { setNotice('Sahi mobile number enter karein, jaise 98765 43210.'); return }
+      if (password.length < 8) { setNotice('Password kam se kam 8 characters ka hona chahiye.'); return }
+      if (password !== confirmPassword) { setNotice('Password aur Confirm Password match nahi karte.'); return }
     }
+    setBusy(true)
     try {
       if (isCustomer) {
-        const phone = identity.replace(/[\\s()-]/g, '')
-        if (!/^\\+?[1-9]\\d{9,14}$/.test(phone)) {
-          setNotice('Sahi mobile number enter karein, country code ke saath.')
-          return
-        }
-        if (mode === 'signup') {
-          const username = phone.replace(/^\\+/, '')
-          const record = await pocketbase.collection('users').create({
-            username,
-            password,
-            passwordConfirm: confirmPassword,
-            name: name.trim(),
-            role: 'customer',
-          })
-          await pocketbase.collection('users').authWithPassword(username, password)
-          await pocketbase.collection('customer_profiles').create({
-            user: record.id,
-            fullName: name.trim(),
-            phone,
-          })
-          setNotice('Account ban gaya. Ab apna profile aur address complete karein.')
-        } else {
-          const username = phone.replace(/^\\+/, '')
-          const auth = await pocketbase.collection('users').authWithPassword(username, password)
-          if (auth.record.role !== 'customer') {
-            pocketbase.authStore.clear()
-            throw new Error('Yeh account Customer account nahi hai. Sahi portal select karein.')
-          }
-          setNotice('Login successful.')
-        }
-        onClose()
+        if (mode === 'signup') await signUpCustomer({ fullName: name, email: identity, phone, password, passwordConfirm: confirmPassword })
+        else await loginCustomer(identity, password)
+        onCustomerSignedIn()
         return
       }
-      if (mode === 'signup') {
-        await pocketbase.collection('users').create({
-          email: identity.trim().toLowerCase(),
-          password,
-          passwordConfirm: confirmPassword,
-          name: name.trim(),
-          role: 'mechanic',
-        })
-        await pocketbase.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
-        setNotice('Account request submitted. Owner approval ke baad Service Partner access milega.')
-      } else {
-        const auth = await pocketbase.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
-        if (auth.record.role !== 'mechanic') {
-          pocketbase.authStore.clear()
-          throw new Error('Yeh account Service Partner account nahi hai.')
-        }
-        setNotice('Login successful.')
+      const auth = await pocketbase.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
+      if (auth.record.role !== 'mechanic') {
+        pocketbase.authStore.clear()
+        throw new Error('Yeh account Service Partner account nahi hai.')
       }
-      onClose()
+      window.location.assign('/mechanic/login')
     } catch (error) {
-      const message = error && typeof error === 'object' && 'response' in error
-        ? JSON.stringify((error as { response?: unknown }).response)
-        : error instanceof Error ? error.message : 'Authentication failed.'
-      setNotice(message || 'Authentication failed. Details check karke dobara try karein.')
+      setNotice(authErrorMessage(error, mode))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const resetPassword = async () => {
+    setNotice('')
+    if (!identity.trim()) { setNotice('Pehle upar apna email address enter karein.'); return }
+    setBusy(true)
+    try {
+      await requestPasswordReset(identity.trim().toLowerCase())
+      setNotice('Agar is email se account hai, to password badalne ka link bheja gaya hai. Inbox aur spam folder dekhein.')
+    } catch (error) {
+      setNotice(authErrorMessage(error, 'login'))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -142,10 +121,12 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
 
     <form onSubmit={submit}>
       {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Full Name<input required value={name} onChange={e=>setName(e.target.value)} placeholder="Enter your full name" style={field}/></label>}
-      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>{isCustomer?'WhatsApp Mobile Number':'Email Address'}<input required value={identity} onChange={e=>setIdentity(e.target.value)} type={isCustomer?'tel':'email'} placeholder={isCustomer?'+91 XXXXX XXXXX':'name@example.com'} style={field}/></label>
-      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type="password" placeholder="At least 8 characters" style={field}/></label>
-      {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Confirm Password<input required minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} type="password" placeholder="Re-enter password" style={field}/></label>}
-      <button type="submit" style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:8, border:0, borderRadius:11, padding:14, background:'#f07824', color:'#fff', fontWeight:800, fontSize:15, cursor:'pointer' }}>{mode==='login'?'Login':'Create Account'} <ArrowRight size={17}/></button>
+      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Email Address<input required value={identity} onChange={e=>setIdentity(e.target.value)} type="email" autoComplete="email" placeholder="name@example.com" style={field}/></label>
+      {mode==='signup' && isCustomer && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>WhatsApp Mobile Number<input required value={phone} onChange={e=>setPhone(e.target.value)} type="tel" autoComplete="tel" placeholder="98765 43210" style={field}/></label>}
+      <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Password<input required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} type="password" autoComplete={mode==='login'?'current-password':'new-password'} placeholder="At least 8 characters" style={field}/></label>
+      {mode==='signup' && <label style={{ display:'block', fontSize:13, fontWeight:700, marginBottom:13 }}>Confirm Password<input required minLength={8} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} type="password" autoComplete="new-password" placeholder="Re-enter password" style={field}/></label>}
+      <button type="submit" disabled={busy} style={{ width:'100%', display:'flex', justifyContent:'center', alignItems:'center', gap:8, border:0, borderRadius:11, padding:14, background:'#f07824', color:'#fff', fontWeight:800, fontSize:15, cursor:busy?'wait':'pointer', opacity:busy?.7:1 }}>{busy?'Please wait…':mode==='login'?'Login':'Create Account'} <ArrowRight size={17}/></button>
+      {mode==='login' && <button type="button" disabled={busy} onClick={resetPassword} style={{ display:'block', margin:'12px auto 0', border:0, background:'none', color:'#c2570c', fontWeight:700, fontSize:13, cursor:'pointer' }}>Password bhool gaye?</button>}
     </form>
     {notice && <p role="status" style={{ padding:12, background:'#fff4eb', color:'#8b481c', borderRadius:10, fontSize:13, lineHeight:1.5 }}>{notice}</p>}
     <div style={{ display:'flex', alignItems:'center', gap:10, margin:'16px 0', color:'#89909a', fontSize:12 }}><span style={{height:1,background:'#e5e7eb',flex:1}}/> OR <span style={{height:1,background:'#e5e7eb',flex:1}}/></div>
