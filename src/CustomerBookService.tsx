@@ -40,7 +40,7 @@ export default function CustomerBookService() {
   const imageFor=(s:ServiceRecord)=>{const n=s.name.trim().toLowerCase(),c=categoryName(s).trim().toLowerCase();const m=photos.find(x=>x.mediaType==='service'&&x.title.trim().toLowerCase()===n)||photos.find(x=>x.mediaType==='category'&&x.title.trim().toLowerCase()===c);if(m&&pocketbase)return pocketbase.files.getURL(m,m.image);if(pocketbase&&s.file)return pocketbase.files.getURL(s,s.file);return s.image_url||s.url||s.image||s.photo||''}
   const activePrice=(s:ServiceRecord)=>prices.filter(p=>p.serviceId===(s.serviceId||s.id) && p.source==='catalog' && !p.mechanic && p.status==='approved' && p.effectiveAt && Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
   const isCustomer=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
-  if(showDashboard && isCustomer) return <CustomerDashboard onClose={()=>setShowDashboard(false)}/>
+  if(showDashboard && isCustomer) return <CustomerDashboard onClose={()=>setShowDashboard(false)} initialServiceName={selected?.name||requestedServiceName} openBooking={Boolean(selected||requestedServiceName)}/>
   return <main style={{minHeight:'100vh',background:'#fffaf6',color:'#252a31',fontFamily:'DM Sans, sans-serif'}}>
     <header style={{padding:'18px clamp(18px,5vw,64px)',background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',borderBottom:'1px solid #f0e5dc'}}>
       <a href="/" style={{fontWeight:900,fontSize:22,color:'#f07824',textDecoration:'none'}}>FixKaro <small style={{display:'block',fontSize:10,color:'#777',fontWeight:500}}>Your Home, Our Care</small></a>
