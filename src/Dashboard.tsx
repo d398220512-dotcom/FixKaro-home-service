@@ -12,7 +12,7 @@ function normalizePhone(value:string) {
   if(digits.length>=11&&digits.length<=15)return '+'+digits
   throw new Error('Enter a valid mobile number with country code.')
 }
-function phoneLoginEmail(phone:string) {
+// Customer password accounts use a deterministic internal identity; the phone remains the visible login ID.\nfunction phoneLoginEmail(phone:string) {
   return 'phone-'+phone.replace(/\D/g,'')+'@accounts.fixkaro.store'
 }
 
