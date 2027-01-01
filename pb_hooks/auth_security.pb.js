@@ -284,9 +284,9 @@ routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
   fkAuthRequireRole(e, ["customer"]);
   const data = fkAuthBody(e, { fullName: "", phone: "" });
   const fullName = String(data.fullName || "").trim();
-  const phone = String(data.phone || "").replace(/[\\s()-]/g, "");
+  const phone = String(data.phone || "").replace(/[\s()-]/g, "");
   if (!fullName || fullName.length > 120) throw new BadRequestError("Enter a name up to 120 characters.");
-  if (phone && !/^\\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
+  if (phone && !/^\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
   const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
   if (!rows.length) throw new NotFoundError("Customer profile is not provisioned. Sign in again.");
   const profile = rows[0];
