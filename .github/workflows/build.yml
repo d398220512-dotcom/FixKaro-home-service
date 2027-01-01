@@ -18,4 +18,4 @@ jobs:
       - run: npm install
       - run: npm run build
       - name: Check PocketBase hook and migration JavaScript syntax
-        run: node --check pb_hooks/auth_security.pb.js && node --check pb_hooks/booking_operations.pb.js
+        run: node --check pb_hooks/auth_security.pb.js && node --check pb_hooks/booking_operations.pb.js && node --check pb_migrations/1765301100_enable_customer_phone_username_login.js
