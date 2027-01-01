@@ -54,7 +54,7 @@ const initialConfig = {
  cancellationHours:2, supportEmail:'support@fixkaro.store', supportPhone:'',
  currency:'INR (₹)', defaultCity:'Hyderabad', defaultCountry:'India',
  languages:'English, Hindi, Telugu', allowCash:true, allowOnline:true,
- requireServicePartnerApproval:true, requireArrivalOtp:true, requireCompletionOtp:true
+ requireServicePartnerApproval:true, requireArrivalOtp:true
 }
 const columns:Record<string,string[]> = {
  Bookings:['Booking ID','Service','Customer','City','Schedule','Status'],
@@ -75,7 +75,7 @@ const fieldSets:Record<string,{key:string;label:string;type?:string}[]> = {
  'Pricing & Taxes':[{key:'visitingCharge',label:'Visiting charge (₹)',type:'number'},{key:'taxRate',label:'Tax rate (%)',type:'number'}],
  'Commission Rules':[{key:'companyShare',label:'FixKaro company share (%)',type:'number'},{key:'servicePartnerShare',label:'Service Partner share (%)',type:'number'}],
  'Security Deposits':[{key:'securityDeposit',label:'Required refundable Service Partner security deposit (₹)',type:'number'}],
- 'Booking & Assignment Rules':[{key:'bookingWindow',label:'Advance booking window (days)',type:'number'},{key:'requireServicePartnerApproval',label:'Require Owner approval for Service Partners',type:'checkbox'},{key:'requireArrivalOtp',label:'Require arrival OTP before work',type:'checkbox'},{key:'requireCompletionOtp',label:'Require completion OTP',type:'checkbox'}],
+ 'Booking & Assignment Rules':[{key:'bookingWindow',label:'Advance booking window (days)',type:'number'},{key:'requireServicePartnerApproval',label:'Require Owner approval for Service Partners',type:'checkbox'},{key:'requireArrivalOtp',label:'Require arrival OTP before work',type:'checkbox'}],
  'Cancellations & Disputes':[{key:'cancellationHours',label:'Free cancellation cutoff (hours)',type:'number'}],
  'Support Center':[{key:'supportEmail',label:'Support email'},{key:'supportPhone',label:'Support phone'}],
  'Languages':[{key:'languages',label:'Enabled languages (comma separated)'}],

@@ -8,7 +8,7 @@ function fkOwnerSettingsBody(e) {
 }
 function fkOwnerSettingsValidate(config) {
   if (!config || typeof config !== "object" || Array.isArray(config)) throw new BadRequestError("A settings object is required.");
-  const allowed = ["brandName","tagline","primary","secondary","background","text","companyShare","servicePartnerShare","securityDeposit","visitingCharge","taxRate","bookingWindow","cancellationHours","supportEmail","supportPhone","currency","defaultCity","defaultCountry","languages","allowCash","allowOnline","requireServicePartnerApproval","requireArrivalOtp","requireCompletionOtp"];
+  const allowed = ["brandName","tagline","primary","secondary","background","text","companyShare","servicePartnerShare","securityDeposit","visitingCharge","taxRate","bookingWindow","cancellationHours","supportEmail","supportPhone","currency","defaultCity","defaultCountry","languages","allowCash","allowOnline","requireServicePartnerApproval","requireArrivalOtp"];
   const keys = Object.keys(config);
   if (keys.length > allowed.length || keys.some(key => allowed.indexOf(key) < 0)) throw new BadRequestError("Settings contain an unsupported field.");
   const textLimits = { brandName: 100, tagline: 200, supportEmail: 254, supportPhone: 40, currency: 30, defaultCity: 100, defaultCountry: 100, languages: 200 };
