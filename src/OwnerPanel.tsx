@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { LogOut, MessageCircle, Phone, RotateCcw, ShieldCheck } from 'lucide-react'
-import { serviceCatalog } from './data/serviceCatalog'
+import { Images, LogOut, MessageCircle, Phone, ReceiptText, RotateCcw, ShieldCheck, Wrench } from 'lucide-react'
+import { OwnerBanners, OwnerServices } from './OwnerCatalog'
 import { authErrorMessage } from './services/customerAuth'
-import { changeOwnerPrice, loadApprovedPrices, type PersistedPrice } from './services/pricing'
 import { isOwnerSignedIn, loadOwnerBookings, loadOwnerMechanics, loginOwner, signOutOwner, updateOwnerBooking, type BookingAction, type OwnerBooking, type OwnerMechanic } from './services/owner'
 import './Workspaces.css'
+import './dashboards.css'
 import './OwnerPanel.css'
 
 const filters = [
@@ -60,45 +60,25 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
     <div className="op-actions">
       <a href={'tel:' + b.contactPhone}><Phone size={15} /> Call</a>
       <a href={'https://wa.me/' + b.contactPhone.replace(/\D/g, '')} target="_blank" rel="noreferrer"><MessageCircle size={15} /> WhatsApp</a>
-      {!closed && <><button className="op-main" onClick={() => setOpen(open === 'assign' ? '' : 'assign')}>{b.mechanicName ? 'Mechanic badlein' : 'Mechanic assign karein'}</button>
+      {!closed && <><button className="d-primary" onClick={() => setOpen(open === 'assign' ? '' : 'assign')}>{b.mechanicName ? 'Mechanic badlein' : 'Mechanic assign karein'}</button>
         {b.mechanicName && <button onClick={() => setOpen(open === 'complete' ? '' : 'complete')}>Kaam poora</button>}
-        <button className="op-danger" onClick={() => setOpen(open === 'cancel' ? '' : 'cancel')}>Cancel</button></>}
+        <button className="d-danger" onClick={() => setOpen(open === 'cancel' ? '' : 'cancel')}>Cancel</button></>}
     </div>
     {open === 'assign' && <form className="op-form" onSubmit={e => { e.preventDefault(); void run(mechanicId ? { action: 'assign', mechanicId } : { action: 'assign', mechanicName: name, mechanicPhone: phone }) }}>
       {mechanics.length > 0 && <label>Registered mechanic<select value={mechanicId} onChange={e => setMechanicId(e.target.value)}><option value="">Naam khud likhein</option>{mechanics.map(m => <option key={m.id} value={m.id}>{m.name} · {m.phone}</option>)}</select></label>}
       {!mechanicId && <><label>Mechanic ka naam<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label><label>Mechanic ka mobile<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" /></label></>}
-      <button className="op-main" disabled={busy}>{busy ? 'Saving…' : 'Assign karein'}</button>
+      <button className="d-primary" disabled={busy}>{busy ? 'Saving…' : 'Assign karein'}</button>
     </form>}
-    {open === 'complete' && <div className="op-form"><p>Kya kaam poora ho gaya? Iske baad booking badli nahi ja sakegi.</p><button className="op-main" disabled={busy} onClick={() => void run({ action: 'complete' })}>Haan, kaam poora</button></div>}
+    {open === 'complete' && <div className="op-form"><p>Kya kaam poora ho gaya? Iske baad booking badli nahi ja sakegi.</p><button className="d-primary" disabled={busy} onClick={() => void run({ action: 'complete' })}>Haan, kaam poora</button></div>}
     {open === 'cancel' && <form className="op-form" onSubmit={e => { e.preventDefault(); void run({ action: 'cancel', reason }) }}>
-      <label>Cancel karne ka karan<input required maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label><p>Cancel ke baad booking badli nahi ja sakegi.</p><button className="op-danger" disabled={busy}>Booking cancel karein</button>
+      <label>Cancel karne ka karan<input required maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} /></label><p>Cancel ke baad booking badli nahi ja sakegi.</p><button className="d-danger" disabled={busy}>Booking cancel karein</button>
     </form>}
   </article>
 }
 
-function Prices({ flash }: { flash: (text: string) => void }) {
-  const [prices, setPrices] = useState<PersistedPrice[]>([])
-  const [category, setCategory] = useState(serviceCatalog[0].name)
-  const [draft, setDraft] = useState<Record<string, string>>({})
-  const [busy, setBusy] = useState('')
-  const load = useCallback(() => loadApprovedPrices().then(setPrices), [])
-  useEffect(() => { load().catch(e => flash(message(e))) }, [load, flash])
-  const rows = prices.filter(p => p.categoryId === category).sort((a, b) => a.serviceId.localeCompare(b.serviceId))
-  const save = async (p: PersistedPrice) => {
-    const rupee = Number(draft[p.id])
-    if (!Number.isInteger(rupee) || rupee <= 0) { flash('Sahi daam poore rupaye mein likhein, jaise 499.'); return }
-    setBusy(p.id)
-    try { await changeOwnerPrice({ categoryId: p.categoryId, serviceId: p.serviceId, amountPaise: rupee * 100 }); await load(); setDraft({}); flash(`${p.serviceId} ka daam ab ${rupees(rupee * 100)} hai.`) } catch (e) { flash(message(e)) } finally { setBusy('') }
-  }
-  return <section className="op-prices"><label>Category<select value={category} onChange={e => { setCategory(e.target.value); setDraft({}) }}>{serviceCatalog.map(c => <option key={c.name}>{c.name}</option>)}</select></label>
-    <p>Naya daam sirf aage ki bookings par lagega. Purani bookings ka daam wahi rahega.</p>
-    {rows.map(p => <div className="op-price" key={p.id}><div><b>{p.serviceId}</b><small>Abhi {rupees(p.amountPaise)}</small></div><input type="number" inputMode="numeric" min={1} step={1} aria-label={p.serviceId + ' ka naya daam'} placeholder={String(p.amountPaise / 100)} value={draft[p.id] ?? ''} onChange={e => setDraft({ ...draft, [p.id]: e.target.value })} /><button className="op-main" disabled={!draft[p.id] || busy === p.id} onClick={() => void save(p)}>Save</button></div>)}
-  </section>
-}
-
 export default function OwnerPanel() {
   const [signedIn, setSignedIn] = useState(isOwnerSignedIn())
-  const [tab, setTab] = useState<'bookings' | 'prices'>('bookings')
+  const [tab, setTab] = useState<'bookings' | 'services' | 'banners'>('bookings')
   const [filter, setFilter] = useState<Filter>('requested')
   const [query, setQuery] = useState('')
   const [bookings, setBookings] = useState<OwnerBooking[]>([])
@@ -130,14 +110,18 @@ export default function OwnerPanel() {
     } catch (e) { flash(message(e)); return false }
   }
   if (!signedIn) return <Login onDone={() => { setLoading(true); setSignedIn(true) }} />
-  return <div className="op-shell">
-    <header className="op-top"><div><small>FIXKARO</small><h1>Owner panel</h1></div><button onClick={logout}><LogOut size={16} /> Logout</button></header>
-    <nav className="op-tabs"><button className={tab === 'bookings' ? 'active' : ''} onClick={() => setTab('bookings')}>Bookings</button><button className={tab === 'prices' ? 'active' : ''} onClick={() => setTab('prices')}>Daam</button></nav>
-    {notice && <div className="op-notice" role="status"><span>{notice}</span><button aria-label="Message band karein" onClick={() => setNotice('')}>×</button></div>}
-    {tab === 'prices' ? <Prices flash={flash} /> : <>
-      <div className="op-filters">{filters.map(f => <button key={f.key} className={filter === f.key ? 'active' : ''} onClick={() => setFilter(f.key)}>{f.label} ({bookings.filter(b => inGroup(b, f.key)).length})</button>)}</div>
+  const open = (next: typeof tab) => { setTab(next); setNotice('') }
+  const nav = [{ key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'services', label: 'Services', icon: Wrench }, { key: 'banners', label: 'Banners', icon: Images }] as const
+  return <div className="dash dash-owner">
+    <header className="d-top"><span className="d-brand">Fix<b>Karo</b></span><nav className="d-nav" aria-label="Owner panel">{nav.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => open(t.key)}><t.icon size={20} /><span>{t.label}</span></button>)}</nav></header>
+    <main className="d-main">
+    <div className="oc-bar"><h1>{tab === 'bookings' ? 'Bookings' : tab === 'services' ? 'Services aur daam' : 'Banners'}</h1><button onClick={logout}><LogOut size={16} /> Logout</button></div>
+    {notice && <div className="d-notice" role="status"><span>{notice}</span><button aria-label="Message band karein" onClick={() => setNotice('')}>×</button></div>}
+    {tab === 'services' ? <OwnerServices flash={flash} /> : tab === 'banners' ? <OwnerBanners flash={flash} /> : <>
+      <div className="d-chips">{filters.map(f => <button key={f.key} className={filter === f.key ? 'active' : ''} onClick={() => setFilter(f.key)}>{f.label} ({bookings.filter(b => inGroup(b, f.key)).length})</button>)}</div>
       <div className="op-search"><input aria-label="Booking khojein" value={query} onChange={e => setQuery(e.target.value)} placeholder="Naam, mobile ya booking number" /><button onClick={() => void refresh()}><RotateCcw size={15} /> Refresh</button></div>
-      {loading ? <p className="op-empty">Load ho raha hai…</p> : shown.length ? shown.map(b => <BookingCard key={b.id} booking={b} mechanics={mechanics} onAction={act} />) : <p className="op-empty">Yahan koi booking nahi hai.</p>}
+      {loading ? <p className="d-empty">Load ho raha hai…</p> : shown.length ? shown.map(b => <BookingCard key={b.id} booking={b} mechanics={mechanics} onAction={act} />) : <p className="d-empty">Yahan koi booking nahi hai.</p>}
     </>}
+    </main>
   </div>
 }

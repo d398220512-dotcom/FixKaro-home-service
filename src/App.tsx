@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
 import Dashboard from './Dashboard'
 import CustomerDashboard from './CustomerDashboard'
-import { loadApprovedPrices } from './services/pricing'
+import { useCatalog } from './services/catalog'
+import './dashboards.css'
+import CatalogPhoto from './CatalogPhoto'
+import Banners from './Banners'
 import { isCustomerSignedIn, signOutCustomer } from './services/customerAuth'
 import MechanicPortal from './MechanicPortal'
 import OwnerPanel from './OwnerPanel'
@@ -13,7 +16,6 @@ import {
   Home, UserRound
 } from 'lucide-react'
 
-const services = serviceCatalog.map(service => ({...service, price: `₹${service.startingPrice}`}))
 const categoryPhoto = (name: string) => {
   if (/ac repair/i.test(name)) return 'https://images.unsplash.com/photo-1631545806609-7c7a7b7f8b2d?auto=format&fit=crop&w=900&q=85'
   if (/refrigerator/i.test(name)) return 'https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?auto=format&fit=crop&w=900&q=85'
@@ -38,13 +40,7 @@ function PublicApp() {
   const [showCustomer, setShowCustomer] = useState(false)
   const [bookingChoice, setBookingChoice] = useState<{ category: string; service: string } | null>(null)
 
-  // Cards show the Owner's current prices; the built-in ones are used until they load.
-  const [livePrices, setLivePrices] = useState<Record<string, number>>({})
-  useEffect(() => {
-    let active = true
-    loadApprovedPrices().then(rows => { if (active) setLivePrices(Object.fromEntries(rows.map(p => [p.categoryId + '|' + p.serviceId, p.amountPaise / 100]))) }).catch(() => undefined)
-    return () => { active = false }
-  }, [])
+  const { catalog } = useCatalog()
 
   // Signed-in customers go straight to their dashboard; everyone else signs in first.
   const openCustomer = (choice: { category: string; service: string } | null = null) => {
@@ -89,20 +85,22 @@ function PublicApp() {
           </div>
         </section>
 
+        {catalog.banners.length > 0 && <section className="home-banners"><Banners banners={catalog.banners} onOpen={openCustomer} /></section>}
+
         <section className="booking-band" id="booking">
           <div><span className="booking-kicker">GET STARTED</span><h2>What does your home need?</h2><p>Choose a service and your city to begin.</p></div>
           <div className="booking-controls">
-            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{serviceCatalog.flatMap(category => category.subcategories).map(s => <option key={s.name} value={s.name}>{s.name}</option>)}</select><ChevronDown size={16} /></label>
+            <label className="select-wrap"><Wrench size={18} /><select value={selectedService} onChange={e => setSelectedService(e.target.value)}><option value="">Select a service</option>{catalog.categories.map(c => <optgroup key={c.id} label={c.name}>{c.services.map(s => <option key={s.id} value={c.name + '|' + s.name}>{s.name}</option>)}</optgroup>)}</select><ChevronDown size={16} /></label>
             <label className="select-wrap"><MapPin size={18} /><select value={city} onChange={e => setCity(e.target.value)}><option>Hyderabad</option><option>Bengaluru</option><option>Chennai</option><option>Mumbai</option><option>Delhi NCR</option><option>Pune</option></select><ChevronDown size={16} /></label>
-            <button className="btn btn-dark" onClick={() => document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' })}>Find services <ArrowRight size={17} /></button>
+            <button className="btn btn-dark" onClick={() => { if (selectedService) { const [category, service] = selectedService.split('|'); openCustomer({ category, service }) } else document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' }) }}>Find services <ArrowRight size={17} /></button>
           </div>
         </section>
 
         <section className="section services-section" id="services">
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
-          <div className="service-category-grid" aria-label="Service categories">{services.map(({name,icon:Icon}) => <button type="button" className={selectedCategory === name ? 'service-category-card active' : 'service-category-card'} key={name} aria-pressed={selectedCategory === name} onClick={() => setSelectedCategory(name)}><img src={categoryPhoto(name)} alt={name} loading="lazy" /><span className="service-category-overlay"><Icon size={22} /><strong>{name}</strong><small>View services <ArrowRight size={14}/></small></span></button>)}</div>
+          <div className="service-category-grid" aria-label="Service categories">{catalog.categories.map(({id,name,photo}) => { const Icon = serviceCatalog.find(c => c.name === name)?.icon ?? Wrench; return <button type="button" className={selectedCategory === name ? 'service-category-card active' : 'service-category-card'} key={id} aria-pressed={selectedCategory === name} onClick={() => setSelectedCategory(name)}><CatalogPhoto src={photo || categoryPhoto(name)} category={name} /><span className="service-category-overlay"><Icon size={22} /><strong>{name}</strong><small>View services <ArrowRight size={14}/></small></span></button> })}</div>
           {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory}</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
-          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => { setSelectedService(sub.name); openCustomer({ category: selectedCategory, service: sub.name }) }}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{(livePrices[selectedCategory + '|' + sub.name] ?? sub.startingPrice).toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
+          {selectedCategory && <div className="service-grid">{(catalog.categories.find(category => category.name === selectedCategory)?.services || []).map(sub => <button className="service-card" key={sub.id} onClick={() => { openCustomer({ category: selectedCategory, service: sub.name }) }}>{sub.photo ? <span className="service-photo"><CatalogPhoto src={sub.photo} category={selectedCategory} /></span> : <span className="service-icon"><Wrench size={25}/></span>}<span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{sub.price.toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
           <p className="price-note">Choose a category to see only its services.</p>
         </section>
 
@@ -117,7 +115,7 @@ function PublicApp() {
 
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
       {showAuth && <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 12, background: "rgba(20,25,32,.62)" }}><Dashboard role="customer" onClose={() => setShowAuth(false)} onCustomerSignedIn={() => { setShowAuth(false); setShowCustomer(true) }} /></div>}
-      {showCustomer && <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 12, background: "rgba(20,25,32,.62)" }}><CustomerDashboard initialChoice={bookingChoice} onClose={() => setShowCustomer(false)} onSignOut={() => { signOutCustomer(); setShowCustomer(false) }} /></div>}
+      {showCustomer && <CustomerDashboard initialChoice={bookingChoice} onClose={() => setShowCustomer(false)} onSignOut={() => { signOutCustomer(); setShowCustomer(false) }} />}
     </div>
   )
 }

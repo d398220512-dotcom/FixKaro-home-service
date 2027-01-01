@@ -18,6 +18,9 @@ export type BookingSummary = {
   status: string
   amountPaise: number
   mechanicId?: string | null
+  mechanicName?: string
+  mechanicPhone?: string
+  cancellationReason?: string
   paymentStatus: string
 }
 
