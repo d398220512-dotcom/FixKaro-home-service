@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PublicPolicies from './PublicPolicies'
+import Dashboard from './Dashboard'
 import MechanicPortal from './MechanicPortal'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
@@ -29,6 +30,7 @@ function PublicApp() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [city, setCity] = useState('Hyderabad')
   const [showPolicies, setShowPolicies] = useState(false)
+  const [showAuth, setShowAuth] = useState(false)
 
   const startBooking = (service = '') => {
     setSelectedService(service)
@@ -45,7 +47,7 @@ function PublicApp() {
           <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
           <a href="#why" onClick={() => setMenuOpen(false)}>Why FixKaro</a>
         </nav>
-        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => startBooking()}>Book a service <ArrowRight size={16} /></button></div>
+        <div className="header-actions"><a className="phone-link" href="tel:+910000000000"><Phone size={16} /> Help</a><button className="btn btn-primary btn-small" onClick={() => setShowAuth(true)}>Book a service <ArrowRight size={16} /></button></div>
         <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
@@ -79,7 +81,7 @@ function PublicApp() {
           <div className="section-heading"><div><span className="eyebrow">OUR SERVICES</span><h2>Care for every corner<br />of your home.</h2></div><p>From quick fixes to essential maintenance, find the right professional for the job.</p></div>
           <div className="service-category-grid" aria-label="Service categories">{services.map(({name,icon:Icon}) => <button type="button" className={selectedCategory === name ? 'service-category-card active' : 'service-category-card'} key={name} aria-pressed={selectedCategory === name} onClick={() => setSelectedCategory(name)}><img src={categoryPhoto(name)} alt={name} loading="lazy" /><span className="service-category-overlay"><Icon size={22} /><strong>{name}</strong><small>View services <ArrowRight size={14}/></small></span></button>)}</div>
           {selectedCategory && <div className="selected-category-heading"><div><span className="eyebrow">SELECTED CATEGORY</span><h3>{selectedCategory}</h3></div><button type="button" className="service-category-back" onClick={() => setSelectedCategory('')}>All categories</button></div>}
-          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => startBooking(sub.name)}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{sub.startingPrice.toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
+          {selectedCategory && <div className="service-grid">{(serviceCatalog.find(category => category.name === selectedCategory)?.subcategories || []).map(sub => <button className="service-card" key={sub.name} onClick={() => { setSelectedService(sub.name); setShowAuth(true) }}><span className="service-icon"><Wrench size={25}/></span><span className="service-name">{sub.name}</span><span className="service-detail">{selectedCategory}</span><span className="service-bottom"><span>Starting at <b>₹{sub.startingPrice.toLocaleString('en-IN')}</b></span><span className="circle-arrow"><ArrowRight size={16}/></span></span></button>)}</div>}
           <p className="price-note">Choose a category to see only its services.</p>
         </section>
 
@@ -93,6 +95,7 @@ function PublicApp() {
       <footer className="footer"><a className="brand" href="#home"><span className="brand-mark"><Wrench size={20} /></span><span>Fix<span>Karo</span><small>Your Home, Our Care</small></span></a><p>Making home services simpler, one visit at a time.</p><a className="text-link" href="/mechanic/login">Mechanic Login</a><button className="text-link" onClick={() => setShowPolicies(true)}>Policies & Legal Information</button><span>© {new Date().getFullYear()} FixKaro. All rights reserved.</span></footer>
 
       {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
+      {showAuth && <div style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 12, background: "rgba(20,25,32,.62)" }}><Dashboard role="customer" onClose={() => setShowAuth(false)} /></div>}
     </div>
   )
 }
