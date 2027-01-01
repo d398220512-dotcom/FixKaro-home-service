@@ -4,6 +4,7 @@ import Dashboard from './Dashboard'
 import CustomerDashboard from './CustomerDashboard'
 import { isCustomerSignedIn, signOutCustomer } from './services/customerAuth'
 import MechanicPortal from './MechanicPortal'
+import OwnerPanel from './OwnerPanel'
 import { serviceCatalog } from './data/serviceCatalog'
 import {
   ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown,
@@ -112,4 +113,4 @@ function PublicApp() {
   )
 }
 
-export default function App() { return window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }
+export default function App() { return /^\/owner(\/|$)/.test(window.location.pathname) ? <OwnerPanel /> : window.location.pathname.startsWith('/mechanic') ? <MechanicPortal /> : <PublicApp /> }

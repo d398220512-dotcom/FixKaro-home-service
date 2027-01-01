@@ -1,0 +1,53 @@
+// Owner panel routes. Every route checks the role on the server. Handlers are self-contained: PocketBase isolates them.
+routerAdd("GET", "/api/fixkaro/owner/bookings", (e) => {
+  if (e.auth.getString("role") !== "owner") throw new ForbiddenError("Sirf Owner ke liye.");
+  const rows = e.app.findRecordsByFilter("bookings", "id != ''", "-created", 300, 0);
+  const iso = (v) => v.replace(" ", "T");
+  return e.json(200, rows.map((b) => ({
+    id: b.id, bookingCode: b.getString("bookingCode"), categoryId: b.getString("categoryId"), serviceId: b.getString("serviceId"),
+    scheduledAt: iso(b.getString("scheduledAt")), created: iso(b.getString("created")), status: b.getString("status"), amountPaise: b.getInt("agreedAmountPaise"),
+    contactName: b.getString("contactName"), contactPhone: b.getString("contactPhone"), addressText: b.getString("addressText"), customerIssue: b.getString("customerIssue"),
+    mechanicName: b.getString("mechanicName"), mechanicPhone: b.getString("mechanicPhone"), cancellationReason: b.getString("cancellationReason"),
+  })));
+}, $apis.requireAuth("users"));
+
+routerAdd("GET", "/api/fixkaro/owner/mechanics", (e) => {
+  if (e.auth.getString("role") !== "owner") throw new ForbiddenError("Sirf Owner ke liye.");
+  const rows = e.app.findRecordsByFilter("mechanic_profiles", "approvalStatus = 'approved'", "fullName", 300, 0);
+  return e.json(200, rows.map((p) => ({ id: p.getString("user"), name: p.getString("fullName"), phone: p.getString("phone") })));
+}, $apis.requireAuth("users"));
+
+routerAdd("POST", "/api/fixkaro/owner/bookings/{id}", (e) => {
+  if (e.auth.getString("role") !== "owner") throw new ForbiddenError("Sirf Owner ke liye.");
+  const body = e.requestInfo().body || {};
+  const str = (v, max) => String(v === undefined || v === null ? "" : v).trim().slice(0, max);
+  let b;
+  try { b = e.app.findRecordById("bookings", e.request.pathValue("id")); } catch (_) { throw new NotFoundError("Booking nahi mili."); }
+  if (["completed", "cancelled"].indexOf(b.getString("status")) >= 0) throw new BadRequestError("Yeh booking band ho chuki hai, ab badli nahi ja sakti.");
+  const action = str(body.action, 20), now = new Date().toISOString();
+
+  if (action === "assign") {
+    let name = str(body.mechanicName, 120), phone = str(body.mechanicPhone, 30).replace(/[\s().-]/g, "");
+    const mechanicId = str(body.mechanicId, 40);
+    if (mechanicId) {
+      const p = e.app.findRecordsByFilter("mechanic_profiles", "user = {:u} && approvalStatus = 'approved'", "", 1, 0, { u: mechanicId });
+      if (!p.length) throw new BadRequestError("Yeh mechanic approved nahi hai.");
+      name = p[0].getString("fullName"); phone = p[0].getString("phone");
+    } else {
+      if (/^0?[6-9][0-9]{9}$/.test(phone) || /^\+?91[6-9][0-9]{9}$/.test(phone)) phone = "+91" + phone.slice(-10);
+      else throw new BadRequestError("Mechanic ka sahi 10-digit mobile number bharein.");
+    }
+    if (!name) throw new BadRequestError("Mechanic ka naam bharein.");
+    b.set("mechanic", mechanicId); b.set("mechanicName", name); b.set("mechanicPhone", phone);
+    b.set("status", "assigned"); b.set("assignedAt", now);
+  } else if (action === "complete") {
+    if (!b.getString("mechanicName")) throw new BadRequestError("Pehle mechanic assign karein.");
+    b.set("status", "completed"); b.set("completedAt", now);
+  } else if (action === "cancel") {
+    const reason = str(body.reason, 1000);
+    if (!reason) throw new BadRequestError("Cancel karne ka karan likhein.");
+    b.set("status", "cancelled"); b.set("cancellationReason", reason);
+  } else throw new BadRequestError("Galat action.");
+  e.app.save(b);
+  return e.json(200, { id: b.id, status: b.getString("status") });
+}, $apis.requireAuth("users"));
