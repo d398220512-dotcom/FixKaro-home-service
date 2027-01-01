@@ -9,13 +9,13 @@ type AddressForm = { line1: string; line2: string; landmark: string; city: strin
 const emptyAddress: AddressForm = { line1: '', line2: '', landmark: '', city: 'Hyderabad', district: 'Hyderabad', state: 'Telangana', pincode: '' }
 
 function normalizePhone(value: string) {
-  const digits = value.replace(/\\D/g, '')
+  const digits = value.replace(/\D/g, '')
   if (digits.length === 10) return '+91' + digits
   if (digits.length >= 11 && digits.length <= 15) return '+' + digits
   throw new Error('Enter a valid mobile number with country code.')
 }
 function phoneLoginEmail(phone: string) {
-  return 'phone-' + phone.replace(/\\D/g, '') + '@accounts.fixkaro.store'
+  return 'phone-' + phone.replace(/\D/g, '') + '@accounts.fixkaro.store'
 }
 
 export default function Dashboard({ role, onClose, onAuthenticated }: { role: Role; onClose: () => void; onAuthenticated?: (role: 'customer' | 'mechanic') => void }) {
@@ -43,6 +43,11 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
     const result = await pb.send<CustomerProfile>('/api/fixkaro/customer/profile/ensure', { method: 'POST' })
     const fullName = profile?.fullName || result.fullName || String(pb.authStore.record?.name || '')
     const phone = profile?.phone || result.phone || String(pb.authStore.record?.phone || '')
+    const savedAddresses = await pb.collection('customer_addresses').getFullList({ filter: `customer = "${pb.authStore.record?.id}"`, perPage: 1 })
+    if (savedAddresses.length) {
+      onAuthenticated?.('customer')
+      return
+    }
     setProfileName(fullName)
     setProfilePhone(phone)
     setNotice('')
@@ -109,7 +114,15 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
             throw error
           }
         }
-        await pb.collection('users').authWithPassword(email, password)
+        if (mode === 'login') {
+          try {
+            await pb.collection('users').authWithPassword(identity.trim(), password)
+          } catch {
+            await pb.collection('users').authWithPassword(email, password)
+          }
+        } else {
+          await pb.collection('users').authWithPassword(email, password)
+        }
         const user = pb.authStore.record as { role?: string; name?: string; phone?: string } | null
         if (user?.role !== 'customer') {
           pb.authStore.clear()
@@ -188,7 +201,7 @@ export default function Dashboard({ role, onClose, onAuthenticated }: { role: Ro
       <label style={labelStyle}>City<input required value={address.city} onChange={e=>setAddress(v=>({...v,city:e.target.value}))} style={field}/></label>
       <label style={labelStyle}>District<input value={address.district} onChange={e=>setAddress(v=>({...v,district:e.target.value}))} style={field}/></label>
       <label style={labelStyle}>State<input required value={address.state} onChange={e=>setAddress(v=>({...v,state:e.target.value}))} style={field}/></label>
-      <label style={labelStyle}>PIN Code<input required inputMode="numeric" maxLength={6} value={address.pincode} onChange={e=>setAddress(v=>({...v,pincode:e.target.value.replace(/\\D/g,'').slice(0,6)}))} style={field}/></label>
+      <label style={labelStyle}>PIN Code<input required inputMode="numeric" maxLength={6} value={address.pincode} onChange={e=>setAddress(v=>({...v,pincode:e.target.value.replace(/\D/g,'').slice(0,6)}))} style={field}/></label>
       <button type="submit" disabled={busy} style={primaryButton}>{busy?'Saving profile…':'Save profile & continue'} <ArrowRight size={17}/></button>
     </form>
   </div>
