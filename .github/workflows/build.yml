@@ -1,7 +1,7 @@
 name: FixKaro frontend build
 on:
   push:
-    branches: [main, fix/google-auth-review]
+    branches: [main, fix/google-auth-review, fix/customer-auth-final]
   pull_request:
     branches: [main]
   workflow_dispatch:
