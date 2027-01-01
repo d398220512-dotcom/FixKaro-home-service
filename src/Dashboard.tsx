@@ -98,7 +98,7 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
         return
       }
       if (mode === 'signup') {
-        const record = await pocketbase.collection('users').create({
+        await pocketbase.collection('users').create({
           email: identity.trim().toLowerCase(),
           password,
           passwordConfirm: confirmPassword,
