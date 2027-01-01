@@ -21,6 +21,7 @@ export type BookingSummary = {
   mechanicName?: string
   mechanicPhone?: string
   cancellationReason?: string
+  visitPin?: string
   paymentStatus: string
 }
 
@@ -45,6 +46,12 @@ export async function createCustomerBooking(input: {
 export async function loadMyCustomerBookings() {
   const { client } = requireRole('customer')
   return client.send<BookingSummary[]>('/api/fixkaro/bookings/mine', { method: 'GET' })
+}
+
+/** Allowed until the partner has arrived. The server decides. */
+export async function cancelCustomerBooking(bookingId: string, reason: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ id: string; status: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST', body: { reason } })
 }
 
 export async function confirmCashPayment(bookingId: string, amountPaise: number) {

@@ -19,7 +19,7 @@ import './PartnerPortal.css'
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
 const statusText: Record<string, string> = { assigned: 'Nayi job', accepted: 'Accept ki', on_the_way: 'Raste mein', arrived: 'Pahunch gaye', work_started: 'Kaam chalu', completed: 'Poori', cancelled: 'Cancelled' }
-const nextStep: Record<string, { action: JobAction; label: string }> = { assigned: { action: 'accept', label: 'Accept karein' }, accepted: { action: 'travel', label: 'Raste mein hoon' }, on_the_way: { action: 'start', label: 'Kaam shuru' }, work_started: { action: 'complete', label: 'Kaam poora' } }
+const nextStep: Record<string, { action: JobAction; label: string }> = { assigned: { action: 'accept', label: 'Accept karein' }, accepted: { action: 'travel', label: 'Raste mein hoon' }, on_the_way: { action: 'arrive', label: 'Customer ke ghar pahunch gaya' }, arrived: { action: 'start', label: 'Kaam shuru karein' }, work_started: { action: 'complete', label: 'Kaam poora' } }
 
 function Login({ onDone, flash }: { onDone: () => void; flash: (t: string) => void }) {
   const [email, setEmail] = useState('')
@@ -79,23 +79,26 @@ function Application({ current, signedIn, onDone, flash }: { current: PartnerRec
   </form>
 }
 
-function JobCard({ job: j, info, onAct }: { job: PartnerJob; info: PaymentInfo | null; onAct: (j: PartnerJob, a: JobAction, reason?: string, payment?: string) => Promise<void> }) {
+function JobCard({ job: j, info, onAct }: { job: PartnerJob; info: PaymentInfo | null; onAct: (j: PartnerJob, a: JobAction, reason?: string, payment?: string, pin?: string) => Promise<void> }) {
+  const [pin, setPin] = useState('')
   const [pay, setPay] = useState<PayMethod | ''>('')
   const [declining, setDeclining] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const step = nextStep[j.status]
-  const run = async (action: JobAction, why = '', payment = '') => { setBusy(true); await onAct(j, action, why, payment); setBusy(false); setDeclining(false); setConfirming(false) }
+  const run = async (action: JobAction, why = '', payment = '', code = '') => { setBusy(true); await onAct(j, action, why, payment, code); setPin(''); setBusy(false); setDeclining(false); setConfirming(false) }
   return <article className="slip"><div className="slip-main"><span className={'op-status op-' + (j.status === 'completed' || j.status === 'cancelled' ? j.status : j.status === 'assigned' ? 'requested' : 'assigned')}>{statusText[j.status] ?? j.status}</span><h3>{j.serviceId}</h3>
     <p className="pp-line"><Clock3 size={16} /> {when(j.scheduledAt)}</p><p className="pp-line"><MapPin size={16} /> {j.addressText || j.area}</p>{j.customerIssue && <p>Problem: {j.customerIssue}</p>}
     {j.status === 'assigned' && <p>Poora pata aur customer ka number Accept ke baad dikhega.</p>}
     {j.contactPhone && <div className="d-row"><span className="pp-name">{j.contactName}</span><a href={'tel:' + j.contactPhone}><Phone size={16} /> Call</a><a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(j.addressText)} target="_blank" rel="noreferrer"><MapPin size={16} /> Map</a></div>}
-    {step && !confirming && <div className="d-row"><button className="d-primary" disabled={busy} onClick={() => step.action === 'complete' ? setConfirming(true) : void run(step.action)}>{busy ? 'Please wait…' : step.label}</button>{j.status === 'assigned' && <button className="d-danger" disabled={busy} onClick={() => setDeclining(!declining)}>Nahi kar sakta</button>}</div>}
+    {j.status === 'arrived' && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('start', '', '', pin) }}><label>Customer se PIN poochkar likhein<input className="pin-box" required inputMode="numeric" autoComplete="off" pattern="[0-9]{4}" title="4 ank ka PIN" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="0000" /></label><p>PIN customer ke FixKaro account mein Bookings ke andar dikh raha hai.</p><button className="d-primary" disabled={busy || pin.length !== 4}>{busy ? 'Please wait…' : step.label}</button></form>}
+    {step && j.status !== 'arrived' && !confirming && <div className="d-row"><button className="d-primary" disabled={busy} onClick={() => step.action === 'complete' ? setConfirming(true) : void run(step.action)}>{busy ? 'Please wait…' : step.label}</button>{j.status === 'assigned' && <button className="d-danger" disabled={busy} onClick={() => setDeclining(!declining)}>Nahi kar sakta</button>}</div>}
     {confirming && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('complete', '', pay) }}><fieldset><legend>Customer ne {rupees(j.amountPaise)} kaise diye?</legend><div className="mo-pay">
       <label><input type="radio" required name={'pay-' + j.id} checked={pay === 'cash'} onChange={() => setPay('cash')} /><span>Cash mujhe mila{j.sharePaise !== undefined && <small>{rupees(j.sharePaise)} aapke. {rupees(j.amountPaise - j.sharePaise)} FixKaro ko dene honge.</small>}</span></label>
-      {info?.upiId && <label><input type="radio" required name={'pay-' + j.id} checked={pay === 'upi'} onChange={() => setPay('upi')} /><span>FixKaro ke UPI par diya<small>UPI ID: <span className="mo-id">{info.upiId}</span>{j.sharePaise !== undefined && <>. Owner ki jaanch ke baad {rupees(j.sharePaise)} aapke hisaab mein judenge.</>}</small></span></label>}
-    </div></fieldset>{pay === 'upi' && info && <div className="mo-scan"><QrCode text={upiLink(info, j.amountPaise, j.bookingCode)} label="Customer ke payment ka QR code" /><div><p><b>Customer ko yeh QR dikhayein</b></p><p>Scan karte hi {rupees(j.amountPaise)} apne aap bhar jaayega. Payment hone ke baad hi neeche ka button dabayein.</p></div></div>}<p>Iske baad job band ho jaayegi.</p><div className="d-row"><button className="d-primary" disabled={busy}>Haan, kaam poora</button><button type="button" onClick={() => setConfirming(false)}>Abhi nahi</button></div></form>}
+      {info?.upiId && <label><input type="radio" required name={'pay-' + j.id} checked={pay === 'upi'} onChange={() => setPay('upi')} /><span>Online diya (FixKaro ka scanner)<small>UPI ID: <span className="mo-id">{info.upiId}</span>{j.sharePaise !== undefined && <>. Owner ki jaanch ke baad {rupees(j.sharePaise)} aapke hisaab mein judenge.</>}</small></span></label>}
+      {info && !info.upiId && <p>Online payment ka scanner abhi chalu nahi hai. FixKaro ne UPI ID nahi jodi hai.</p>}
+    </div></fieldset>{pay === 'upi' && info && <div className="mo-scan"><QrCode text={upiLink(info, j.amountPaise, j.bookingCode)} label="Customer ke payment ka QR code" /><div><p><b>Customer ko FixKaro ka yeh QR dikhayein</b></p><p>Scan karte hi {rupees(j.amountPaise)} apne aap bhar jaayega. Payment hone ke baad hi neeche ka button dabayein.</p></div></div>}<p>Iske baad job band ho jaayegi.</p><div className="d-row"><button className="d-primary" disabled={busy}>Haan, kaam poora</button><button type="button" onClick={() => setConfirming(false)}>Abhi nahi</button></div></form>}
     {j.sharePaise !== undefined && j.status !== 'cancelled' && !confirming && <p>Aapka hissa: <b>{rupees(j.sharePaise)}</b>{j.status === 'completed' && (j.paymentStatus === 'paid' ? (j.paymentMethod === 'upi' ? ' · UPI mil gaya' : ' · Cash mila') : j.paymentStatus === 'pending' ? ' · UPI ki jaanch baaki' : ' · Payment darj hona baaki')}</p>}
     {declining && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('decline', reason) }}><label>Karan likhein<input required maxLength={300} value={reason} onChange={e => setReason(e.target.value)} /></label><button className="d-danger" disabled={busy}>Job wapas karein</button></form>}
   </div><div className="slip-stub"><span>{j.bookingCode}</span><b>₹{(j.amountPaise / 100).toLocaleString('en-IN')}</b></div></article>
@@ -109,8 +112,8 @@ function Jobs({ flash }: { flash: (t: string) => void }) {
   const load = useCallback(async () => { try { setJobs(await loadJobs()) } catch (e) { flash(partnerError(e)); setJobs(old => old ?? []) } }, [flash])
   useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 60000); return () => window.clearInterval(timer) }, [load])
   const group = (j: PartnerJob) => j.status === 'assigned' ? 'new' : j.status === 'completed' || j.status === 'cancelled' ? 'done' : 'active'
-  const act = async (j: PartnerJob, action: JobAction, reason = '', payment = '') => {
-    try { await updateJob(j.id, action, reason, payment); flash(action === 'decline' ? 'Job wapas kar di. Owner ko bata diya jaayega.' : action === 'complete' ? 'Bahut badhiya! Kaam poora darj ho gaya. Hisaab Kamai mein dekhein.' : 'Status badal gaya.'); if (action === 'accept') setTab('active'); if (action === 'complete') setTab('done') } catch (e) { flash(partnerError(e)) }
+  const act = async (j: PartnerJob, action: JobAction, reason = '', payment = '', pin = '') => {
+    try { await updateJob(j.id, action, reason, payment, pin); flash(action === 'decline' ? 'Job wapas kar di. Owner ko bata diya jaayega.' : action === 'complete' ? 'Bahut badhiya! Kaam poora darj ho gaya. Hisaab Kamai mein dekhein.' : action === 'arrive' ? 'Ab customer se PIN poochkar neeche likhein.' : action === 'start' ? 'PIN sahi hai. Kaam shuru karein.' : 'Status badal gaya.'); if (action === 'accept') setTab('active'); if (action === 'complete') setTab('done') } catch (e) { flash(partnerError(e)) }
     await load()
   }
   if (!jobs) return <p className="d-empty">Jobs load ho rahi hain…</p>

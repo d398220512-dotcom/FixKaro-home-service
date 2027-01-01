@@ -69,8 +69,9 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
       <div><dt>Customer</dt><dd>{b.contactName} · {b.contactPhone}</dd></div><div><dt>Mechanic</dt><dd>{b.mechanicName ? `${b.mechanicName} · ${b.mechanicPhone}` : 'Abhi nahi'}</dd></div>
       <div className="op-wide"><dt>Pata</dt><dd>{b.addressText}</dd></div>
       {b.declineNote && b.status === 'requested' && <div className="op-wide"><dt>Partner ne mana kiya</dt><dd>{b.declineNote}</dd></div>}
+      {b.visitPin && <div className="op-wide"><dt>Kaam shuru karne ka PIN</dt><dd><b>{b.visitPin}</b>. Customer ko app mein PIN na dikhe to unhe phone par batayein.</dd></div>}
       {b.customerIssue && <div className="op-wide"><dt>Problem</dt><dd>{b.customerIssue}</dd></div>}
-      {b.cancellationReason && <div className="op-wide"><dt>Cancel ka karan</dt><dd>{b.cancellationReason}</dd></div>}
+      {b.cancellationReason && <div className="op-wide"><dt>{b.cancelledBy === 'customer' ? 'Customer ne cancel kiya' : 'Cancel ka karan'}</dt><dd>{b.cancellationReason}</dd></div>}
     </dl>
     <div className="op-actions">
       <a href={'tel:' + b.contactPhone}><Phone size={15} /> Call</a>

@@ -8,8 +8,9 @@ import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
 import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
-import { createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
+import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, type BookingSummary } from './services/bookings'
 import { useCatalog } from './services/catalog'
+import { showPhone, useHome, whatsappLink } from './services/home'
 import { isCustomerSignedIn, loadCustomerProfile, saveCustomerProfile } from './services/customerAuth'
 import './dashboards.css'
 import './money.css'
@@ -22,20 +23,39 @@ const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle:
 const text = (e: unknown, fallback: string) => e instanceof Error && e.message ? e.message : fallback
 const isOpen = (b: BookingSummary) => b.status !== 'completed' && b.status !== 'cancelled'
 
+const canCancel = ['requested', 'assigned', 'accepted', 'on_the_way']
+const cancelReasons = ['Ab zaroorat nahi hai', 'Samay theek nahi hai', 'Galat service book ho gayi', 'Kaam kahin aur se karwa liya', 'Partner late hai', 'Koi aur karan']
+
+function CancelForm({ booking: b, onCancel, onBack }: { booking: BookingSummary; onCancel: (b: BookingSummary, reason: string) => Promise<void>; onBack: () => void }) {
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <form className="op-form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onCancel(b, reason); setBusy(false) }}>
+    <label>Cancel karne ka karan<select required value={reason} onChange={e => setReason(e.target.value)}><option value="">Karan chunein</option>{cancelReasons.map(r => <option key={r}>{r}</option>)}</select></label>
+    <p>Cancel hone ke baad yeh booking wapas chalu nahi hogi. Nayi booking karni padegi.</p>
+    <div className="d-row"><button className="d-danger" disabled={busy}>{busy ? 'Cancel ho rahi hai…' : 'Haan, booking cancel karein'}</button><button type="button" onClick={onBack}>Nahi, rehne dein</button></div>
+  </form>
+}
+
 /** A booking drawn as the job slip a technician would carry: details on top, number on the stub. */
-function JobSlip({ booking: b, info }: { booking: BookingSummary; info: PaymentInfo | null }) {
+function JobSlip({ booking: b, info, whatsapp, onCancel }: { booking: BookingSummary; info: PaymentInfo | null; whatsapp: string; onCancel: (b: BookingSummary, reason: string) => Promise<void> }) {
+  const [cancelling, setCancelling] = useState(false)
   const owing = b.paymentStatus === 'unpaid' && (b.status === 'work_started' || b.status === 'completed')
   const step = b.status === 'completed' ? 4 : b.status === 'work_started' ? 3 : b.status === 'requested' ? 1 : 2
   return <article className={'slip' + (b.status === 'cancelled' ? ' slip-off' : '')}>
     <div className="slip-main">
       <h3>{b.serviceId}</h3><p>{when(b.scheduledAt)}</p>
       {b.addressText && <p className="slip-address">{b.addressText}</p>}
-      {b.mechanicName && b.status !== 'cancelled' && <p className="slip-mechanic"><span>Mechanic: <b>{b.mechanicName}</b></span>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={15} /> Call</a>}</p>}
+      {b.mechanicName && b.status !== 'cancelled' && <div className="slip-partner"><div><small>Aapke service partner</small><b>{b.mechanicName}</b>{b.mechanicPhone && isOpen(b) && <span>{showPhone(b.mechanicPhone)}</span>}</div>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={17} /> Call karein</a>}</div>}
+      {b.status === 'requested' && <p>Partner tay hote hi unka naam aur mobile number yahan dikhega.</p>}
+      {b.status === 'arrived' && b.visitPin && <div className="slip-pin" role="status"><p><b>Partner aapke ghar pahunch gaye hain.</b> Unhe yeh PIN batayein, tabhi kaam shuru hoga.</p><strong aria-label={'PIN ' + b.visitPin.split('').join(' ')}>{b.visitPin}</strong><p>PIN phone par kisi ko na batayein. Sirf saamne khade partner ko batayein.</p></div>}
       {b.status === 'cancelled' ? <p className="slip-cancelled">Cancelled{b.cancellationReason ? ': ' + b.cancellationReason : ''}</p>
-        : <ol className="slip-steps">{['Request mili', b.status === 'on_the_way' ? 'Raste mein' : 'Mechanic tay', 'Kaam chalu', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
+        : <ol className="slip-steps">{['Request mili', b.status === 'on_the_way' ? 'Raste mein' : b.status === 'arrived' ? 'Pahunch gaye' : 'Partner tay', 'Kaam chalu', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
       {b.status === 'completed' && b.paymentStatus === 'paid' && <p className="slip-paid">Payment mil gaya. Dhanyavaad!</p>}
       {b.paymentStatus === 'pending' && <p>UPI payment ki jaanch ho rahi hai.</p>}
-      {owing && <div className="slip-pay"><p><b>Payment baaki: {rupees(b.amountPaise / 100)}</b></p>{info?.upiId ? <><a href={upiLink(info, b.amountPaise, b.bookingCode)}>UPI se dein</a><p>UPI ID: <b className="mo-id">{info.upiId}</b>. Cash dena ho to mechanic ko dein.</p></> : <p>Kaam dekhkar mechanic ko cash dein.</p>}</div>}
+      {owing && <div className="slip-pay"><p><b>Payment baaki: {rupees(b.amountPaise / 100)}</b></p>{info?.upiId ? <><a href={upiLink(info, b.amountPaise, b.bookingCode)}>UPI se dein</a><p>UPI ID: <b className="mo-id">{info.upiId}</b>. Ya partner ke phone par FixKaro ka QR scan karein. Cash dena ho to partner ko dein.</p></> : <p>Kaam dekhkar partner ko cash dein.</p>}</div>}
+      {canCancel.includes(b.status) && !cancelling && <div className="d-row"><button className="d-danger" onClick={() => setCancelling(true)}>Booking cancel karein</button></div>}
+      {canCancel.includes(b.status) && cancelling && <CancelForm booking={b} onCancel={onCancel} onBack={() => setCancelling(false)} />}
+      {(b.status === 'arrived' || b.status === 'work_started') && <p>Koi dikkat hai? <a href={whatsappLink(whatsapp, `Hello FixKaro, booking ${b.bookingCode} mein madad chahiye.`)} target="_blank" rel="noreferrer">FixKaro ko WhatsApp karein</a></p>}
     </div>
     <div className="slip-stub"><span>{b.bookingCode}</span><b>{rupees(b.amountPaise / 100)}</b></div>
   </article>
@@ -43,6 +63,7 @@ function JobSlip({ booking: b, info }: { booking: BookingSummary; info: PaymentI
 
 export default function CustomerDashboard({ onClose, onSignOut, initialChoice, initialTab = 'home', initialCity = '' }: { onClose: () => void; onSignOut: () => void; initialChoice?: Choice | null; initialTab?: Tab; initialCity?: string }) {
   const { catalog, loading } = useCatalog()
+  const { home } = useHome()
   const [tab, setTab] = useState<Tab>(initialChoice ? 'book' : initialTab)
   const [choice, setChoice] = useState<Choice | null>(initialChoice ?? null)
   const [category, setCategory] = useState(initialChoice?.category ?? '')
@@ -72,6 +93,15 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
     loadPaymentInfo().then(setInfo).catch(() => setInfo(null))
     loadCustomerProfile().then(p => { setName(p?.fullName ?? ''); setPhone(p?.phone ?? ''); setSavedPhone(p?.phone ?? '') }).catch(() => setNotice('Profile load nahi ho paya. Dobara login karke dekhein.'))
   }, [signedIn, refresh])
+  // The PIN appears when the partner arrives, so an open booking is checked often. A failed check keeps what is on screen.
+  const watching = signedIn && bookings.some(isOpen)
+  useEffect(() => {
+    if (!watching) return
+    const check = () => { if (!document.hidden) loadMyCustomerBookings().then(setBookings).catch(() => {}) }
+    const timer = window.setInterval(check, 15000)
+    document.addEventListener('visibilitychange', check)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [watching])
   useEffect(() => {
     const before = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -94,8 +124,12 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
       const saved = await createCustomerBooking({ categoryId: choice.category, serviceId: choice.service, scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
       setChoice(null); setIssue(''); setDate(''); setTab('bookings')
       await refresh()
-      setNotice('Booking request save ho gayi. Booking number: ' + saved.bookingCode + '. Mechanic tay hote hi yahan dikhega.')
+      setNotice('Booking request save ho gayi. Booking number: ' + saved.bookingCode + '. Partner tay hote hi unka number yahan dikhega.')
     } catch (e) { setNotice(text(e, 'Booking save nahi hui. Dobara try karein.')) } finally { setBusy(false) }
+  }
+  const cancel = async (b: BookingSummary, reason: string) => {
+    try { await cancelCustomerBooking(b.id, reason); setNotice(`Booking ${b.bookingCode} cancel ho gayi.`) } catch (e) { setNotice(text(e, 'Cancel nahi hui. Dobara try karein.')) }
+    await refresh()
   }
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true)
@@ -104,7 +138,7 @@ export default function CustomerDashboard({ onClose, onSignOut, initialChoice, i
 
   const slips = (rows: BookingSummary[], empty: string) => bookingState === 'loading' ? <p className="d-empty">Bookings load ho rahi hain…</p>
     : bookingState === 'failed' ? <p className="d-empty">Aapki bookings load nahi ho payi. <button className="d-link" onClick={() => void refresh()}>Dobara try karein</button></p>
-    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} />) : <p className="d-empty">{empty}</p>
+    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} whatsapp={home.whatsapp} onCancel={cancel} />) : <p className="d-empty">{empty}</p>
 
   return <div className="dash" role="dialog" aria-modal="true" aria-label="Customer dashboard">
     <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> <Logo /></button>

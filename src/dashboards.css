@@ -30,7 +30,6 @@
 /* job slip: a tear-off stub holds the number and amount */
 .slip{display:grid;grid-template-columns:1fr 170px;margin-bottom:14px;border-radius:14px;background:radial-gradient(circle at calc(100% - 170px) 0,var(--d-bg) 9px,transparent 9.5px),radial-gradient(circle at calc(100% - 170px) 100%,var(--d-bg) 9px,transparent 9.5px),#fff}
 .slip-main{display:grid;gap:5px;min-width:0;padding:18px 20px}.slip h3{font-size:18px;font-weight:800}.slip-main p{color:var(--d-soft)}.slip-address{overflow-wrap:anywhere}
-.slip-main .slip-mechanic{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:var(--d-ink)}.slip-mechanic a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--d-act);font-weight:700}
 .slip-stub{display:grid;align-content:center;gap:4px;margin:14px 0;padding:0 18px;border-left:2px dashed #dcc9bc}.slip-stub span{color:var(--d-soft);font-size:14px;font-weight:600;white-space:nowrap}.slip-stub b{font:800 24px 'Figtree',sans-serif}
 .slip-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0;padding:0;list-style:none}.slip-steps li{padding-top:8px;border-top:4px solid #eadfd7;color:var(--d-soft);font-size:13px}.slip-steps .done{border-color:#f45a00;color:var(--d-ink);font-weight:700}
 .slip-off h3,.slip-off .slip-stub b{text-decoration:line-through;text-decoration-thickness:1px}.slip-main .slip-cancelled{color:#a3271d;font-weight:600}
@@ -54,3 +53,7 @@
 @media(prefers-reduced-motion:no-preference){.d-cat,.d-service{transition:box-shadow .2s}}
 .oc-head .oc-hidden{color:#a3271d;font-weight:700}
 .dash .oc-wide .oc-photo{width:min(100%,460px)}.oc-wide .oc-photo .cp-photo{aspect-ratio:2/1}
+
+.slip-partner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:12px 14px;border:1px solid var(--d-line);border-radius:10px}.slip-partner div{display:grid;gap:2px}.slip-partner small{color:var(--d-soft);font-size:14px}.slip-partner span{font-variant-numeric:tabular-nums}.slip-partner a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#1d6a3b;color:#fff;font-weight:700;text-decoration:none}
+.slip-pin{display:grid;gap:8px;margin-top:10px;padding:16px;border:2px solid #f45a00;border-radius:12px;background:#fdf1e9}.slip-main .slip-pin p{color:var(--d-ink)}.slip-pin strong{font-size:44px;line-height:1.1;letter-spacing:.22em;font-variant-numeric:tabular-nums}
+.dash .pin-box{max-width:200px;font-size:30px;font-weight:700;letter-spacing:.3em;font-variant-numeric:tabular-nums}.slip-main p a{color:var(--d-act);font-weight:700}
