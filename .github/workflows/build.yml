@@ -17,3 +17,5 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Check PocketBase hook and migration JavaScript syntax
+        run: for file in pb_hooks/*.pb.js pb_migrations/*.js; do node --check "$file"; done
