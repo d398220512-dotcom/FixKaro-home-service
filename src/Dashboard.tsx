@@ -47,14 +47,81 @@ export default function Dashboard({ role, onClose }: { role: Role; onClose: () =
   }
 
   const isCustomer = activeRole === 'customer'
-  const submit = (event: React.FormEvent) => {
+  const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     setNotice('')
+    if (!pocketbase) {
+      setNotice('PocketBase connection configured nahi hai. Please contact support.')
+      return
+    }
     if (mode === 'signup' && password !== confirmPassword) {
       setNotice('Password aur Confirm Password match nahi karte.')
       return
     }
-    setNotice('Login / Sign Up screen ready hai. Account authentication next step mein connect hoga. Abhi koi dashboard bina verified login ke nahi khulega.')
+    if (mode === 'signup' && password.length < 8) {
+      setNotice('Password kam se kam 8 characters ka hona chahiye.')
+      return
+    }
+    try {
+      if (isCustomer) {
+        const phone = identity.replace(/[\\s()-]/g, '')
+        if (!/^\\+?[1-9]\\d{9,14}$/.test(phone)) {
+          setNotice('Sahi mobile number enter karein, country code ke saath.')
+          return
+        }
+        if (mode === 'signup') {
+          const username = phone.replace(/^\\+/, '')
+          const record = await pocketbase.collection('users').create({
+            username,
+            password,
+            passwordConfirm: confirmPassword,
+            name: name.trim(),
+            role: 'customer',
+          })
+          await pocketbase.collection('users').authWithPassword(username, password)
+          await pocketbase.collection('customer_profiles').create({
+            user: record.id,
+            fullName: name.trim(),
+            phone,
+          })
+          setNotice('Account ban gaya. Ab apna profile aur address complete karein.')
+        } else {
+          const username = phone.replace(/^\\+/, '')
+          const auth = await pocketbase.collection('users').authWithPassword(username, password)
+          if (auth.record.role !== 'customer') {
+            pocketbase.authStore.clear()
+            throw new Error('Yeh account Customer account nahi hai. Sahi portal select karein.')
+          }
+          setNotice('Login successful.')
+        }
+        onClose()
+        return
+      }
+      if (mode === 'signup') {
+        const record = await pocketbase.collection('users').create({
+          email: identity.trim().toLowerCase(),
+          password,
+          passwordConfirm: confirmPassword,
+          name: name.trim(),
+          role: 'mechanic',
+        })
+        await pocketbase.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
+        setNotice('Account request submitted. Owner approval ke baad Service Partner access milega.')
+      } else {
+        const auth = await pocketbase.collection('users').authWithPassword(identity.trim().toLowerCase(), password)
+        if (auth.record.role !== 'mechanic') {
+          pocketbase.authStore.clear()
+          throw new Error('Yeh account Service Partner account nahi hai.')
+        }
+        setNotice('Login successful.')
+      }
+      onClose()
+    } catch (error) {
+      const message = error && typeof error === 'object' && 'response' in error
+        ? JSON.stringify((error as { response?: unknown }).response)
+        : error instanceof Error ? error.message : 'Authentication failed.'
+      setNotice(message || 'Authentication failed. Details check karke dobara try karein.')
+    }
   }
 
   return <div className="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title" style={{ position:'relative', width:'min(520px, 94vw)', maxHeight:'92vh', overflowY:'auto', background:'#fff', color:'#252a31', borderRadius:22, padding:24, boxSizing:'border-box', boxShadow:'0 24px 80px rgba(28,35,45,.22)' }}>
