@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { pocketbase } from './lib/pocketbase'
+import { requestEmailOtp, verifyEmailOtp } from './services/auth'
 import MechanicDashboard from './MechanicDashboard'
 import MechanicOnboarding from './MechanicOnboarding'
 import { ArrowLeft, ShieldCheck, Wrench } from 'lucide-react'
@@ -18,7 +19,7 @@ export default function MechanicPortal() {
 
   const checkSession = async () => {
     if (!pocketbase) {
-      setNotice('Mechanic portal is not connected to PocketBase yet. Please contact FixKaro support.')
+      setNotice('Service Partner portal is not connected to PocketBase yet. Please contact FixKaro support.')
       setState('signed-out')
       return
     }
@@ -29,7 +30,7 @@ export default function MechanicPortal() {
     }
     if (user.role !== 'mechanic') {
       pocketbase.authStore.clear()
-      setNotice('This account does not have mechanic access.')
+      setNotice('This account does not have Service Partner access.')
       setState('signed-out')
       return
     }
@@ -59,10 +60,10 @@ export default function MechanicPortal() {
     }
     setBusy(true)
     try {
-      const result = await pocketbase.collection('users').requestOTP(email.trim().toLowerCase())
-      setOtpId(result.otpId)
+      await requestEmailOtp({ email, purpose: 'login', role: 'mechanic' })
+      setOtpId('email-otp-requested')
       setOtp('')
-      setNotice('If this email belongs to a FixKaro mechanic account, a one-time code has been sent. Check your inbox and spam folder.')
+      setNotice('If this email belongs to a registered FixKaro Service Partner, a one-time code has been sent. Check your inbox and spam folder.')
     } catch {
       setNotice('Could not request an email code. Please try again later.')
     } finally {
@@ -73,14 +74,14 @@ export default function MechanicPortal() {
   const verifyCode = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setNotice('')
-    if (!pocketbase || !otpId) return
+    if (!pocketbase || otpId !== 'email-otp-requested') return
     if (!/^\d{6}$/.test(otp)) {
       setNotice('Enter the 6-digit code sent to your email.')
       return
     }
     setBusy(true)
     try {
-      await pocketbase.collection('users').authWithOTP(otpId, otp)
+      await verifyEmailOtp({ email, otp, purpose: 'login', role: 'mechanic' })
       setOtpId('')
       setOtp('')
       await checkSession()
@@ -101,17 +102,17 @@ export default function MechanicPortal() {
     setState('signed-out')
   }
 
-  if (state === 'checking') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><Wrench /></span><h1>FixKaro Mechanic</h1><p>Checking your secure session…</p></div></div>
+  if (state === 'checking') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><Wrench /></span><h1>FixKaro Service Partner</h1><p>Checking your secure session…</p></div></div>
   if (state === 'approved') return <MechanicDashboard onClose={logout} />
-  if (state === 'pending') return <div className="mechanic-auth-page"><main className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">MECHANIC REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your account is waiting for Owner approval. Complete your profile and upload Aadhaar Card or PAN Card. You will receive job access only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></main></div>
-  if (state === 'blocked') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">MECHANIC ACCOUNT</span><h1>Access unavailable</h1><p>Your mechanic profile is not approved for job access. Please contact FixKaro support.</p>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></div></div>
+  if (state === 'pending') return <div className="mechanic-auth-page"><main className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">SERVICE PARTNER REGISTRATION</span><h1>Complete your profile & KYC</h1><p>Your account is waiting for Owner approval. Complete your profile and upload Aadhaar Card or PAN Card. You will receive job access only after approval.</p><div className="workspace-tabs"><button className={pendingSection==='Profile'?'active':''} onClick={()=>setPendingSection('Profile')}>Profile</button><button className={pendingSection==='Documents'?'active':''} onClick={()=>setPendingSection('Documents')}>Aadhaar / PAN</button></div><MechanicOnboarding section={pendingSection}/>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></main></div>
+  if (state === 'blocked') return <div className="mechanic-auth-page"><div className="mechanic-auth-card"><span className="mechanic-auth-mark"><ShieldCheck /></span><span className="mechanic-auth-kicker">SERVICE PARTNER ACCOUNT</span><h1>Access unavailable</h1><p>Your mechanic profile is not approved for job access. Please contact FixKaro support.</p>{notice && <p className="mechanic-auth-notice">{notice}</p>}<button className="mechanic-auth-button" onClick={logout}>Sign out</button></div></div>
 
   return <div className="mechanic-auth-page">
     <a className="mechanic-auth-back" href="/"><ArrowLeft size={17} /> Back to FixKaro</a>
     <main className="mechanic-auth-card">
       <span className="mechanic-auth-mark"><Wrench /></span>
       <span className="mechanic-auth-kicker">SERVICE PARTNER WORKSPACE</span>
-      <h1>Mechanic Login</h1>
+      <h1>Service Partner Login</h1>
       <p>Sign in to manage your assigned jobs, availability and earnings.</p>
       {!otpId ? <form onSubmit={requestCode}>
         <label>Registered email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
@@ -124,8 +125,8 @@ export default function MechanicPortal() {
         <button className="mechanic-auth-button" type="submit" disabled={busy}>{busy ? 'Verifying…' : 'Verify code & sign in'}</button>
         <button className="text-link" type="button" onClick={() => { setOtpId(''); setOtp(''); setNotice('') }}>Change email / request a new code</button>
       </form>}
-      <div className="mechanic-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved mechanic accounts can access customer jobs.</span></div>
-      <p className="mechanic-auth-help">New mechanic registration is opened by FixKaro Owner after identity verification. Use your registered email to receive a login code.</p>
+      <div className="mechanic-auth-security"><ShieldCheck size={17}/><span>Only Owner-approved Service Partner accounts can access customer jobs.</span></div>
+      <p className="mechanic-auth-help">New Service Partner registration is opened by FixKaro Owner after identity verification. Use your registered email to receive a login code.</p>
     </main>
   </div>
 }
