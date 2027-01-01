@@ -165,6 +165,10 @@ routerAdd("PATCH", "/api/fixkaro/customer/profile", (e) => {
   if (phone && !/^\\+?[0-9]{10,15}$/.test(phone)) throw new BadRequestError("Enter a valid phone number with country code.");
   const rows = e.app.findRecordsByFilter("customer_profiles", "user = {:uid}", "", 1, 0, { uid: e.auth.id });
   if (!rows.length) throw new NotFoundError("Customer profile is not provisioned. Sign in again.");
+  if (phone) {
+    const duplicates = e.app.findRecordsByFilter("customer_profiles", "phone = {:phone}", "", 10, 0, { phone: phone });
+    if (duplicates.some(row => row.id !== rows[0].id)) throw new BadRequestError("This mobile number is already linked to another FixKaro customer account.");
+  }
   const profile = rows[0];
   profile.set("fullName", fullName);
   profile.set("phone", phone);
