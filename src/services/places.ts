@@ -54,3 +54,13 @@ export function parsePlace(text: string): Place {
   const district = districtsOf(state).find(d => d === (named ? last.slice(5) : last)) ?? ''
   return { state, district, town: (named ? parts.slice(0, -1) : parts).join(', ') }
 }
+
+export type SavedAddress = { line: string; place: Place; pincode: string }
+/** Takes apart the address of an earlier booking, "45 Lake Road, Rampur, Zila Patna, Bihar - 800001". Null if it is not in that form. */
+export function parseAddress(text = ''): SavedAddress | null {
+  const m = text.match(/^([\s\S]+) - (\d{6})$/)
+  const parts = (m?.[1] ?? '').split(',').map(s => s.trim()).filter(Boolean)
+  const size = parts[parts.length - 2]?.startsWith('Zila ') ? 3 : 2
+  const place = parsePlace(parts.slice(-size).join(', ')), line = parts.slice(0, -size).join(', ')
+  return m && line && place.state && place.district && place.town ? { line, place, pincode: m[2] } : null
+}
