@@ -68,3 +68,4 @@ decor-job-01 to decor-job-118: pictures made by the Owner with Gemini (AI genera
 glass-job-01 to glass-job-100: pictures made by the Owner with Gemini (AI generated)
 cctv-job-01 to cctv-job-77: pictures made by the Owner with Gemini (AI generated)
 solar-job-01 to solar-job-80: pictures made by the Owner with Gemini (AI generated)
+lift-job-01 to lift-job-100: pictures made by the Owner with Gemini (AI generated)
