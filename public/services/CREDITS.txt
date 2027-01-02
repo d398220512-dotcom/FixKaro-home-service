@@ -1,0 +1,75 @@
+Photographs from Unsplash, cropped and resized. Unsplash License: https://unsplash.com/license
+https://unsplash.com/photos/<id>
+photo-cctv KNt4zd8HPb0
+photo-kitchen-appliance 1bQSP0_iLMc
+photo-geyser VCUbsNJdZpQ
+photo-tv L9-sfN04jdk
+photo-gardening PKcTuA_CRAo
+photo-laundry NPPNHZK1U0s
+photo-cook UI0AsDyxn6Y
+photo-decor V0ESJ57J0XY
+photo-inverter 9-eTixAqB_M
+photo-ro MUOhSYEqbHo
+photo-other 9JU2CKqtw0M
+ironing Bf8ojHnEvVc
+drying ZA72fIisdwA
+stove-pots KwU5Cl0LSXs
+thali aVCyDXjU5rs
+pruning ko79z5L-too
+ac-repair 8RbiLgfqoqQ
+router hXVVNB6Qctg
+panel PkHf7BUWbtk
+electrician GXLPLG3_Vf4
+mcb 47jO5Y8nsYo
+socket lQa1ZX0R3Os
+fan ewP9wXb66SA
+doorbell R-zCLCXX2Jo
+plumber jaP5ClBdIyU
+sink-pipe c314Gh8dXAo
+sink-fix kxuz4YrLxSc
+drain DqC8-L5oNlo
+sofa 5TXz228u4eo
+surface SnKfmC1I9fU
+wall rMVjOX8nm2U
+paint-blue Cl-OpYWFFm0
+furniture nvY2UmZI_Vg
+door wkzpK41J2MU
+meter NLBJ2I0lNr4
+bulbs 1NTFSnV-KLs
+mop 2NcTLdFHpH8
+drum ykivphUagM4
+washer 5cpBWEl6y6c
+carpenter DfffcjQ106U
+switch bPOEB3sy4As
+kitchen nTqR3B3dp-Q
+fridge-kitchen MP0bgaS_d1c
+bedroom uaKbXAjtJAE
+planting CcvUxF6sFFA
+wires U3GiK1u5j24
+toilet 876NP3npUMc
+toilet-wall xXc7zUKIhRw
+basin If0Qtvh4lfs
+shower kvNXrgbmCGM
+tank Pl4FYiTW79Y
+tiles c2thq3SXJiA
+tap Vve7XkiUq_Y
+fridge ZkWMfHPNWpw
+fridge-inside AEU9UZstCfs
+microwave u--nU1njg0A
+outside ioOlenqfMqA
+fridge-job-01 to fridge-job-40: pictures made by the Owner with Gemini (AI generated)
+washer-job-01 to washer-job-60: pictures made by the Owner with Gemini (AI generated)
+electric-job-01 to electric-job-80: pictures made by the Owner with Gemini (AI generated)
+plumb-job-01 to plumb-job-100: pictures made by the Owner with Gemini (AI generated)
+wood-job-01 to wood-job-100: pictures made by the Owner with Gemini (AI generated)
+paint-job-01 to paint-job-100: pictures made by the Owner with Gemini (AI generated)
+clean-job-01 to clean-job-118: pictures made by the Owner with Gemini (AI generated)
+decor-job-01 to decor-job-118: pictures made by the Owner with Gemini (AI generated)
+glass-job-01 to glass-job-100: pictures made by the Owner with Gemini (AI generated)
+cctv-job-01 to cctv-job-77: pictures made by the Owner with Gemini (AI generated)
+solar-job-01 to solar-job-80: pictures made by the Owner with Gemini (AI generated)
+lift-job-01 to lift-job-100: pictures made by the Owner with Gemini (AI generated)
+tv-job-01 to tv-job-100: pictures made by the Owner with Gemini (AI generated)
+cooler-job-01 to cooler-job-52: pictures made by the Owner with Gemini (AI generated)
+ro-job-01 to ro-job-45: the Owner's own AI-generated pictures for RO services (made in the Owner's Canva account).
+s/: small copies of the pictures in this folder, for lists. Add one (330 px wide) for each new picture.

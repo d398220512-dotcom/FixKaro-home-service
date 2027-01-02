@@ -8,51 +8,58 @@ function requireRole(role: 'customer' | 'mechanic' | 'owner') {
   return { client: pocketbase, user }
 }
 
+export type BookedItem = { name: string; qty: number; pricePaise: number }
+
 export type BookingSummary = {
   id: string
   bookingCode: string
+  categoryId?: string
   serviceId: string
+  addressText?: string
+  /** "lat,lng" */
+  geo?: string
   scheduledAt: string
   status: string
   amountPaise: number
   mechanicId?: string | null
+  mechanicName?: string
+  mechanicPhone?: string
+  cancellationReason?: string
+  visitPin?: string
+  items?: BookedItem[]
+  rating?: number
+  review?: string
   paymentStatus: string
 }
 
+/** The server saves the address, and takes the price, name and phone from its own records. */
 export async function createCustomerBooking(input: {
-  serviceId: string
+  categoryId: string
+  items: { serviceId: string; qty: number }[]
   scheduledAt: string
   address: string
   city: string
   state: string
   pincode: string
+  geo?: string
   customerIssue?: string
 }) {
-  const { client, user } = requireRole('customer')
-  const profile = await client.collection('customer_profiles').getFirstListItem(`user = "${user.id}"`).catch(() => null)
-  const fullName = String(profile?.fullName || user.name || 'Customer')
-  const phone = String(profile?.phone || user.phone || '')
-  if (!phone) throw new Error('Verified customer phone is required before booking.')
-  const addressRecord = await client.collection('customer_addresses').create({
-    customer: user.id,
-    label: 'Booking address',
-    recipientName: fullName,
-    phone,
-    line1: input.address.trim(),
-    city: input.city.trim(),
-    state: input.state.trim(),
-    pincode: input.pincode.trim(),
-    isDefault: false,
-  })
+  const { client } = requireRole('customer')
   return client.send<{ id: string; bookingCode: string; status: string; amountPaise: number }>('/api/fixkaro/bookings/create', {
     method: 'POST',
-    body: { serviceId: input.serviceId, addressId: addressRecord.id, scheduledAt: new Date(input.scheduledAt).toISOString(), customerIssue: input.customerIssue || '' },
+    body: { ...input, scheduledAt: new Date(input.scheduledAt).toISOString(), customerIssue: input.customerIssue || '' },
   })
 }
 
 export async function loadMyCustomerBookings() {
   const { client } = requireRole('customer')
   return client.send<BookingSummary[]>('/api/fixkaro/bookings/mine', { method: 'GET' })
+}
+
+/** Allowed until the partner has arrived. The server decides. */
+export async function cancelCustomerBooking(bookingId: string, reason: string) {
+  const { client } = requireRole('customer')
+  return client.send<{ id: string; status: string }>(`/api/fixkaro/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST', body: { reason } })
 }
 
 export async function confirmCashPayment(bookingId: string, amountPaise: number) {

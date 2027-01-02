@@ -1,81 +1,229 @@
-import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, MapPin, UserRound, Home, ClipboardList, Plus, X, Search, CheckCircle2 } from 'lucide-react'
-import { serviceCatalog } from './data/serviceCatalog'
-import { loadApprovedPrices, type PersistedPrice } from './services/pricing'
-import { createCustomerBooking, loadMyCustomerBookings, confirmCashPayment, submitBookingRating, submitBookingComplaint, type BookingSummary } from './services/bookings'
-import { pocketbase } from './lib/pocketbase'
-import IndiaLocationFields from './IndiaLocationFields'
-import CustomerMechanicTracking from './CustomerMechanicTracking'
-import './CustomerDashboard.css'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ArrowLeft, Home, LocateFixed, LogOut, MapPin, Phone, ReceiptText, ShoppingCart, Star, UserRound } from 'lucide-react'
+import Banners from './Banners'
+import BookedItems from './BookedItems'
+import CatalogPhoto from './CatalogPhoto'
+import Logo from './Logo'
+import Qty from './Qty'
+import PlaceFields from './PlaceFields'
+import { findMe, mapLink } from './services/geo'
+import { parseAddress, parsePlace, townText, type Place } from './services/places'
+import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
+import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, submitBookingRating, type BookingSummary } from './services/bookings'
+import { cartItems, cartTotal, clearCategory, useCart } from './services/cart'
+import { useCatalog } from './services/catalog'
+import { showPhone, useHome, whatsappLink } from './services/home'
+import { isCustomerSignedIn, loadCustomerProfile, saveCustomerProfile } from './services/customerAuth'
+import './dashboards.css'
+import './money.css'
 
-type Booking = { id:string; service:string; subcategory:string; date:string; address:string; status:string; amountPaise?:number; paymentStatus?:string }
-export default function CustomerDashboard({onClose}:{onClose:()=>void}) {
-  const [tab,setTab]=useState('Overview')
-  const [showPolicies,setShowPolicies]=useState(false)
-  const [bookings,setBookings]=useState<Booking[]>([])
-  const [service,setService]=useState(serviceCatalog[0].name)
-  const [subcategory,setSubcategory]=useState(serviceCatalog[0].subcategories[0].name)
-  const [date,setDate]=useState('')
-  const [address,setAddress]=useState('')
-  const [area,setArea]=useState('Hyderabad')
-  const [locality,setLocality]=useState('')
-  const [stateName,setStateName]=useState('Telangana')
-  const [pincode,setPincode]=useState('')
-  const [issue,setIssue]=useState('')
-  const [query,setQuery]=useState('')
-  const [notice,setNotice]=useState('')
-  const [busy,setBusy]=useState(false)
-  const [approvedPrices,setApprovedPrices]=useState<PersistedPrice[]>([])
-  const [priceLoading,setPriceLoading]=useState(true)
-  const [ratingBooking,setRatingBooking]=useState('')
-  const [rating,setRating]=useState('5')
-  const [ratingComment,setRatingComment]=useState('')
-  const [complaintBooking,setComplaintBooking]=useState('')
-  const [complaintCategory,setComplaintCategory]=useState('service_quality')
-  const [complaintText,setComplaintText]=useState('')
-  const signedIn=Boolean(pocketbase?.authStore.isValid && (pocketbase.authStore.model as {role?:string}|null)?.role==='customer')
-  const selected=serviceCatalog.find(s=>s.name===service) ?? serviceCatalog[0]
-  const flash=(message:string)=>setNotice(message)
-  const refresh=async()=>{
-    if(!signedIn)return
-    const rows=await loadMyCustomerBookings()
-    setBookings(rows.map((b:BookingSummary)=>({id:b.id,service:b.serviceId,subcategory:b.serviceId,date:new Date(b.scheduledAt).toLocaleString('en-IN'),address:'Saved booking address',status:b.status,amountPaise:b.amountPaise,paymentStatus:b.paymentStatus})))
-  }
-  useEffect(()=>{let active=true;loadApprovedPrices().then(records=>{if(active)setApprovedPrices(records)}).catch(()=>{if(active)setApprovedPrices([])}).finally(()=>{if(active)setPriceLoading(false)});return()=>{active=false}},[])
-  useEffect(()=>{if(signedIn)refresh().catch(e=>flash(e instanceof Error?e.message:'Could not load bookings.'))},[signedIn])
-  const activeCatalogPrice=approvedPrices.filter(p=>p.categoryId===service&&p.serviceId===subcategory&&!p.mechanic&&p.status==='approved'&&p.effectiveAt&&Date.parse(p.effectiveAt)<=Date.now()).sort((a,b)=>Date.parse(b.effectiveAt||'')-Date.parse(a.effectiveAt||''))[0]
-  const filtered=useMemo(()=>bookings.filter(b=>(b.service+' '+b.id+' '+b.status).toLowerCase().includes(query.toLowerCase())),[bookings,query])
-  const chooseService=(name:string)=>{const item=serviceCatalog.find(s=>s.name===name)??serviceCatalog[0];setService(item.name);setSubcategory(item.subcategories[0]?.name??'General service')}
-  const submitBooking=async()=>{
-    if(!signedIn){flash('Customer account se secure login karein.');return}
-    if(!date||!address.trim()||!pincode.trim()||!/^\d{6}$/.test(pincode)||!area.trim()||!stateName.trim()){flash('Appointment date, full address, city, state aur PIN code bharein.');return}
+type Tab = 'home' | 'book' | 'bookings' | 'profile'
+const tabs = [{ key: 'home', label: 'Home', icon: Home }, { key: 'book', label: 'Cart', icon: ShoppingCart }, { key: 'bookings', label: 'Bookings', icon: ReceiptText }, { key: 'profile', label: 'Profile', icon: UserRound }] as const
+const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
+const when = (iso: string) => new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+const text = (e: unknown, fallback: string) => e instanceof Error && e.message ? e.message : fallback
+const isOpen = (b: BookingSummary) => b.status !== 'completed' && b.status !== 'cancelled'
+
+const canCancel = ['requested', 'assigned', 'accepted', 'on_the_way']
+const cancelReasons = ['Ab zaroorat nahi hai', 'Samay theek nahi hai', 'Galat service book ho gayi', 'Kaam kahin aur se karwa liya', 'Partner late hai', 'Koi aur karan']
+
+function CancelForm({ booking: b, onCancel, onBack }: { booking: BookingSummary; onCancel: (b: BookingSummary, reason: string) => Promise<void>; onBack: () => void }) {
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <form className="op-form" onSubmit={async e => { e.preventDefault(); setBusy(true); await onCancel(b, reason); setBusy(false) }}>
+    <label>Cancel karne ka karan<select required value={reason} onChange={e => setReason(e.target.value)}><option value="">Karan chunein</option>{cancelReasons.map(r => <option key={r}>{r}</option>)}</select></label>
+    <p>Cancel hone ke baad yeh booking wapas chalu nahi hogi. Nayi booking karni padegi.</p>
+    <div className="d-row"><button className="d-danger" disabled={busy}>{busy ? 'Cancel ho rahi hai…' : 'Haan, booking cancel karein'}</button><button type="button" onClick={onBack}>Nahi, rehne dein</button></div>
+  </form>
+}
+
+function RatingForm({ booking: b, onRate }: { booking: BookingSummary; onRate: (b: BookingSummary, score: number, comment: string) => Promise<boolean> }) {
+  const [editing, setEditing] = useState(!b.rating)
+  const [score, setScore] = useState(b.rating ?? 0)
+  const [comment, setComment] = useState(b.review ?? '')
+  const [busy, setBusy] = useState(false)
+  if (!editing) return <p className="rate-done">Aapki rating: <b>{b.rating} / 5</b> <button className="d-link" onClick={() => setEditing(true)}>Badlein</button></p>
+  return <form className="op-form" onSubmit={async e => { e.preventDefault(); setBusy(true); if (await onRate(b, score, comment)) setEditing(false); setBusy(false) }}>
+    <fieldset className="rate"><legend>Kaam kaisa laga?</legend>{[1, 2, 3, 4, 5].map(n => <label key={n} className={n <= score ? 'on' : ''}><input type="radio" required name={'rate-' + b.id} checked={score === n} onChange={() => setScore(n)} /><Star size={32} /><span className="sr">{n} star</span></label>)}</fieldset>
+    {score > 0 && <><label>Kuch kehna chahenge? (zaroori nahi)<textarea rows={2} maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /></label><button className="d-primary" disabled={busy}>{busy ? 'Bhej rahe hain…' : 'Rating bhejein'}</button></>}
+  </form>
+}
+
+/** A booking drawn as the job slip a technician would carry: details on top, number on the stub. */
+function JobSlip({ booking: b, info, whatsapp, onCancel, onRate }: { booking: BookingSummary; info: PaymentInfo | null; whatsapp: string; onCancel: (b: BookingSummary, reason: string) => Promise<void>; onRate: (b: BookingSummary, score: number, comment: string) => Promise<boolean> }) {
+  const [cancelling, setCancelling] = useState(false)
+  const owing = b.paymentStatus === 'unpaid' && (b.status === 'work_started' || b.status === 'completed')
+  const step = b.status === 'completed' ? 4 : b.status === 'work_started' ? 3 : b.status === 'requested' ? 1 : 2
+  return <article className={'slip' + (b.status === 'cancelled' ? ' slip-off' : '')}>
+    <div className="slip-main">
+      <h3>{b.serviceId}</h3><BookedItems items={b.items} /><p>{when(b.scheduledAt)}</p>
+      {b.addressText && <p className="slip-address">{b.addressText}</p>}
+      {b.mechanicName && b.status !== 'cancelled' && <div className="slip-partner"><div><small>Aapke service partner</small><b>{b.mechanicName}</b>{b.mechanicPhone && isOpen(b) && <span>{showPhone(b.mechanicPhone)}</span>}</div>{b.mechanicPhone && isOpen(b) && <a href={'tel:' + b.mechanicPhone}><Phone size={17} /> Call karein</a>}</div>}
+      {b.status === 'requested' && <p>Partner tay hote hi unka naam aur mobile number yahan dikhega.</p>}
+      {b.status === 'arrived' && b.visitPin && <div className="slip-pin" role="status"><p><b>Partner aapke ghar pahunch gaye hain.</b> Unhe yeh PIN batayein, tabhi kaam shuru hoga.</p><strong aria-label={'PIN ' + b.visitPin.split('').join(' ')}>{b.visitPin}</strong><p>PIN phone par kisi ko na batayein. Sirf saamne khade partner ko batayein.</p></div>}
+      {b.status === 'cancelled' ? <p className="slip-cancelled">Cancelled{b.cancellationReason ? ': ' + b.cancellationReason : ''}</p>
+        : <ol className="slip-steps">{['Request mili', b.status === 'on_the_way' ? 'Raste mein' : b.status === 'arrived' ? 'Pahunch gaye' : 'Partner tay', 'Kaam chalu', 'Kaam poora'].map((label, i) => <li key={label} className={i < step ? 'done' : ''} aria-current={i === step - 1 ? 'step' : undefined}>{label}</li>)}</ol>}
+      {b.status === 'completed' && b.paymentStatus === 'paid' && <p className="slip-paid">Payment mil gaya. Dhanyavaad!</p>}
+      {b.paymentStatus === 'pending' && <p>UPI payment ki jaanch ho rahi hai.</p>}
+      {owing && <div className="slip-pay"><p><b>Payment baaki: {rupees(b.amountPaise / 100)}</b></p>{info?.upiId ? <><a href={upiLink(info, b.amountPaise, b.bookingCode)}>UPI se dein</a><p>UPI ID: <b className="mo-id">{info.upiId}</b>. Ya partner ke phone par FixKaro ka QR scan karein. Cash dena ho to partner ko dein.</p></> : <p>Kaam dekhkar partner ko cash dein.</p>}</div>}
+      {b.status === 'completed' && b.rating !== undefined && <RatingForm booking={b} onRate={onRate} />}
+      {canCancel.includes(b.status) && !cancelling && <div className="d-row"><button className="d-danger" onClick={() => setCancelling(true)}>Booking cancel karein</button></div>}
+      {canCancel.includes(b.status) && cancelling && <CancelForm booking={b} onCancel={onCancel} onBack={() => setCancelling(false)} />}
+      {(b.status === 'arrived' || b.status === 'work_started') && <p>Koi dikkat hai? <a href={whatsappLink(whatsapp, `Hello FixKaro, booking ${b.bookingCode} mein madad chahiye.`)} target="_blank" rel="noreferrer">FixKaro ko WhatsApp karein</a></p>}
+    </div>
+    <div className="slip-stub"><span>{b.bookingCode}</span><b>{rupees(b.amountPaise / 100)}</b></div>
+  </article>
+}
+
+export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialTab = 'home', initialCity = '' }: { onClose: () => void; onSignOut: () => void; onOpen: (category: string, service?: string) => void; initialTab?: Tab; initialCity?: string }) {
+  const { catalog, loading } = useCatalog()
+  const { home } = useHome()
+  const [tab, setTab] = useState<Tab>(initialTab)
+  const cart = useCart()
+  const [bookings, setBookings] = useState<BookingSummary[]>([])
+  const [bookingState, setBookingState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [notice, setNotice] = useState('')
+  const [showPolicies, setShowPolicies] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [savedPhone, setSavedPhone] = useState<string | null>(null)
+  const [date, setDate] = useState('')
+  const [address, setAddress] = useState('')
+  const [place, setPlace] = useState<Place>(() => parsePlace(initialCity))
+  const [area, setArea] = useState('')
+  const [pincode, setPincode] = useState('')
+  const [issue, setIssue] = useState('')
+  const [known, setKnown] = useState(false)
+  const [geo, setGeo] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [geoNote, setGeoNote] = useState('')
+  const [info, setInfo] = useState<PaymentInfo | null>(null)
+  const signedIn = isCustomerSignedIn()
+
+  const refresh = useCallback(async () => {
+    try { setBookings(await loadMyCustomerBookings()); setBookingState('ready') } catch (e) { console.error('Bookings load failed', e); setBookingState('failed') }
+  }, [])
+  useEffect(() => {
+    if (!signedIn) return
+    void refresh()
+    loadPaymentInfo().then(setInfo).catch(() => setInfo(null))
+    loadCustomerProfile().then(p => { setName(p?.fullName ?? ''); setPhone(p?.phone ?? ''); setSavedPhone(p?.phone ?? '') }).catch(() => setNotice('Profile load nahi ho paya. Dobara login karke dekhein.'))
+  }, [signedIn, refresh])
+  // A customer writes the address once: the next booking starts with the one from the last booking, on any phone.
+  const looked = useRef(false)
+  useEffect(() => {
+    if (looked.current || bookingState !== 'ready') return
+    looked.current = true
+    const from = bookings.find(b => parseAddress(b.addressText)), last = parseAddress(from?.addressText)
+    if (!last || address.trim() || pincode) return
+    setAddress(last.line); setPlace(last.place); setPincode(last.pincode); setArea(''); setKnown(true)
+    // The location belongs to this address, so it comes along with it.
+    setGeo(bookings.find(b => b.geo && b.addressText === from?.addressText)?.geo ?? '')
+  }, [bookingState, bookings, address, pincode])
+  // The PIN appears when the partner arrives, so an open booking is checked often. A failed check keeps what is on screen.
+  const watching = signedIn && bookings.some(isOpen)
+  useEffect(() => {
+    if (!watching) return
+    const check = () => { if (!document.hidden) loadMyCustomerBookings().then(setBookings).catch(() => {}) }
+    const timer = window.setInterval(check, 15000)
+    document.addEventListener('visibilitychange', check)
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  }, [watching])
+  useEffect(() => {
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = before }
+  }, [])
+
+  const go = (next: Tab) => { setTab(next); setNotice('') }
+  const items = useMemo(() => cartItems(cart, catalog), [cart, catalog]), count = items.reduce((n, i) => n + i.qty, 0)
+  const groups = useMemo(() => [...new Set(items.map(i => i.category))].map(name => ({ name, items: items.filter(i => i.category === name) })), [items])
+  const active = bookings.filter(isOpen)
+
+  const book = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!groups.length) return
+    if (!name.trim()) { setTab('profile'); setNotice('Booking se pehle apna naam aur mobile number save karein.'); return }
+    if (!date || !address.trim() || !place.town.trim() || !place.district || !place.state || !/^\d{6}$/.test(pincode)) { setNotice('Date, poora address, rajya, zila, gaon/shehar aur 6-digit PIN code bharein.'); return }
     setBusy(true)
-    try{
-      await createCustomerBooking({serviceId:subcategory,scheduledAt:date,address:locality.trim()?locality.trim()+', '+address:address,city:area,state:stateName,pincode,customerIssue:issue})
-      flash('Booking request backend par save ho gayi. Mechanic assignment Owner dispatch ke baad hoga.')
-      setAddress('');setIssue('');setTab('My Bookings');await refresh()
-    }catch(e){flash(e instanceof Error?e.message:'Booking request save nahi hui.')}
-    finally{setBusy(false)}
+    const codes: string[] = []
+    try {
+      if (phone !== savedPhone) { const p = await saveCustomerProfile({ fullName: name, phone }); setPhone(p.phone); setSavedPhone(p.phone) }
+      // Each kind of work goes to its own partner, so it becomes its own booking. What is saved leaves the cart at once.
+      for (const g of groups) {
+        const saved = await createCustomerBooking({ categoryId: g.name, items: g.items.map(i => ({ serviceId: i.service, qty: i.qty })), scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, geo, customerIssue: issue })
+        codes.push(saved.bookingCode); clearCategory(g.name)
+      }
+      setKnown(true); setIssue(''); setDate(''); setTab('bookings')
+      await refresh()
+      setNotice('Booking request save ho gayi. Booking number: ' + codes.join(', ') + '. Partner tay hote hi unka number yahan dikhega.')
+    } catch (e) { setNotice((codes.length ? 'Yeh booking ho gayi: ' + codes.join(', ') + '. Baaki nahi hui: ' : '') + text(e, 'Booking save nahi hui. Dobara try karein.')); if (codes.length) void refresh() } finally { setBusy(false) }
   }
-  const submitRating=async()=>{try{await submitBookingRating(ratingBooking,Number(rating),ratingComment);setRatingBooking('');setRatingComment('');flash('Rating submit ho gayi.')}catch(e){flash(e instanceof Error?e.message:'Rating submit nahi hui.')}}
-  const submitComplaint=async()=>{try{await submitBookingComplaint(complaintBooking,complaintCategory,complaintText);setComplaintBooking('');setComplaintText('');flash('Complaint register ho gayi.')}catch(e){flash(e instanceof Error?e.message:'Complaint register nahi hui.')}}
-  return <div className="customer-shell">
-    <aside className="customer-sidebar"><div className="customer-brand"><span>FK</span><b>FixKaro<small>Customer portal</small></b></div><p className="customer-nav-label">MY ACCOUNT</p>
-      {([{name:'Overview',icon:Home},{name:'Book a Service',icon:Plus},{name:'My Bookings',icon:CalendarDays},{name:'Saved Addresses',icon:MapPin},{name:'Profile',icon:UserRound}] as const).map(item=><button key={item.name} className={tab===item.name?'selected':''} onClick={()=>setTab(item.name)}><item.icon size={18}/>{item.name}</button>)}
-      <button className="customer-back" onClick={onClose}><X size={18}/>Back to website</button>
-    </aside>
-    <main className="customer-main"><header className="customer-top"><div><small>FIXKARO / CUSTOMER</small><h1>{tab}</h1></div><button className="customer-primary" onClick={()=>setShowPolicies(true)}>Policies</button><span className="customer-avatar">C</span></header>
-      {showPolicies&&<PublicPolicies onClose={()=>setShowPolicies(false)}/>}<div className="customer-demo-note">{signedIn?'Connected to customer account · bookings load from FixKaro backend.':'Login required · live bookings are available only after Customer sign-in.'}</div>
-      {notice&&<div className="customer-notice" role="status">{notice}</div>}
-      {tab==='Overview'&&<><section className="customer-welcome"><div><small>YOUR HOME, OUR CARE</small><h2>Welcome to FixKaro</h2><p>Book a home service and keep your requests in one place.</p><button onClick={()=>setTab('Book a Service')}>Book a service <Plus size={17}/></button></div><div className="customer-welcome-art"><Home size={54}/></div></section>
-        <div className="customer-metrics"><article><span>Total bookings</span><b>{bookings.length}</b></article><article><span>In progress</span><b>{bookings.filter(b=>!['completed','cancelled'].includes(b.status)).length}</b></article><article><span>Completed</span><b>{bookings.filter(b=>b.status==='completed').length}</b></article></div>
-        <section className="customer-panel"><div className="customer-panel-head"><h3>Recent bookings</h3><button onClick={()=>setTab('My Bookings')}>View all</button></div>{bookings.slice(0,3).map(b=><div className="customer-booking-row" key={b.id}><span className="customer-row-icon"><ClipboardList/></span><div><b>{b.service}</b><small>{b.id} · {b.date}</small></div><em>{b.status}</em></div>)}</section>
+  const locate = async () => {
+    setFinding(true); setGeoNote('')
+    try { setGeo(await findMe()) } catch (e) { setGeoNote(text(e, 'Location nahi mili. Dobara dabayein.')) } finally { setFinding(false) }
+  }
+  const cancel = async (b: BookingSummary, reason: string) => {
+    try { await cancelCustomerBooking(b.id, reason); setNotice(`Booking ${b.bookingCode} cancel ho gayi.`) } catch (e) { setNotice(text(e, 'Cancel nahi hui. Dobara try karein.')) }
+    await refresh()
+  }
+  const rate = async (b: BookingSummary, score: number, comment: string) => {
+    try { await submitBookingRating(b.id, score, comment); await refresh(); setNotice('Rating ke liye dhanyavaad!'); return true } catch (e) { setNotice(text(e, 'Rating save nahi hui. Dobara try karein.')); return false }
+  }
+  const saveProfile = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true)
+    try { const p = await saveCustomerProfile({ fullName: name, phone }); setName(p.fullName); setPhone(p.phone); setSavedPhone(p.phone); setNotice('Profile save ho gayi.') } catch (e) { setNotice(text(e, 'Profile save nahi hui.')) } finally { setBusy(false) }
+  }
+
+  const slips = (rows: BookingSummary[], empty: string) => bookingState === 'loading' ? <p className="d-empty">Bookings load ho rahi hain…</p>
+    : bookingState === 'failed' ? <p className="d-empty">Aapki bookings load nahi ho payi. <button className="d-link" onClick={() => void refresh()}>Dobara try karein</button></p>
+    : rows.length ? rows.map(b => <JobSlip info={info} key={b.id} booking={b} whatsapp={home.whatsapp} onCancel={cancel} onRate={rate} />) : <p className="d-empty">{empty}</p>
+
+  return <div className="dash" role="dialog" aria-modal="true" aria-label="Customer dashboard">
+    <header className="d-top"><button className="d-brand" onClick={onClose} aria-label="Website par wapas"><ArrowLeft size={18} /> <Logo /></button>
+      <nav className="d-nav" aria-label="Dashboard">{tabs.map(t => <button key={t.key} className={tab === t.key ? 'active' : ''} aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><t.icon size={20} /><span>{t.label}{t.key === 'book' && count > 0 && ` (${count})`}</span></button>)}</nav></header>
+    <main className="d-main">
+      {notice && <div className="d-notice" role="status"><span>{notice}</span><button onClick={() => setNotice('')} aria-label="Message band karein">×</button></div>}
+
+      {tab === 'home' && <>
+        <section className="d-hero"><h1>{name ? `Namaste, ${name.split(' ')[0]}` : 'Namaste'}</h1><p>{active.length ? `Aapki ${active.length} booking chal rahi hai.` : 'Aaj ghar mein kya theek karna hai?'}</p></section>
+        <Banners banners={catalog.banners} onOpen={t => onOpen(t.category, t.service)} />
+        {active.length > 0 && <section><h2>Chalu booking</h2>{slips(active.slice(0, 2), '')}</section>}
+        <section><h2>Services</h2><div className="d-cats">{catalog.categories.map(c => <button key={c.id} className="d-cat" onClick={() => onOpen(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><span>{c.name}</span></button>)}</div></section>
       </>}
-      {tab==='Book a Service'&&<section className="customer-panel customer-form"><h3>Book a home service</h3><p>Choose a service and provide the visit details.</p><label>Service category<select value={service} onChange={e=>chooseService(e.target.value)}>{serviceCatalog.map(s=><option key={s.name}>{s.name}</option>)}</select></label><label>What do you need help with?<select value={subcategory} onChange={e=>setSubcategory(e.target.value)}>{selected.subcategories.map(s=><option key={s.name}>{s.name}</option>)}</select></label><div className="customer-price">{priceLoading?'Loading approved price…':activeCatalogPrice?<><span>Owner-approved starting price: </span><b>₹{(activeCatalogPrice.amountPaise/100).toLocaleString('en-IN')}</b></>:<><b>Approved price unavailable</b><small>Owner-approved price ke bina booking submit nahi hogi.</small></>}</div><label>Preferred date and time<input type="datetime-local" value={date} onChange={e=>setDate(e.target.value)} min={new Date().toISOString().slice(0,16)}/></label><IndiaLocationFields stateName={stateName} city={area} area={locality} pincode={pincode} onStateChange={setStateName} onCityChange={setArea} onAreaChange={setLocality} onPincodeChange={setPincode}/><label>Full address<textarea value={address} onChange={e=>setAddress(e.target.value)} placeholder="House / flat, street, landmark"/></label><label>Problem details (optional)<textarea value={issue} onChange={e=>setIssue(e.target.value)} placeholder="Describe the issue"/></label><button className="customer-primary" disabled={busy||!activeCatalogPrice} onClick={submitBooking}>{busy?'Submitting…':'Confirm booking request'} <CheckCircle2 size={17}/></button></section>}
-      {tab==='My Bookings'&&<section className="customer-panel"><div className="customer-panel-head"><h3>My bookings</h3><label className="customer-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search bookings"/></label></div>{filtered.length?filtered.map(b=><div className="customer-booking-row" key={b.id}><span className="customer-row-icon"><ClipboardList/></span><div><b>{b.service}</b><small>{b.id} · {b.date}</small><small>{b.address}</small>{['on_the_way','arrived','work_started'].includes(b.status)&&<CustomerMechanicTracking bookingId={b.id}/>}<small>{b.amountPaise!=null?'Agreed amount: ₹'+(b.amountPaise/100).toLocaleString('en-IN'):''} · Payment: {b.paymentStatus||'—'}</small>{b.status==='completion_pending'&&<button onClick={async()=>{try{await confirmCashPayment(b.id,b.amountPaise||0);flash('Cash payment confirmation saved. Completion OTP customer ke phone par bheja gaya hai.')}catch(e){flash(e instanceof Error?e.message:'Payment confirmation failed.')}}}>Confirm cash payment & send second OTP</button>}{b.status==='completed'&&<><button onClick={()=>setRatingBooking(b.id)}>Rate service</button><button onClick={()=>setComplaintBooking(b.id)}>Raise complaint</button></>}</div><em>{b.status}</em></div>):<p>No bookings found. Secure login aur backend setup check karein.</p>}{ratingBooking&&<div className="customer-form"><h3>Rate your service</h3><label>Stars<select value={rating} onChange={e=>setRating(e.target.value)}>{[5,4,3,2,1].map(n=><option key={n} value={n}>{n} stars</option>)}</select></label><label>Comment<textarea value={ratingComment} onChange={e=>setRatingComment(e.target.value)}/></label><button className="customer-primary" onClick={submitRating}>Submit rating</button></div>}{complaintBooking&&<div className="customer-form"><h3>Register a complaint</h3><label>Category<select value={complaintCategory} onChange={e=>setComplaintCategory(e.target.value)}><option value="service_quality">Service quality</option><option value="payment">Payment</option><option value="mechanic_behavior">Mechanic behaviour</option><option value="damage">Property damage</option><option value="other">Other</option></select></label><label>Details<textarea value={complaintText} onChange={e=>setComplaintText(e.target.value)}/></label><button className="customer-primary" onClick={submitComplaint}>Submit complaint</button></div>}</section>}
-      {tab==='Saved Addresses'&&<section className="customer-panel"><h3>Saved addresses</h3><p>Booking form par diya gaya address booking ke saath securely save hota hai.</p></section>}
-      {tab==='Profile'&&<section className="customer-panel customer-form"><h3>Customer profile</h3><label>Full name<input value={String((pocketbase?.authStore.model as {name?:string}|null)?.name||'')} readOnly/></label><label>Mobile number<input value={String((pocketbase?.authStore.model as {phone?:string}|null)?.phone||'')} readOnly/></label><p className="customer-hint">Mobile number verification and profile management are handled during secure account setup.</p></section>}
+
+      {tab === 'book' && (loading || !items.length ? <><h1>Aapka cart</h1><p className="d-empty">{loading ? 'Cart load ho raha hai…' : 'Cart khali hai. Neeche se category kholein aur service jodein.'}</p><div className="d-cats">{catalog.categories.map(c => <button key={c.id} className="d-cat" onClick={() => onOpen(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><span>{c.name}</span></button>)}</div></> : <><h1>Aapka cart</h1>
+        <section className="cart">{groups.map(g => <div key={g.name}><h2>{g.name}<button className="d-link" onClick={() => onOpen(g.name)}>Aur jodein</button></h2>{g.items.map(i => <div className="cart-line" key={i.service}><CatalogPhoto src={i.item.photo} category={g.name} /><span><b>{i.service}</b><small>{rupees(i.item.price)}</small></span><Qty category={g.name} service={i.service} /></div>)}</div>)}
+          <p className="cart-total"><span>Kul daam</span><strong>{rupees(cartTotal(items))}</strong></p>{groups.length > 1 && <p>Alag-alag kaam ke liye alag partner aayenge, isliye {groups.length} booking banengi.</p>}<p>Parts ya saamaan ka paisa alag lagta hai, aapse poochkar.</p></section>
+        <form className="d-form" onSubmit={book}><h2>Kab aur kahan aana hai?</h2>
+          {!catalog.live && <p className="d-warn">Abhi booking server se connection nahi hai. Thodi der baad dobara try karein.</p>}
+          <label>Kab aana hai?<input type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /></label>
+          {known ? <div className="d-address"><div><small>Aapka pata</small><b>{area.trim() && area.trim() + ', '}{address}, {townText(place)}, {place.state} - {pincode}</b></div><button type="button" onClick={() => { setKnown(false); setGeo(''); setGeoNote('') }}>Pata badlein</button></div>
+            : bookingState === 'loading' ? <p>Aapka pata dekha ja raha hai…</p> : <>
+          <PlaceFields value={place} onChange={setPlace} />
+          <div className="place-fields"><label>Area / mohalla (zaroori nahi)<input maxLength={100} value={area} onChange={e => setArea(e.target.value)} placeholder="Colony, mohalla ya tola" /></label>
+          <label>6-digit PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN code" /></label></div>
+          <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label></>}
+          {(known || bookingState !== 'loading') && <div className="d-geo" aria-live="polite">{geo
+            ? <div className="d-geo-on"><span><MapPin size={20} /><b>Ghar ki location lag gayi</b></span><span><a href={mapLink(geo)} target="_blank" rel="noreferrer">Map par dekhein</a><button type="button" onClick={() => setGeo('')}>Hatayein</button></span></div>
+            : <><button type="button" disabled={finding} onClick={() => void locate()}><LocateFixed size={20} /> {finding ? 'Location dhoondh rahe hain…' : 'Ghar ki location lagayein'}</button>
+              <p>{geoNote || 'Yeh button kaam wale ghar par hokar hi dabayein. Location sirf FixKaro aur aane wale partner ko dikhegi.'}</p></>}</div>}
+          <label>Mobile number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="tel" /></label>
+          <label>Kya dikkat hai? (zaroori nahi)<textarea rows={3} value={issue} onChange={e => setIssue(e.target.value)} placeholder="Jaise: AC thanda nahi kar raha" /></label>
+          <button className="d-primary" disabled={busy || !catalog.live || (!known && bookingState === 'loading')}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
+        </form></>)}
+
+      {tab === 'bookings' && <><h1>Aapki bookings</h1>{slips(bookings, 'Abhi koi booking nahi hai. Home se pehli service chunein.')}</>}
+
+      {tab === 'profile' && <><h1>Profile</h1><form className="d-form" onSubmit={saveProfile}>
+        <label>Full name<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></label>
+        <label>Mobile number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="tel" /></label>
+        <button className="d-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></form>
+        <div className="d-row"><button onClick={() => setShowPolicies(true)}>Policies</button><button onClick={onSignOut}><LogOut size={16} /> Logout</button></div></>}
     </main>
+    {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
   </div>
 }

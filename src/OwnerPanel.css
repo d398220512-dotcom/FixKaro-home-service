@@ -1,0 +1,6 @@
+.op-search{display:flex;gap:8px;margin:12px 0}
+.op-card{margin-top:12px;padding:16px;border:1px solid #e6e9ed;border-radius:14px;background:#fff}.op-card header{display:flex;justify-content:space-between;gap:12px}.op-card header b{font-size:17px}.op-card small,.op-price small{display:block;margin-top:3px;color:#626b76}
+.op-status{align-self:start;padding:6px 11px;border-radius:20px;background:#eef0f3;font-size:13px;font-weight:700;white-space:nowrap}.op-requested{background:#fff0e5;color:#a8460a}.op-assigned,.op-accepted,.op-on_the_way,.op-arrived,.op-work_started{background:#e8f0fe;color:#1c4fa0}.op-completed{background:#e7f6ec;color:#1d6a3b}.op-cancelled{background:#fdeceb;color:#9c231c}
+.op-card dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.op-card dt{color:#626b76;font-size:13px}.op-card dd{margin:2px 0 0;overflow-wrap:anywhere}.op-wide{grid-column:1/-1}
+.op-actions{display:flex;flex-wrap:wrap;gap:8px}.op-form{display:grid;gap:12px;margin-top:14px;padding:14px;border-radius:12px;background:#f6f7f9}.op-form p,.op-prices p{margin:0;color:#4d5661}
+@media(max-width:520px){.op-card dl{grid-template-columns:1fr}}
