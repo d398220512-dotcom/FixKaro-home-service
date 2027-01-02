@@ -1,0 +1,73 @@
+"""Checks the AC and geyser lists and the three removed categories on a throwaway PocketBase copy, with a fake local mail server. Usage: smoke_test.py URL SUPERUSER PASSWORD CONFIG_PATH"""
+import email, email.policy, json, secrets, socket, sys, threading, time, urllib.error, urllib.request
+BASE, SU, SUPW, CONFIG = sys.argv[1:5]
+assert BASE.startswith("http://127.0.0.1:"), "only ever run against a local test copy"
+mails = []
+
+def session(c):
+    f = c.makefile("rb"); say = lambda s: c.sendall(s.encode() + b"\r\n"); say("220 test")
+    while line := f.readline():
+        cmd = line[:4].upper()
+        if cmd == b"DATA":
+            say("354 go"); data = b""
+            while (l := f.readline()) not in (b".\r\n", b""): data += l
+            mails.append(email.message_from_bytes(data, policy=email.policy.default)); say("250 ok")
+        elif cmd == b"QUIT": say("221 bye"); break
+        else: say("250 ok")
+    c.close()
+srv = socket.create_server(("127.0.0.1", 0)); PORT = srv.getsockname()[1]
+def accept():
+    while True: threading.Thread(target=session, args=(srv.accept()[0],), daemon=True).start()
+threading.Thread(target=accept, daemon=True).start()
+
+def call(method, path, body=None, token="", pdf=None):
+    h = {"Authorization": token}; data = None
+    if pdf is not None:
+        b = secrets.token_hex(12); h["Content-Type"] = "multipart/form-data; boundary=" + b
+        data = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in body.items())
+        data += f'--{b}\r\nContent-Disposition: form-data; name="document"; filename="id.pdf"\r\nContent-Type: application/pdf\r\n\r\n'.encode() + pdf + f"\r\n--{b}--\r\n".encode()
+    elif body is not None: h["Content-Type"] = "application/json"; data = json.dumps(body).encode()
+    try:
+        with urllib.request.urlopen(urllib.request.Request(BASE + path, method=method, data=data, headers=h), timeout=15) as r: return r.status, json.loads(r.read() or b"null")
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        try: return e.code, json.loads(raw)
+        except ValueError: return e.code, {}
+failed = 0
+def check(name, ok, detail=""):
+    global failed
+    print(("  PASS  " if ok else "  FAIL  ") + name + ("" if ok else "  -> " + str(detail)[:400])); failed += not ok
+C = "/api/collections/"; PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+s, r = call("POST", C + "_superusers/auth-with-password", {"identity": SU, "password": SUPW}); check("test admin login", s == 200, r); admin = r.get("token", "")
+s, r = call("PATCH", "/api/settings", {"smtp": {"enabled": True, "host": "127.0.0.1", "port": PORT, "username": "", "password": "", "tls": False}}, admin); check("test mail server set", s == 200, r)
+if failed: sys.exit(1)  # never switch emails on while the real mail server is still configured
+def user(role, by=None):
+    mail, pw = f"smoke-{role}-{secrets.token_hex(5)}@example.com", secrets.token_urlsafe(12)
+    s, u = call("POST", C + "users/records", {"email": mail, "password": pw, "passwordConfirm": pw, "name": "Smoke", "role": role}, admin if by is None else by)
+    s2, a = call("POST", C + "users/auth-with-password", {"identity": mail, "password": pw}); check(role + " test account", s == s2 == 200, (u, a)); return u.get("id"), a.get("token", ""), mail
+GONE = ["Cook at Home", "Laundry & Ironing", "Kitchen Appliance Repair"]; AC = "AC Repair & Service"
+SECTIONS = {"AC General Servicing": 6, "AC Installation & Removal": 6, "AC Gas & Cooling Services": 6, "AC Repair Services": 10, "AC Other Services": 6}
+get = lambda c, t="": call("GET", C + c + "/records?perPage=1000", token=t)[1].get("items", [])
+cats, servs = get("catalog_categories"), get("catalog_services"); names = [c["name"] for c in cats]; ac = next((c["id"] for c in cats if c["name"] == AC), "x")
+mine = [s for s in servs if s["category"] == ac]; count = {}
+for x in mine: count[x["section"]] = count.get(x["section"], 0) + 1
+check("34 AC services in 5 sections", count == SECTIONS, count); check("each has price, time and details", all(x["price"] > 0 and x["minutes"] > 0 and x["includes"] for x in mine)); check("no service twice", len({x["name"] for x in mine}) == len(mine))
+GEY = "Geyser Repair & Service"; gid = next((c["id"] for c in cats if c["name"] == GEY), "x"); gey = [x for x in servs if x["category"] == gid]; gc = {}
+for x in gey: gc[x["section"]] = gc.get(x["section"], 0) + 1
+check("32 geyser services in 5 sections", gc == {"Geyser Installation Services": 6, "Geyser Repair Services": 8, "Geyser Leakage & Water Services": 6, "Geyser Cleaning & Maintenance": 6, "Geyser Other Services": 6}, gc); check("each geyser service is complete", all(x["price"] > 0 and x["minutes"] > 0 and x["includes"] for x in gey)); check("one geyser category", len([n for n in names if "Geyser" in n]) == 1, names)
+LISTS = {"RO & Water Purifier Repair": {"Installation & Shifting": 6, "General Service & Cleaning": 5, "Filter & Membrane Replacement": 8, "RO Repair Services": 8, "Water Problem Services": 4, "Other RO Services": 3}}
+for cn, want in LISTS.items():
+    i = next((c["id"] for c in cats if c["name"] == cn), "x"); own = [x for x in servs if x["category"] == i]; n = {}
+    for x in own: n[x["section"]] = n.get(x["section"], 0) + 1
+    check(f"{cn}: {sum(want.values())} services in {len(want)} sections", n == want, n); check(cn + ": each is complete, none twice", len({x["name"] for x in own}) == len(own) and all(x["price"] > 0 and x["minutes"] > 0 and x["includes"] for x in own))
+check("three categories are off the site", not [n for n in GONE if n in names], names); check("other categories stay", "Plumbing" in names and "Electrician" in names, names)
+_, owner, _ = user("owner"); allc, alls = get("catalog_categories", owner), get("catalog_services", owner); check("nothing was deleted", all(n in [c["name"] for c in allc] for n in GONE) and len(alls) > len(servs), len(alls))
+cid, cust, _ = user("customer", ""); call("POST", C + "customer_profiles/records", {"user": cid, "fullName": "Smoke Customer", "phone": "+919876543210"}, cust)
+def book(cat, items): return call("POST", "/api/fixkaro/bookings/create", {"categoryId": cat, "items": [{"serviceId": n, "qty": 1} for n in items], "scheduledAt": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() + 86400)), "address": "12 Test Street", "city": "Hyderabad", "state": "Telangana", "pincode": "500080"}, cust)
+price = {x["name"]: x["price"] for x in mine}; two = ["Split AC General Service", "AC Stabilizer Installation"]
+s, r = book(AC, two); check("new AC services can be booked", s == 200 and r.get("amountPaise") == sum(price.get(n, 0) for n in two) * 100, r); s, r = book(GEY, ["Heating Element Replacement", "Geyser Descaling"]); gp = {x["name"]: x["price"] for x in gey}; check("geyser services can be booked", s == 200 and r.get("amountPaise") == (gp["Heating Element Replacement"] + gp["Geyser Descaling"]) * 100, r)
+for cn in LISTS:
+    i = next((c["id"] for c in cats if c["name"] == cn), "x"); pick = [x for x in servs if x["category"] == i][-2:]
+    s, r = book(cn, [x["name"] for x in pick]); check(cn + ": can be booked", s == 200 and r.get("amountPaise") == sum(x["price"] for x in pick) * 100, r)
+s, r = book("Cook at Home", ["Breakfast Cook"]); check("a removed service cannot be booked", s >= 400, r)
+print("ALL TESTS PASSED" if not failed else f"{failed} TEST(S) FAILED"); sys.exit(bool(failed))

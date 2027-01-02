@@ -36,7 +36,7 @@ const bySection: Record<string, Record<string, string>> = {
   'Washing Machine Repair': { 'Check-up': 'washer', 'Repair': 'meter', 'Cleaning and Installation': 'drum' },
   'Electrician': { 'Fan': 'fan', 'Light': 'bulbs', 'Switch and Socket': 'switch', 'MCB and Safety': 'mcb', 'Wiring and Doorbell': 'wires' },
   'Plumbing': { 'Toilet': 'toilet', 'Tap and Mixer': 'tap', 'Basin and Sink': 'basin', 'Drain': 'drain', 'Water Pipe': 'sink-pipe', 'Bath and Shower': 'shower', 'Tank and Motor': 'tank', 'Tile Gap Filling': 'tiles' },
-  'RO & Water Purifier Repair': { 'Service and Filters': 'tap', 'Repair': 'sink-pipe' },
+  'RO & Water Purifier Repair': { 'Filter & Membrane Replacement': 'tap', 'RO Repair Services': 'meter', 'Water Problem Services': 'sink-pipe' },
   'Carpenter': { 'Furniture': 'carpenter', 'Door and Lock': 'door', 'Fitting': 'furniture' },
   'Painting': { 'Inside Walls': 'wall', 'Full Home and Rental': 'photo-decor', 'Outside Walls': 'outside', 'Waterproofing': 'tank', 'Special Work': 'paint-blue' },
   'Home Cleaning': { 'Full Home': 'mop', 'Bathroom': 'photo-geyser', 'Kitchen': 'kitchen', 'Sofa and Mattress': 'sofa', 'Room by Room': 'bedroom', 'Small Jobs': 'surface' },
