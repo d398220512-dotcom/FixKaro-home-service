@@ -14,7 +14,7 @@ export const cardPhotos: Record<string, string> = {
   'Lift & Elevator Services': '/services/lift-job-07.webp',
   'Solar Services': '/services/solar-job-03.webp',
   'Glass Installation & Repair': '/services/glass-job-01.webp',
-  'RO & Water Purifier Repair': '/services/photo-ro.webp',
+  'RO & Water Purifier Repair': '/services/clean-job-118.webp',
   'Other Home Repairs & Maintenance': '/services/photo-other.webp',
 }
 /** Services with a photo of their own. Every other service shows its category's photo. */
@@ -62,7 +62,7 @@ const bySection: Record<string, Record<string, string>> = {
   'Washing Machine Repair': { 'Motor, Drum & Belt': 'drum', 'PCB, Panel & Electrical': 'meter', 'Cleaning & Servicing': 'drum' },
   'Electrician': { 'Wiring & Faults': 'wires', 'MCB, Board & Earthing': 'mcb', 'Switch, Socket & Plug': 'switch', 'Fan': 'fan', 'Light': 'bulbs', 'Doorbell & Smart Home': 'doorbell', 'Inverter, UPS & Generator': 'photo-inverter', 'Inspection & Maintenance': 'meter' },
   'Plumbing': { 'Taps & Mixer': 'tap', 'Shower & Health Faucet': 'shower', 'Basin & Sink': 'basin', 'Blockage & Drain': 'drain', 'Toilet & Flush': 'toilet', 'Pipes & Leakage': 'sink-pipe', 'Water Tank': 'tank', 'Water Pressure & Geyser': 'photo-geyser', 'Valves & Traps': 'sink-fix', 'Full Plumbing & Sewer Repair': 'plumber' },
-  'RO & Water Purifier Repair': { 'Filter & Membrane Replacement': 'tap', 'RO Repair Services': 'meter', 'Water Problem Services': 'sink-pipe' },
+  'RO & Water Purifier Repair': { 'Installation & Shifting': 'plumb-job-91', 'Servicing & Cleaning': 'clean-job-118', 'Filter & Membrane Replacement': 'clean-job-118', 'Machine Not Working': 'clean-job-118', 'Water Flow & Pressure': 'plumb-job-91', 'Water Quality & TDS': 'clean-job-118', 'Leakage, Overflow & Wastage': 'plumb-job-91', 'Storage Tank': 'clean-job-118', 'Pump & Noise': 'plumb-job-91', 'Valves & Switches': 'plumb-job-91', 'Pipes & Tap': 'plumb-job-91', 'Electrical & PCB': 'clean-job-118', 'Repair by Purifier Type': 'clean-job-118', 'Service by RO Size': 'clean-job-118', 'Office, Shop & Big Plants': 'plumb-job-91', 'Full Check-up': 'clean-job-118' },
   'Carpenter': { 'Door': 'door', 'Door Lock & Hardware': 'door', 'Cupboard & Wardrobe': 'bedroom', 'Kitchen Cabinet': 'kitchen', 'Shelf & TV Unit': 'furniture', 'Bed & Sofa': 'sofa', 'Furniture Assembly & Care': 'furniture' },
   'Painting': { 'Rooms & Full Home': 'photo-decor', 'Outside, Stairs & Parking': 'outside', 'Door, Window & Metal': 'door', 'Texture, Design & Wallpaper': 'paint-blue', 'Putty, Primer & Wall Repair': 'wall', 'Waterproofing & Damp': 'shower', 'Wood Polish & Furniture': 'furniture', 'Floor Coating': 'outside' },
   'Home Cleaning': { 'Full Home': 'mop', 'Bathroom & Toilet': 'photo-geyser', 'Kitchen': 'kitchen', 'Rooms, Balcony & Terrace': 'bedroom', 'Floor & Tile': 'tiles', 'Sofa, Bed & Carpet': 'sofa', 'Fan, Light & Wall': 'fan', 'Furniture & Storage': 'furniture', 'Appliances': 'fridge-kitchen', 'Water Tank': 'tank', 'After Work & Sanitization': 'surface' },
