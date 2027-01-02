@@ -3,7 +3,6 @@ import ac from '../assets/home/ac.webp'
 import fridge from '../assets/home/fridge.webp'
 import painting from '../assets/home/painting.webp'
 import plumbing from '../assets/home/plumbing.webp'
-import washing from '../assets/home/washing.webp'
 import { cardPhotos, heroPhoto, sectionPhoto, servicePhoto, listPhoto } from '../data/servicePhotos'
 import { serviceCatalog } from '../data/serviceCatalog'
 import { pocketbase } from '../lib/pocketbase'
@@ -37,7 +36,7 @@ const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOr
 /** Photos from the approved design, used until the Owner uploads one. Other categories show an icon tile. */
 const stockPhotos: Record<string, string> = {
   ...cardPhotos,
-  'AC Repair & Service': ac, 'Refrigerator Repair': fridge, 'Washing Machine Repair': washing,
+  'AC Repair & Service': ac, 'Refrigerator Repair': fridge,
   Plumbing: plumbing, Painting: painting,
 }
 
