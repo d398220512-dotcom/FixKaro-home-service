@@ -10,7 +10,7 @@ import PublicPolicies from './PublicPolicies'
 import ServicePage from './ServicePage'
 import { useCart } from './services/cart'
 import { homeText, type Lang } from './homeText'
-import { useCatalog } from './services/catalog'
+import { useCatalog, type CatalogCategory } from './services/catalog'
 import { isCustomerSignedIn, signOutCustomer } from './services/customerAuth'
 import { showPhone, useHome, whatsappLink } from './services/home'
 import './dashboards.css'
@@ -20,6 +20,8 @@ const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').
 const slugInPath = () => /^\/service\/([^/]+)/.exec(window.location.pathname)?.[1] ?? ''
 const rupees = (n: number) => '₹' + n.toLocaleString('en-IN')
 const savedLang = (): Lang => { try { return localStorage.getItem('fixkaro-lang') === 'hi' ? 'hi' : 'en' } catch { return 'en' } }
+/** The first service of every section, so a row shows the whole range of a category. */
+const sample = (c: CatalogCategory) => { const seen = new Set<string>(), first = c.services.filter(s => !seen.has(s.section) && seen.add(s.section)); return [...first, ...c.services.filter(s => !first.includes(s))].slice(0, 12) }
 const benefitIcons = [ShieldCheck, IndianRupee, Clock3, Headphones, BadgeCheck]
 const stepIcons = [CalendarDays, UserRound, CheckCircle2]
 
@@ -91,8 +93,13 @@ export default function HomePage() {
       {catalog.banners.length > 0 && <section className="h-wrap h-banners"><Banners banners={catalog.banners} onOpen={t => show(t.category, t.service)} /></section>}
 
       <section className="h-wrap h-services" id="services"><div className="h-title"><div><h2>{t.our} <em>{t.services}</em></h2><p>{t.range}</p></div><button onClick={() => setAll(!all)}>{all ? t.viewLess : t.viewAll} <ArrowRight size={17} /></button></div>
-        <div className="h-slider"><div className={all ? 'h-cards h-cards-all' : 'h-cards'}>{catalog.categories.map(c => <button key={c.id} className="h-card" onClick={() => show(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><b>{c.name}</b><span>{lang === 'hi' ? `${rupees(Math.min(...c.services.map(s => s.price)))} से ${t.from}` : `${t.from} ${rupees(Math.min(...c.services.map(s => s.price)))}`}<ArrowRight size={18} /></span></button>)}</div></div>
+        <div className="h-slider"><div className={all ? 'h-cards h-cards-all' : 'h-cards'}>{catalog.categories.map(c => <button key={c.id} className="h-card" onClick={() => show(c.name)}><CatalogPhoto src={c.photo} category={c.name} /><b>{c.name}</b>{!loading && <small>{c.services.length} {t.count}</small>}<span>{lang === 'hi' ? `${rupees(Math.min(...c.services.map(s => s.price)))} से ${t.from}` : `${t.from} ${rupees(Math.min(...c.services.map(s => s.price)))}`}<ArrowRight size={18} /></span></button>)}</div></div>
       </section>
+
+      {!loading && catalog.categories.map(c => <section className="h-wrap h-row" key={c.id} aria-label={c.name}>
+        <div className="h-row-head"><h2>{c.name}</h2><button onClick={() => show(c.name)} aria-label={`${t.seeAll}: ${c.name}`}>{t.seeAll} {c.services.length} <ArrowRight size={17} /></button></div>
+        <div className="h-row-list">{sample(c).map(s => <button key={s.id} className="h-svc" onClick={() => show(c.name, s.name)}><CatalogPhoto src={s.photo} category={c.name} /><span>{s.name}</span><strong>{rupees(s.price)}</strong></button>)}</div>
+      </section>)}
 
       <section className="h-wrap" id="how"><div className="h-how"><h2>{t.works}</h2><ol>{t.steps.map(([title, text], i) => { const Icon = stepIcons[i]; return <li key={title}><Icon size={42} strokeWidth={1.6} /><span><b>{i + 1}. {title}</b>{text}</span></li> })}</ol></div></section>
     </main>
