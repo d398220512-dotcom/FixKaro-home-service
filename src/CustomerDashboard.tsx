@@ -9,7 +9,6 @@ import Qty from './Qty'
 import PlaceFields from './PlaceFields'
 import { parsePlace, townText, type Place } from './services/places'
 import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
-import PublicPolicies from './PublicPolicies'
 import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, submitBookingRating, type BookingSummary } from './services/bookings'
 import { cartItems, cartTotal, clearCategory, useCart } from './services/cart'
 import { useCatalog } from './services/catalog'
@@ -84,7 +83,6 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
   const [bookings, setBookings] = useState<BookingSummary[]>([])
   const [bookingState, setBookingState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [notice, setNotice] = useState('')
-  const [showPolicies, setShowPolicies] = useState(false)
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -194,8 +192,7 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
         <label>Full name<input required maxLength={120} value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></label>
         <label>Mobile number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="tel" /></label>
         <button className="d-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}</button></form>
-        <div className="d-row"><button onClick={() => setShowPolicies(true)}>Policies</button><button onClick={onSignOut}><LogOut size={16} /> Logout</button></div></>}
+        <div className="d-row"><a className="d-link" href="/terms">Policies</a><button onClick={onSignOut}><LogOut size={16} /> Logout</button></div></>}
     </main>
-    {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
   </div>
 }

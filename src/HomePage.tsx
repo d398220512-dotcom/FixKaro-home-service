@@ -6,7 +6,7 @@ import CatalogPhoto from './CatalogPhoto'
 import CustomerDashboard from './CustomerDashboard'
 import Dashboard from './Dashboard'
 import Logo from './Logo'
-import PublicPolicies from './PublicPolicies'
+import { LegalLinks } from './LegalPage'
 import ServicePage from './ServicePage'
 import { useCart } from './services/cart'
 import { homeText, type Lang } from './homeText'
@@ -37,7 +37,6 @@ export default function HomePage() {
   const [menu, setMenu] = useState(false)
   const [screen, setScreen] = useState<'' | 'login' | 'dashboard'>('')
   const [startTab, setStartTab] = useState<'home' | 'book' | 'bookings'>('home')
-  const [showPolicies, setShowPolicies] = useState(false)
   const searchBox = useRef<HTMLInputElement>(null)
   const signedIn = isCustomerSignedIn()
   const cityNow = home.cities.includes(city) ? city : home.cities[0]
@@ -97,9 +96,8 @@ export default function HomePage() {
       <section className="h-wrap" id="how"><div className="h-how"><h2>{t.works}</h2><ol>{t.steps.map(([title, text], i) => { const Icon = stepIcons[i]; return <li key={title}><Icon size={42} strokeWidth={1.6} /><span><b>{i + 1}. {title}</b>{text}</span></li> })}</ol></div></section>
     </main>
 
-    <footer className="h-foot"><div className="h-wrap"><Logo /><a href="mailto:support@fixkaro.store">support@fixkaro.store</a><a href="/partner">{t.mechanic}</a><button onClick={() => setShowPolicies(true)}>{t.policies}</button><small>© {new Date().getFullYear()} FixKaro</small></div></footer>
+    <footer className="h-foot"><div className="h-wrap"><Logo /><a href="mailto:support@fixkaro.store">support@fixkaro.store</a><a href="/partner">{t.mechanic}</a><LegalLinks /><small>© {new Date().getFullYear()} FixKaro</small></div></footer>
   </div>}
-    {showPolicies && <PublicPolicies onClose={() => setShowPolicies(false)} />}
     {screen === 'login' && <div className="h-modal"><Dashboard role="customer" onClose={close} onCustomerSignedIn={() => setScreen('dashboard')} /></div>}
     {screen === 'dashboard' && <CustomerDashboard onOpen={(name, wanted) => show(name, wanted)} initialTab={startTab} initialCity={cityNow} onClose={close} onSignOut={() => { signOutCustomer(); close() }} />}
   </>

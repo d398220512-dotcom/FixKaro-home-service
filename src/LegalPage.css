@@ -1,0 +1,5 @@
+.lg{min-height:100vh;background:#f8f3ef;color:#1a1512;font:16px/1.6 Figtree,'DM Sans',sans-serif}.lg *{box-sizing:border-box}
+.lg>header{position:sticky;top:0;background:#1a1512}.lg>header a{display:flex;align-items:center;gap:10px;width:min(760px,100%);margin:0 auto;padding:16px;color:#fff;font-weight:700;text-decoration:none}
+.lg>main{width:min(760px,100%);margin:0 auto;padding:28px 16px 40px}.lg h1{margin:0 0 8px;font-size:clamp(28px,6vw,38px);line-height:1.15;letter-spacing:-.02em}
+.lg section{margin-top:16px;padding:18px 20px;border-radius:16px;background:#fff}.lg h2{margin:0 0 8px;font-size:19px}.lg ul{margin:0;padding-left:20px}.lg li{margin:6px 0}.lg .lg-contact{padding:0;list-style:none}.lg main a{color:#b84300}.lg small{display:block;margin-top:18px;color:#6b625c}
+.lg>footer{padding:20px 16px 36px}.lg-links{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:center}.lg-links a{padding:6px 0;color:inherit}
