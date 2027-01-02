@@ -35,6 +35,6 @@ systemctl enable --now fixkaro-backup.timer
 echo "3/3 Timer ko ek baar chala kar dekh rahe hain..."
 systemctl start fixkaro-backup.service || { journalctl -u fixkaro-backup.service -n 10 --no-pager; stop "timer se backup nahi bana"; }
 systemctl is-active -q fixkaro-backup.timer || stop "timer chalu nahi hua"
-systemctl list-timers fixkaro-backup.timer --no-pager | head -2
+systemctl list-timers fixkaro-backup.timer --no-pager || true
 du -sh /root/fixkaro-backups/daily
 echo; echo "INSTALLED. Ab roz raat 3:20 baje backup apne aap banega."
