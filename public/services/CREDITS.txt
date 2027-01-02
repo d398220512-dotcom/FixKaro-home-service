@@ -66,3 +66,4 @@ paint-job-01 to paint-job-100: pictures made by the Owner with Gemini (AI genera
 clean-job-01 to clean-job-118: pictures made by the Owner with Gemini (AI generated)
 decor-job-01 to decor-job-118: pictures made by the Owner with Gemini (AI generated)
 glass-job-01 to glass-job-100: pictures made by the Owner with Gemini (AI generated)
+cctv-job-01 to cctv-job-77: pictures made by the Owner with Gemini (AI generated)
