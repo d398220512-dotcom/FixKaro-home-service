@@ -64,3 +64,5 @@ plumb-job-01 to plumb-job-100: pictures made by the Owner with Gemini (AI genera
 wood-job-01 to wood-job-100: pictures made by the Owner with Gemini (AI generated)
 paint-job-01 to paint-job-100: pictures made by the Owner with Gemini (AI generated)
 clean-job-01 to clean-job-118: pictures made by the Owner with Gemini (AI generated)
+decor-job-01 to decor-job-118: pictures made by the Owner with Gemini (AI generated)
+glass-job-01 to glass-job-100: pictures made by the Owner with Gemini (AI generated)

@@ -63,7 +63,7 @@ export default function HomePage() {
   }, [catalog, query])
   const points = home.points.length ? home.points : t.points
 
-  return <>{slug && category ? <ServicePage catalog={catalog} category={category} lang={lang} service={service} onBack={leave} onCategory={name => show(name)} onCart={() => open('book')} />
+  return <>{slug && category && !loading ? <ServicePage catalog={catalog} category={category} lang={lang} service={service} onBack={leave} onCategory={name => show(name)} onCart={() => open('book')} />
   : slug && loading ? <p className="h-wait" role="status">…</p>
   : <div className="home" lang={lang}>
     <header className="h-head">
