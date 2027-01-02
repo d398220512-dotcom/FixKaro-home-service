@@ -13,14 +13,19 @@ export type ServiceCategory = {
 }
 
 export const serviceCatalog: ServiceCategory[] = [
-  { name:'AC Repair & Service', detail:'Cooling, installation and repair', startingPrice:299, icon:Snowflake, subcategories:[
-    {name:'AC Gas Refill',startingPrice:1800},{name:'AC Service and Cleaning',startingPrice:499},
-    {name:'AC Not Cooling',startingPrice:399},{name:'Water Leakage',startingPrice:299},
-    {name:'Installation and Uninstallation',startingPrice:799},{name:'Jet Pump Deep Wash',startingPrice:699},
-    {name:'Noise and Vibration',startingPrice:399},{name:'Remote and Display Problems',startingPrice:299},
-    {name:'Compressor Repair',startingPrice:1499},{name:'PCB Repair',startingPrice:999},
-    {name:'Fan Motor',startingPrice:899},{name:'Capacitor',startingPrice:499},
-    {name:'Pipe and Coil Leakage',startingPrice:799},{name:'Wiring and MCB',startingPrice:399}
+  { name:'AC Repair & Service', detail:'Cooling, installation and repair', startingPrice:199, icon:Snowflake, subcategories:[
+    {name:'Split AC General Service',startingPrice:499},{name:'Window AC General Service',startingPrice:449},{name:'AC Jet Wash Service',startingPrice:699},
+    {name:'AC Filter Cleaning',startingPrice:199},{name:'AC Coil Cleaning',startingPrice:499},{name:'Outdoor Unit Cleaning',startingPrice:349},
+    {name:'Split AC Installation',startingPrice:799},{name:'Window AC Installation',startingPrice:599},{name:'Split AC Uninstallation',startingPrice:499},
+    {name:'Window AC Uninstallation',startingPrice:349},{name:'AC Copper Pipe Installation',startingPrice:599},{name:'AC Outdoor Stand Installation',startingPrice:349},
+    {name:'AC Gas Refilling',startingPrice:1800},{name:'AC Gas Leakage Repair',startingPrice:699},{name:'AC Cooling Problem',startingPrice:399},
+    {name:'AC Pipe Leakage Repair',startingPrice:799},{name:'AC Pressure Checking',startingPrice:249},{name:'AC Temperature Problem',startingPrice:299},
+    {name:'AC PCB Repair',startingPrice:999},{name:'AC Compressor Repair',startingPrice:1499},{name:'AC Fan Motor Repair',startingPrice:899},
+    {name:'AC Capacitor Replacement',startingPrice:499},{name:'AC Water Leakage Repair',startingPrice:299},{name:'AC Remote Repair',startingPrice:299},
+    {name:'AC Wiring Repair',startingPrice:399},{name:'AC Noise Problem',startingPrice:399},{name:'AC Swing Motor Repair',startingPrice:399},
+    {name:'AC Sensor Replacement',startingPrice:349},{name:'AC Annual Maintenance',startingPrice:1499},{name:'AC Inspection',startingPrice:249},
+    {name:'AC Coil Replacement',startingPrice:1299},{name:'AC Pipe Insulation',startingPrice:299},{name:'AC Stabilizer Installation',startingPrice:249},
+    {name:'AC Drain Pipe Cleaning',startingPrice:249}
   ]},
   { name:'Refrigerator Repair',detail:'All major refrigerator brands',startingPrice:249,icon:Refrigerator,subcategories:[
     {name:'Not Cooling',startingPrice:399},{name:'Gas Refill',startingPrice:1499},{name:'Water Leakage',startingPrice:299},

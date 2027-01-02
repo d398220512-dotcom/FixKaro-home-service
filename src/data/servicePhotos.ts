@@ -21,7 +21,7 @@ const ownPhoto: Record<string, string> = {
   'Plant Trimming': 'pruning',
   'Switch / Socket Repair': 'socket', 'New Plug Point': 'socket', 'Full Switchboard Change': 'switch',
   'Doorbell Installation': 'doorbell', 'Video Doorbell Setup': 'doorbell', 'Smart Lock Installation': 'door', 'Inverter Installation': 'photo-inverter',
-  'Main Gate Painting': 'door', 'Door / Grill Painting': 'door', 'Bathroom Waterproofing': 'shower', 'Short Circuit Inspection': 'meter', 'Sub Meter Installation': 'panel', 'Wiring and MCB': 'mcb', 'PCB Repair': 'meter',
+  'Main Gate Painting': 'door', 'Door / Grill Painting': 'door', 'Bathroom Waterproofing': 'shower', 'Short Circuit Inspection': 'meter', 'Sub Meter Installation': 'panel', 'AC Wiring Repair': 'mcb', 'PCB Repair': 'meter',
   'Hinge / Handle Repair': 'door', 'Furniture Assembly': 'furniture', 'Bed / Wardrobe Repair': 'bedroom', 'Curtain / Shelf Installation': 'furniture',
   'Mattress Cleaning': 'bedroom', 'Living Room Cleaning': 'photo-decor', 'Fan Cleaning': 'fan', 'Fridge Cleaning': 'fridge-kitchen', 'Gas Stove Cleaning': 'photo-kitchen-appliance', 'Exhaust Fan Cleaning': 'fan',
   'Tap / Mixer Repair': 'photo-ro', 'Kitchen Sink Blockage': 'sink-fix', 'Kitchen Sink Installation': 'sink-fix', 'Basin / Sink Leakage Repair': 'sink-pipe', 'Western Toilet Installation': 'toilet-wall', 'Flush Tank Repair': 'toilet-wall', 'Flush Tank Replacement': 'toilet-wall', 'Bathroom Fitting': 'plumber', 'Washing Machine Pipe Connection': 'washer', 'Geyser Pipe Change': 'photo-geyser', 'Gas Stove Repair': 'photo-kitchen-appliance', 'Installation': 'washer', 'Washing Machine Uninstallation': 'washer', 'Fridge Deep Cleaning': 'fridge-kitchen',
@@ -30,7 +30,7 @@ export const servicePhoto = (name: string) => ownPhoto[name] ? `/services/${ownP
 
 /** One photo per section of a category page. A section the Owner adds shows the category's photo. */
 const bySection: Record<string, Record<string, string>> = {
-  'AC Repair & Service': { 'Cooling and Gas': 'ac-repair', 'Repair and Parts': 'meter', 'Air Cooler': 'fan' },
+  'AC Repair & Service': { 'AC Gas & Cooling Services': 'ac-repair', 'AC Repair Services': 'meter' },
   'Refrigerator Repair': { 'Check-up': 'fridge', 'Cooling Problems': 'fridge-inside', 'Repair and Parts': 'meter', 'Cleaning': 'surface' },
   'Washing Machine Repair': { 'Check-up': 'washer', 'Repair': 'meter', 'Cleaning and Installation': 'drum' },
   'Electrician': { 'Fan': 'fan', 'Light': 'bulbs', 'Switch and Socket': 'switch', 'MCB and Safety': 'mcb', 'Wiring and Doorbell': 'wires' },
