@@ -2,6 +2,7 @@
 export const cardPhotos: Record<string, string> = {
   'Kitchen Appliance Repair': '/services/photo-kitchen-appliance.webp',
   'Geyser Repair': '/services/photo-geyser.webp',
+  'Geyser Repair & Service': '/services/photo-geyser.webp',
   'TV Repair & Installation': '/services/photo-tv.webp',
   'CCTV & Smart Home': '/services/photo-cctv.webp',
   'Inverter & Battery': '/services/photo-inverter.webp',
@@ -40,7 +41,7 @@ const bySection: Record<string, Record<string, string>> = {
   'Painting': { 'Inside Walls': 'wall', 'Full Home and Rental': 'photo-decor', 'Outside Walls': 'outside', 'Waterproofing': 'tank', 'Special Work': 'paint-blue' },
   'Home Cleaning': { 'Full Home': 'mop', 'Bathroom': 'photo-geyser', 'Kitchen': 'kitchen', 'Sofa and Mattress': 'sofa', 'Room by Room': 'bedroom', 'Small Jobs': 'surface' },
   'Kitchen Appliance Repair': { 'Chimney': 'kitchen', 'Microwave': 'microwave', 'Other Appliances': 'fridge-kitchen' },
-  'Geyser Repair': { 'Repair': 'sink-fix', 'Installation': 'plumber' },
+  'Geyser Repair & Service': { 'Geyser Repair Services': 'meter', 'Geyser Leakage & Water Services': 'sink-pipe', 'Geyser Other Services': 'plumber' },
   'TV Repair & Installation': { 'Repair': 'meter' },
   'CCTV & Smart Home': { 'Smart Home': 'router' },
   'Inverter & Battery': { 'Inverter': 'panel', 'Solar': 'electrician' },
