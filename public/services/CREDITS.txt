@@ -70,3 +70,4 @@ cctv-job-01 to cctv-job-77: pictures made by the Owner with Gemini (AI generated
 solar-job-01 to solar-job-80: pictures made by the Owner with Gemini (AI generated)
 lift-job-01 to lift-job-100: pictures made by the Owner with Gemini (AI generated)
 tv-job-01 to tv-job-100: pictures made by the Owner with Gemini (AI generated)
+cooler-job-01 to cooler-job-52: pictures made by the Owner with Gemini (AI generated)
