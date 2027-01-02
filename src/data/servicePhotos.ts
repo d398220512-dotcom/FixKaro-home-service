@@ -1,5 +1,8 @@
 /** Real photographs in public/services (see CREDITS.txt there), used until the Owner uploads a photo. */
 export const cardPhotos: Record<string, string> = {
+  'Home Cleaning': '/services/clean-job-01.webp',
+  'Electrician': '/services/electric-job-11.webp',
+  'Carpenter': '/services/wood-job-02.webp',
   'Kitchen Appliance Repair': '/services/photo-kitchen-appliance.webp',
   'Geyser Repair': '/services/photo-geyser.webp',
   'Geyser Repair & Service': '/services/photo-geyser.webp',
@@ -80,5 +83,5 @@ const bySection: Record<string, Record<string, string>> = {
 }
 export const sectionPhoto = (category: string, section: string) => { const p = bySection[category]?.[section]; return p ? `/services/${p}.webp` : '' }
 /** Wide photo on top of a category page, where there is a better one than the card photo. */
-const heroes: Record<string, string> = { 'AC Repair & Service': 'ac-repair', 'Refrigerator Repair': 'fridge-kitchen', 'Washing Machine Repair': 'washer', 'Electrician': 'electrician', 'Plumbing': 'sink-pipe', 'Carpenter': 'carpenter', 'Painting': 'paint-blue', 'Home Cleaning': 'mop' }
+const heroes: Record<string, string> = { 'AC Repair & Service': 'ac-repair', 'Refrigerator Repair': 'fridge-kitchen', 'Washing Machine Repair': 'washer', 'Electrician': 'electric-job-11', 'Plumbing': 'sink-pipe', 'Carpenter': 'wood-job-02', 'Painting': 'paint-blue', 'Home Cleaning': 'clean-job-01' }
 export const heroPhoto = (category: string) => heroes[category] ? `/services/${heroes[category]}.webp` : ''

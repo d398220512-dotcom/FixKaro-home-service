@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react'
 import ac from '../assets/home/ac.webp'
-import carpenter from '../assets/home/carpenter.webp'
-import cleaning from '../assets/home/cleaning.webp'
-import electrician from '../assets/home/electrician.webp'
 import fridge from '../assets/home/fridge.webp'
 import painting from '../assets/home/painting.webp'
 import plumbing from '../assets/home/plumbing.webp'
@@ -40,8 +37,8 @@ const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOr
 /** Photos from the approved design, used until the Owner uploads one. Other categories show an icon tile. */
 const stockPhotos: Record<string, string> = {
   ...cardPhotos,
-  'Home Cleaning': cleaning, 'AC Repair & Service': ac, 'Refrigerator Repair': fridge, 'Washing Machine Repair': washing,
-  Electrician: electrician, Plumbing: plumbing, Carpenter: carpenter, Painting: painting,
+  'AC Repair & Service': ac, 'Refrigerator Repair': fridge, 'Washing Machine Repair': washing,
+  Plumbing: plumbing, Painting: painting,
 }
 
 /** Shown until the live catalog loads, or if it cannot be reached. Booking stays off in that case. */
