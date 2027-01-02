@@ -29,7 +29,7 @@ function client() {
 export const categoryPhoto = (c: CategoryRow) => photoUrl(c) || stockPhotos[c.name] || ''
 /** The Owner's photo for a service, or a built-in one for it, its section or its category. */
 export const serviceRowPhoto = (s: ServiceRow, c: CategoryRow) => photoUrl(s) || listPhoto(c.name, s.name) || servicePhoto(s.name) || sectionPhoto(c.name, s.section ?? '') || categoryPhoto(c)
-export const photoUrl = (row: Row, thumb = '600x400') => row.photo ? client().files.getURL(row, row.photo, { thumb }) : ''
+export const photoUrl = (row: Row, thumb = '600x400') => row.photo ? client().files.getURL(row, row.photo, thumb ? { thumb } : {}) : ''
 /** Records added in the PocketBase dashboard have no order yet, so they go last. */
 const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOrder || 1e9) - (b.sortOrder || 1e9) || a.created.localeCompare(b.created))
 
@@ -60,7 +60,7 @@ async function loadCatalog(): Promise<Catalog> {
   // Ratings are an extra: the catalog also works without them.
   const [rows, ratings] = await Promise.all([loadCatalogRows(), client().send<{ services: Record<string, Rating>; categories: Record<string, Rating> }>('/api/fixkaro/ratings', { method: 'GET', requestKey: null }).catch(() => ({ services: {}, categories: {} } as { services: Record<string, Rating>; categories: Record<string, Rating> }))])
   const categories = rows.categories.filter(c => !c.hidden).map(c => ({
-    id: c.id, name: c.name, photo: categoryPhoto(c), hero: photoUrl(c) || heroPhoto(c.name) || categoryPhoto(c), rating: ratings.categories[c.name],
+    id: c.id, name: c.name, photo: categoryPhoto(c), hero: photoUrl(c, '') || heroPhoto(c.name) || categoryPhoto(c), rating: ratings.categories[c.name],
     services: rows.services.filter(s => s.category === c.id && !s.hidden).map(s => ({ id: s.id, name: s.name, price: s.price, photo: serviceRowPhoto(s, c), section: s.section ?? '', sectionPhoto: sectionPhoto(c.name, s.section ?? '') || categoryPhoto(c), minutes: s.minutes ?? 0, includes: s.includes ?? '', excludes: s.excludes ?? '', rating: ratings.services[c.name + '|' + s.name] })),
   })).filter(c => c.services.length)
   const banners = rows.banners.filter(b => !b.hidden).map(b => {
