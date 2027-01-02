@@ -1233,6 +1233,9 @@ migrate((app) => {
       ["Cleaning, Check-up & Maintenance", "Complete TV Repair & Maintenance Service", 699, 90, "Full check, inside cleaning and small repairs\nPicture and sound settings done", "Spare parts\nNew panel", ""],
     ],
     "Air Cooler Repair": [
+      ["Full Service & Pads", "Cooler Service", 249, 45, "Tank, pump and pads cleaned\nFan and water flow checked", "New cooling pads", ""],
+      ["Full Service & Pads", "Cooler Repair", 249, 60, "Motor, pump and switch tested\nRepair cost told before any work", "Spare parts", ""],
+      ["Full Service & Pads", "Cooler Pad Change", 149, 30, "Old pads removed, new ones fitted", "Cost of the pads", ""],
       ["Fan Repair & Problems", "Air Cooler Fan Repair", 249, 45, "Motor, blade and wiring checked\nReason explained with the repair cost", "Spare parts", ""],
       ["Fan Repair & Problems", "Air Cooler Fan Not Running Repair", 249, 45, "Power, switch, capacitor and motor tested\nReason explained with the repair cost", "Spare parts", ""],
       ["Fan Repair & Problems", "Air Cooler Fan Slow Running Repair", 249, 45, "Capacitor, motor and bearing checked\nReason explained with the repair cost", "Spare parts", ""],
@@ -1292,11 +1295,12 @@ migrate((app) => {
   const all = app.findRecordsByFilter("catalog_categories", "id != ''", "-sortOrder", 5000, 0);
   for (const name of ["Glass Installation & Repair", "Solar Services", "Lift & Elevator Services", "Air Cooler Repair"]) {
     if (all.some((r) => r.getString("name") === name)) continue;
-    app.save(new Record(app.findCollectionByNameOrId("catalog_categories"), { name: name, sortOrder: all.reduce((n, r) => Math.max(n, r.getInt("sortOrder")), 0) + 10 }));
+    app.save(new Record(app.findCollectionByNameOrId("catalog_categories"), { name: name, hidden: name === "Lift & Elevator Services", sortOrder: all.reduce((n, r) => Math.max(n, r.getInt("sortOrder")), 0) + 10 }));
   }
   for (const c of app.findRecordsByFilter("catalog_categories", "id != ''", "-sortOrder", 5000, 0)) {
     const list = lists[c.getString("name")];
     if (!list) continue;
+    if (c.getBool("hidden") && c.getString("name") !== "Lift & Elevator Services") { c.set("hidden", false); app.save(c); } // the lift list waits for the Owner
     const old = {};
     for (const r of app.findRecordsByFilter("catalog_services", "category = {:c}", "-sortOrder", 5000, 0, { c: c.id })) old[r.getString("name")] = r;
     list.forEach(([section, service, price, minutes, includes, excludes, before], i) => {
