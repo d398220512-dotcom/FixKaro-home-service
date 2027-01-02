@@ -68,14 +68,14 @@ for cn, want in LISTS.items():
     for x in own: n[x["section"]] = n.get(x["section"], 0) + 1
     check(f"{cn}: {sum(want.values())} services in {len(want)} sections", n == want, n); check(cn + ": each is complete, none twice", len({x["name"] for x in own}) == len(own) and all(x["price"] > 0 and x["minutes"] > 0 and x["includes"] for x in own))
 check("three categories are off the site", not [n for n in GONE if n in names], names); check("other categories stay", "Plumbing" in names and "Electrician" in names, names)
-check("lift category is hidden until the Owner shows it", LIFT in [c["name"] for c in allc] and LIFT not in names, names); check("more than 1000 services on the site", len(servs) > 1000, len(servs)); check("nothing was deleted", all(n in [c["name"] for c in allc] for n in GONE) and len(alls) > len(servs), len(alls))
+check("lift category is on the site", LIFT in names, names); check("more than 1000 services on the site", len(servs) > 1000, len(servs)); check("nothing was deleted", all(n in [c["name"] for c in allc] for n in GONE) and len(alls) > len(servs), len(alls))
 cid, cust, _ = user("customer", ""); call("POST", C + "customer_profiles/records", {"user": cid, "fullName": "Smoke Customer", "phone": "+919876543210"}, cust)
 def book(cat, items): return call("POST", "/api/fixkaro/bookings/create", {"categoryId": cat, "items": [{"serviceId": n, "qty": 1} for n in items], "scheduledAt": time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(time.time() + 86400)), "address": "12 Test Street", "city": "Hyderabad", "state": "Telangana", "pincode": "500080"}, cust)
 price = {x["name"]: x["price"] for x in mine}; two = ["Split AC General Service", "AC Stabilizer Installation"]
 s, r = book(AC, two); check("new AC services can be booked", s == 200 and r.get("amountPaise") == sum(price.get(n, 0) for n in two) * 100, r); s, r = book(GEY, ["Heating Element Replacement", "Geyser Descaling"]); gp = {x["name"]: x["price"] for x in gey}; check("geyser services can be booked", s == 200 and r.get("amountPaise") == (gp["Heating Element Replacement"] + gp["Geyser Descaling"]) * 100, r)
 def customer():
     i, t, _ = user("customer", ""); call("POST", C + "customer_profiles/records", {"user": i, "fullName": "Smoke Customer", "phone": "+919876543210"}, t); return t
-for k, cn in enumerate(x for x in LISTS if x != LIFT):
+for k, cn in enumerate(LISTS):
     if k % 4 == 0: cust = customer()  # one customer can only have 10 open requests
     i = next((c["id"] for c in cats if c["name"] == cn), "x"); pick = [x for x in servs if x["category"] == i][-2:]
     s, r = book(cn, [x["name"] for x in pick]); check(cn + ": can be booked", s == 200 and r.get("amountPaise") == sum(x["price"] for x in pick) * 100, r)

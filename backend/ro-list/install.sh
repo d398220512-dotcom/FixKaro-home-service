@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FixKaro RO list installer (100 RO water purifier services). Run as root on the PocketBase server:  bash install.sh
+# FixKaro RO list installer (100 RO water purifier services, lift category shown). Run as root on the PocketBase server:  bash install.sh
 # Tests on a copy of the database, backs up, then installs. Keeps going if the terminal closes; output is also in $LOG.
 set -euo pipefail
 trap '' HUP
@@ -57,4 +57,4 @@ rollback() {
 install -m 644 -o "$OWN" -g "$GRP" "$HERE/pb_migrations/$MIG" "$MIGS/$MIG" || rollback
 systemctl restart "$UNIT" || rollback
 healthy || rollback
-echo; echo "INSTALLED. RO ki nayi 100 services lag gayi."; sleep 1
+echo; echo "INSTALLED. RO ki nayi 100 services lag gayi, lift section bhi dikhega."; sleep 1

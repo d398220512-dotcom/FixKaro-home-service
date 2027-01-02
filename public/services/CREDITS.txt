@@ -71,3 +71,4 @@ solar-job-01 to solar-job-80: pictures made by the Owner with Gemini (AI generat
 lift-job-01 to lift-job-100: pictures made by the Owner with Gemini (AI generated)
 tv-job-01 to tv-job-100: pictures made by the Owner with Gemini (AI generated)
 cooler-job-01 to cooler-job-52: pictures made by the Owner with Gemini (AI generated)
+ro-job-01 to ro-job-45: the Owner's own AI-generated pictures for RO services (made in the Owner's Canva account).

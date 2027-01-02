@@ -1,4 +1,4 @@
-/// Puts the Owner's list of 100 RO water purifier services in the catalog.
+/// Puts the Owner's list of 100 RO water purifier services in the catalog and shows the lift category.
 /// A service that was already there keeps its record, price and photo and only gets its new name. Nothing is deleted.
 migrate((app) => {
   // Section, name, price if new, minutes, included, not included, name until now.
@@ -106,6 +106,7 @@ migrate((app) => {
   ];
   const services = app.findCollectionByNameOrId("catalog_services");
   for (const c of app.findRecordsByFilter("catalog_categories", "id != ''", "-sortOrder", 5000, 0)) {
+    if (c.getString("name") === "Lift & Elevator Services" && c.getBool("hidden")) { c.set("hidden", false); app.save(c); }
     if (c.getString("name") !== "RO & Water Purifier Repair") continue;
     const old = {};
     for (const r of app.findRecordsByFilter("catalog_services", "category = {:c}", "-sortOrder", 5000, 0, { c: c.id })) old[r.getString("name")] = r;
