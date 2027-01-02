@@ -27,12 +27,17 @@ const ownPhoto: Record<string, string> = {
   'Mattress Cleaning': 'bedroom', 'Living Room Cleaning': 'photo-decor', 'Fan Cleaning': 'fan', 'Fridge Cleaning': 'fridge-kitchen', 'Gas Stove Cleaning': 'photo-kitchen-appliance', 'Exhaust Fan Cleaning': 'fan',
   'Tap / Mixer Repair': 'photo-ro', 'Kitchen Sink Blockage': 'sink-fix', 'Kitchen Sink Installation': 'sink-fix', 'Basin / Sink Leakage Repair': 'sink-pipe', 'Western Toilet Installation': 'toilet-wall', 'Flush Tank Repair': 'toilet-wall', 'Flush Tank Replacement': 'toilet-wall', 'Bathroom Fitting': 'plumber', 'Washing Machine Pipe Connection': 'washer', 'Geyser Pipe Change': 'photo-geyser', 'Gas Stove Repair': 'photo-kitchen-appliance', 'Installation': 'washer', 'Washing Machine Uninstallation': 'washer', 'Fridge Deep Cleaning': 'fridge-kitchen',
 }
+/** The Owner's own photo for each service on a list, in the order of the list: first service -> <file>01.webp. */
+const listPhotos: Record<string, { file: string; names: string[] }> = {
+  'Refrigerator Repair': { file: 'fridge-job-', names: ['Freezer Not Cooling Repair', 'Freezer Less Cooling Repair', 'Freezer Gas Filling / Refilling', 'Freezer Gas Leakage Repair', 'Freezer Compressor Repair', 'Freezer Compressor Replacement', 'Freezer Thermostat Repair', 'Freezer Thermostat Replacement', 'Freezer Temperature Sensor Repair', 'Freezer Temperature Sensor Replacement', 'Over-Freezing Problem Repair', 'Ice Formation Problem Repair', 'Defrost System Repair', 'Defrost Heater Replacement', 'Defrost Timer Repair', 'Fan Motor Repair', 'Fan Motor Replacement', 'Freezer Door Repair', 'Door Gasket Replacement', 'Water Leakage Repair', 'Electrical Problem Repair', 'Freezer PCB Repair', 'Freezer PCB Replacement', 'Compressor Relay Replacement', 'Capacitor Replacement', 'Condenser Coil Cleaning', 'Evaporator Coil Repair', 'Evaporator Coil Replacement', 'Freezer Installation', 'Freezer Uninstallation', 'Deep Freezer Complete Servicing', 'Commercial Display Freezer Repair', 'Freezer Not Starting Repair', 'Freezer Noise / Vibration Repair', 'Freezer Door Alignment Repair', 'Freezer Power Supply Repair', 'Freezer Short Circuit Repair', 'Freezer Temperature Control Repair', 'Freezer Drainage System Cleaning', 'Complete Maintenance Service'] },
+}
+export const listPhoto = (category: string, name: string) => { const l = listPhotos[category]; const i = l ? l.names.indexOf(name) : -1; return i < 0 ? '' : `/services/${l.file}${String(i + 1).padStart(2, '0')}.webp` }
 export const servicePhoto = (name: string) => ownPhoto[name] ? `/services/${ownPhoto[name]}.webp` : ''
 
 /** One photo per section of a category page. A section the Owner adds shows the category's photo. */
 const bySection: Record<string, Record<string, string>> = {
   'AC Repair & Service': { 'AC Gas & Cooling Services': 'ac-repair', 'AC Repair Services': 'meter' },
-  'Refrigerator Repair': { 'Check-up': 'fridge', 'Cooling Problems': 'fridge-inside', 'Repair and Parts': 'meter', 'Cleaning': 'surface' },
+  'Refrigerator Repair': { 'Cooling & Gas': 'fridge-inside', 'Thermostat & Temperature': 'fridge', 'Ice & Defrost': 'fridge-inside', 'Fan, Door & Water': 'fridge-kitchen', 'Electrical & PCB': 'meter', 'Coil & Drain': 'fridge', 'Installation & Full Service': 'fridge-kitchen' },
   'Washing Machine Repair': { 'Check-up': 'washer', 'Repair': 'meter', 'Cleaning and Installation': 'drum' },
   'Electrician': { 'Fan': 'fan', 'Light': 'bulbs', 'Switch and Socket': 'switch', 'MCB and Safety': 'mcb', 'Wiring and Doorbell': 'wires' },
   'Plumbing': { 'Toilet': 'toilet', 'Tap and Mixer': 'tap', 'Basin and Sink': 'basin', 'Drain': 'drain', 'Water Pipe': 'sink-pipe', 'Bath and Shower': 'shower', 'Tank and Motor': 'tank', 'Tile Gap Filling': 'tiles' },

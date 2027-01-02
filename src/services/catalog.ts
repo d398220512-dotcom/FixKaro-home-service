@@ -7,7 +7,7 @@ import fridge from '../assets/home/fridge.webp'
 import painting from '../assets/home/painting.webp'
 import plumbing from '../assets/home/plumbing.webp'
 import washing from '../assets/home/washing.webp'
-import { cardPhotos, heroPhoto, sectionPhoto, servicePhoto } from '../data/servicePhotos'
+import { cardPhotos, heroPhoto, sectionPhoto, servicePhoto, listPhoto } from '../data/servicePhotos'
 import { serviceCatalog } from '../data/serviceCatalog'
 import { pocketbase } from '../lib/pocketbase'
 
@@ -32,7 +32,7 @@ function client() {
 /** The Owner's photo, or the built-in one for that category. */
 export const categoryPhoto = (c: CategoryRow) => photoUrl(c) || stockPhotos[c.name] || ''
 /** The Owner's photo for a service, or a built-in one for it, its section or its category. */
-export const serviceRowPhoto = (s: ServiceRow, c: CategoryRow) => photoUrl(s) || servicePhoto(s.name) || sectionPhoto(c.name, s.section ?? '') || categoryPhoto(c)
+export const serviceRowPhoto = (s: ServiceRow, c: CategoryRow) => photoUrl(s) || listPhoto(c.name, s.name) || servicePhoto(s.name) || sectionPhoto(c.name, s.section ?? '') || categoryPhoto(c)
 export const photoUrl = (row: Row, thumb = '600x400') => row.photo ? client().files.getURL(row, row.photo, { thumb }) : ''
 /** Records added in the PocketBase dashboard have no order yet, so they go last. */
 const inOrder = <T extends Row>(rows: T[]) => [...rows].sort((a, b) => (a.sortOrder || 1e9) - (b.sortOrder || 1e9) || a.created.localeCompare(b.created))
