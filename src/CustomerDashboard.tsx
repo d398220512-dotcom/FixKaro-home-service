@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, Home, LogOut, Phone, ReceiptText, ShoppingCart, Star, UserRound } from 'lucide-react'
 import Banners from './Banners'
@@ -7,7 +7,7 @@ import CatalogPhoto from './CatalogPhoto'
 import Logo from './Logo'
 import Qty from './Qty'
 import PlaceFields from './PlaceFields'
-import { parsePlace, townText, type Place } from './services/places'
+import { parseAddress, parsePlace, townText, type Place } from './services/places'
 import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
 import { cancelCustomerBooking, createCustomerBooking, loadMyCustomerBookings, submitBookingRating, type BookingSummary } from './services/bookings'
@@ -95,6 +95,7 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
   const [area, setArea] = useState('')
   const [pincode, setPincode] = useState('')
   const [issue, setIssue] = useState('')
+  const [known, setKnown] = useState(false)
   const [info, setInfo] = useState<PaymentInfo | null>(null)
   const signedIn = isCustomerSignedIn()
 
@@ -107,6 +108,15 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
     loadPaymentInfo().then(setInfo).catch(() => setInfo(null))
     loadCustomerProfile().then(p => { setName(p?.fullName ?? ''); setPhone(p?.phone ?? ''); setSavedPhone(p?.phone ?? '') }).catch(() => setNotice('Profile load nahi ho paya. Dobara login karke dekhein.'))
   }, [signedIn, refresh])
+  // A customer writes the address once: the next booking starts with the one from the last booking, on any phone.
+  const looked = useRef(false)
+  useEffect(() => {
+    if (looked.current || bookingState !== 'ready') return
+    looked.current = true
+    const last = bookings.map(b => parseAddress(b.addressText)).find(Boolean)
+    if (!last || address.trim() || pincode) return
+    setAddress(last.line); setPlace(last.place); setPincode(last.pincode); setArea(''); setKnown(true)
+  }, [bookingState, bookings, address, pincode])
   // The PIN appears when the partner arrives, so an open booking is checked often. A failed check keeps what is on screen.
   const watching = signedIn && bookings.some(isOpen)
   useEffect(() => {
@@ -130,17 +140,18 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
   const book = async (event: FormEvent) => {
     event.preventDefault()
     if (!groups.length) return
-    if (!savedPhone) { setTab('profile'); setNotice('Booking se pehle apna naam aur mobile number save karein.'); return }
+    if (!name.trim()) { setTab('profile'); setNotice('Booking se pehle apna naam aur mobile number save karein.'); return }
     if (!date || !address.trim() || !place.town.trim() || !place.district || !place.state || !/^\d{6}$/.test(pincode)) { setNotice('Date, poora address, rajya, zila, gaon/shehar aur 6-digit PIN code bharein.'); return }
     setBusy(true)
     const codes: string[] = []
     try {
+      if (phone !== savedPhone) { const p = await saveCustomerProfile({ fullName: name, phone }); setPhone(p.phone); setSavedPhone(p.phone) }
       // Each kind of work goes to its own partner, so it becomes its own booking. What is saved leaves the cart at once.
       for (const g of groups) {
         const saved = await createCustomerBooking({ categoryId: g.name, items: g.items.map(i => ({ serviceId: i.service, qty: i.qty })), scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
         codes.push(saved.bookingCode); clearCategory(g.name)
       }
-      setIssue(''); setDate(''); setTab('bookings')
+      setKnown(true); setIssue(''); setDate(''); setTab('bookings')
       await refresh()
       setNotice('Booking request save ho gayi. Booking number: ' + codes.join(', ') + '. Partner tay hote hi unka number yahan dikhega.')
     } catch (e) { setNotice((codes.length ? 'Yeh booking ho gayi: ' + codes.join(', ') + '. Baaki nahi hui: ' : '') + text(e, 'Booking save nahi hui. Dobara try karein.')); if (codes.length) void refresh() } finally { setBusy(false) }
@@ -180,12 +191,15 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
         <form className="d-form" onSubmit={book}><h2>Kab aur kahan aana hai?</h2>
           {!catalog.live && <p className="d-warn">Abhi booking server se connection nahi hai. Thodi der baad dobara try karein.</p>}
           <label>Kab aana hai?<input type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /></label>
+          {known ? <div className="d-address"><div><small>Aapka pata</small><b>{area.trim() && area.trim() + ', '}{address}, {townText(place)}, {place.state} - {pincode}</b></div><button type="button" onClick={() => setKnown(false)}>Pata badlein</button></div>
+            : bookingState === 'loading' ? <p>Aapka pata dekha ja raha hai…</p> : <>
           <PlaceFields value={place} onChange={setPlace} />
           <div className="place-fields"><label>Area / mohalla (zaroori nahi)<input maxLength={100} value={area} onChange={e => setArea(e.target.value)} placeholder="Colony, mohalla ya tola" /></label>
           <label>6-digit PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN code" /></label></div>
-          <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label>
+          <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label></>}
+          <label>Mobile number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="tel" /></label>
           <label>Kya dikkat hai? (zaroori nahi)<textarea rows={3} value={issue} onChange={e => setIssue(e.target.value)} placeholder="Jaise: AC thanda nahi kar raha" /></label>
-          <button className="d-primary" disabled={busy || !catalog.live}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
+          <button className="d-primary" disabled={busy || !catalog.live || (!known && bookingState === 'loading')}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
         </form></>)}
 
       {tab === 'bookings' && <><h1>Aapki bookings</h1>{slips(bookings, 'Abhi koi booking nahi hai. Home se pehli service chunein.')}</>}
