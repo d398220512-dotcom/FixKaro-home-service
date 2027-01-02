@@ -8,6 +8,7 @@ import OwnerHome from './OwnerHome'
 import OwnerMoney from './OwnerMoney'
 import OwnerPartners from './OwnerPartners'
 import ShowPassword from './ShowPassword'
+import { mapLink } from './services/geo'
 import { requestPasswordReset } from './services/auth'
 import { authErrorMessage } from './services/customerAuth'
 import { isOwnerSignedIn, loadOwnerBookings, loadOwnerMechanics, loginOwner, signOutOwner, updateOwnerBooking, type BookingAction, type OwnerBooking, type OwnerMechanic } from './services/owner'
@@ -68,7 +69,7 @@ function BookingCard({ booking: b, mechanics, onAction }: { booking: OwnerBookin
     <dl>
       <div><dt>Samay</dt><dd>{when(b.scheduledAt)}</dd></div><div><dt>Daam</dt><dd>{rupees(b.amountPaise)}</dd></div>
       <div><dt>Customer</dt><dd>{b.contactName} · {b.contactPhone}</dd></div><div><dt>Mechanic</dt><dd>{b.mechanicName ? `${b.mechanicName} · ${b.mechanicPhone}` : 'Abhi nahi'}</dd></div>
-      <div className="op-wide"><dt>Pata</dt><dd>{b.addressText}</dd></div>
+      <div className="op-wide"><dt>Pata</dt><dd>{b.addressText}{mapLink(b.geo) && <> <a href={mapLink(b.geo)} target="_blank" rel="noreferrer">Map par dekhein</a></>}</dd></div>
       {b.declineNote && b.status === 'requested' && <div className="op-wide"><dt>Partner ne mana kiya</dt><dd>{b.declineNote}</dd></div>}
       {b.visitPin && <div className="op-wide"><dt>Kaam shuru karne ka PIN</dt><dd><b>{b.visitPin}</b>. Customer ko app mein PIN na dikhe to unhe phone par batayein.</dd></div>}
       {b.customerIssue && <div className="op-wide"><dt>Problem</dt><dd>{b.customerIssue}</dd></div>}

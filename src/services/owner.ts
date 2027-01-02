@@ -2,7 +2,7 @@ import { pocketbase } from '../lib/pocketbase'
 
 export type OwnerBooking = {
   id: string; bookingCode: string; categoryId: string; serviceId: string; scheduledAt: string; created: string; status: string; amountPaise: number
-  contactName: string; contactPhone: string; addressText: string; customerIssue: string; mechanicName: string; mechanicPhone: string; cancellationReason: string; declineNote?: string; cancelledBy?: string; visitPin?: string; items?: { name: string; qty: number; pricePaise: number }[]; rating?: number; review?: string
+  contactName: string; contactPhone: string; addressText: string; geo?: string; customerIssue: string; mechanicName: string; mechanicPhone: string; cancellationReason: string; declineNote?: string; cancelledBy?: string; visitPin?: string; items?: { name: string; qty: number; pricePaise: number }[]; rating?: number; review?: string
 }
 export type OwnerMechanic = { id: string; name: string; phone: string; skills?: string; city?: string }
 export type BookingAction =

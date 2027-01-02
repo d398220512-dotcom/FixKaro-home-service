@@ -16,6 +16,8 @@ export type BookingSummary = {
   categoryId?: string
   serviceId: string
   addressText?: string
+  /** "lat,lng" */
+  geo?: string
   scheduledAt: string
   status: string
   amountPaise: number
@@ -39,6 +41,7 @@ export async function createCustomerBooking(input: {
   city: string
   state: string
   pincode: string
+  geo?: string
   customerIssue?: string
 }) {
   const { client } = requireRole('customer')

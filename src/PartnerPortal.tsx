@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { BriefcaseBusiness, Clock3, IndianRupee, LogOut, MapPin, Phone, RotateCcw, ShieldCheck } from 'lucide-react'
 import BookedItems from './BookedItems'
 import Logo from './Logo'
+import { routeLink } from './services/geo'
 import { requestPasswordReset } from './services/auth'
 import { useCatalog } from './services/catalog'
 import PartnerMoney from './PartnerMoney'
@@ -92,7 +93,7 @@ function JobCard({ job: j, info, onAct }: { job: PartnerJob; info: PaymentInfo |
   return <article className="slip"><div className="slip-main"><span className={'op-status op-' + (j.status === 'completed' || j.status === 'cancelled' ? j.status : j.status === 'assigned' ? 'requested' : 'assigned')}>{statusText[j.status] ?? j.status}</span><h3>{j.serviceId}</h3>
     <p className="pp-line"><Clock3 size={16} /> {when(j.scheduledAt)}</p><p className="pp-line"><MapPin size={16} /> {j.addressText || j.area}</p><BookedItems items={j.items} />{j.customerIssue && <p>Problem: {j.customerIssue}</p>}{!!j.rating && <p>Customer ki rating: <b>{j.rating} / 5</b>{j.review && ' · ' + j.review}</p>}
     {j.status === 'assigned' && <p>Poora pata aur customer ka number Accept ke baad dikhega.</p>}
-    {j.contactPhone && <div className="d-row"><span className="pp-name">{j.contactName}</span><a href={'tel:' + j.contactPhone}><Phone size={16} /> Call</a><a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(j.addressText)} target="_blank" rel="noreferrer"><MapPin size={16} /> Map</a></div>}
+    {j.contactPhone && <div className="d-row"><span className="pp-name">{j.contactName}</span><a href={'tel:' + j.contactPhone}><Phone size={16} /> Call</a><a href={routeLink(j.geo, j.addressText)} target="_blank" rel="noreferrer"><MapPin size={16} /> {j.geo ? 'Rasta dekhein' : 'Map'}</a></div>}
     {j.status === 'arrived' && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('start', '', '', pin) }}><label>Customer se PIN poochkar likhein<input className="pin-box" required inputMode="numeric" autoComplete="off" pattern="[0-9]{4}" title="4 ank ka PIN" maxLength={4} value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} placeholder="0000" /></label><p>PIN customer ke FixKaro account mein Bookings ke andar dikh raha hai.</p><button className="d-primary" disabled={busy || pin.length !== 4}>{busy ? 'Please wait…' : step.label}</button></form>}
     {step && j.status !== 'arrived' && !confirming && <div className="d-row"><button className="d-primary" disabled={busy} onClick={() => step.action === 'complete' ? setConfirming(true) : void run(step.action)}>{busy ? 'Please wait…' : step.label}</button>{j.status === 'assigned' && <button className="d-danger" disabled={busy} onClick={() => setDeclining(!declining)}>Nahi kar sakta</button>}</div>}
     {confirming && <form className="op-form" onSubmit={e => { e.preventDefault(); void run('complete', '', pay) }}><fieldset><legend>Customer ne {rupees(j.amountPaise)} kaise diye?</legend><div className="mo-pay">

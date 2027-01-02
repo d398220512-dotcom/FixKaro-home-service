@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, Home, LogOut, Phone, ReceiptText, ShoppingCart, Star, UserRound } from 'lucide-react'
+import { ArrowLeft, Home, LocateFixed, LogOut, MapPin, Phone, ReceiptText, ShoppingCart, Star, UserRound } from 'lucide-react'
 import Banners from './Banners'
 import BookedItems from './BookedItems'
 import CatalogPhoto from './CatalogPhoto'
 import Logo from './Logo'
 import Qty from './Qty'
 import PlaceFields from './PlaceFields'
+import { findMe, mapLink } from './services/geo'
 import { parseAddress, parsePlace, townText, type Place } from './services/places'
 import { loadPaymentInfo, upiLink, type PaymentInfo } from './services/money'
 import PublicPolicies from './PublicPolicies'
@@ -96,6 +97,9 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
   const [pincode, setPincode] = useState('')
   const [issue, setIssue] = useState('')
   const [known, setKnown] = useState(false)
+  const [geo, setGeo] = useState('')
+  const [finding, setFinding] = useState(false)
+  const [geoNote, setGeoNote] = useState('')
   const [info, setInfo] = useState<PaymentInfo | null>(null)
   const signedIn = isCustomerSignedIn()
 
@@ -113,9 +117,11 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
   useEffect(() => {
     if (looked.current || bookingState !== 'ready') return
     looked.current = true
-    const last = bookings.map(b => parseAddress(b.addressText)).find(Boolean)
+    const from = bookings.find(b => parseAddress(b.addressText)), last = parseAddress(from?.addressText)
     if (!last || address.trim() || pincode) return
     setAddress(last.line); setPlace(last.place); setPincode(last.pincode); setArea(''); setKnown(true)
+    // The location belongs to this address, so it comes along with it.
+    setGeo(bookings.find(b => b.geo && b.addressText === from?.addressText)?.geo ?? '')
   }, [bookingState, bookings, address, pincode])
   // The PIN appears when the partner arrives, so an open booking is checked often. A failed check keeps what is on screen.
   const watching = signedIn && bookings.some(isOpen)
@@ -148,13 +154,17 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
       if (phone !== savedPhone) { const p = await saveCustomerProfile({ fullName: name, phone }); setPhone(p.phone); setSavedPhone(p.phone) }
       // Each kind of work goes to its own partner, so it becomes its own booking. What is saved leaves the cart at once.
       for (const g of groups) {
-        const saved = await createCustomerBooking({ categoryId: g.name, items: g.items.map(i => ({ serviceId: i.service, qty: i.qty })), scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, customerIssue: issue })
+        const saved = await createCustomerBooking({ categoryId: g.name, items: g.items.map(i => ({ serviceId: i.service, qty: i.qty })), scheduledAt: date, address: area.trim() ? area.trim() + ', ' + address.trim() : address, city: townText(place), state: place.state, pincode, geo, customerIssue: issue })
         codes.push(saved.bookingCode); clearCategory(g.name)
       }
       setKnown(true); setIssue(''); setDate(''); setTab('bookings')
       await refresh()
       setNotice('Booking request save ho gayi. Booking number: ' + codes.join(', ') + '. Partner tay hote hi unka number yahan dikhega.')
     } catch (e) { setNotice((codes.length ? 'Yeh booking ho gayi: ' + codes.join(', ') + '. Baaki nahi hui: ' : '') + text(e, 'Booking save nahi hui. Dobara try karein.')); if (codes.length) void refresh() } finally { setBusy(false) }
+  }
+  const locate = async () => {
+    setFinding(true); setGeoNote('')
+    try { setGeo(await findMe()) } catch (e) { setGeoNote(text(e, 'Location nahi mili. Dobara dabayein.')) } finally { setFinding(false) }
   }
   const cancel = async (b: BookingSummary, reason: string) => {
     try { await cancelCustomerBooking(b.id, reason); setNotice(`Booking ${b.bookingCode} cancel ho gayi.`) } catch (e) { setNotice(text(e, 'Cancel nahi hui. Dobara try karein.')) }
@@ -191,12 +201,16 @@ export default function CustomerDashboard({ onClose, onSignOut, onOpen, initialT
         <form className="d-form" onSubmit={book}><h2>Kab aur kahan aana hai?</h2>
           {!catalog.live && <p className="d-warn">Abhi booking server se connection nahi hai. Thodi der baad dobara try karein.</p>}
           <label>Kab aana hai?<input type="datetime-local" required value={date} onChange={e => setDate(e.target.value)} min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)} /></label>
-          {known ? <div className="d-address"><div><small>Aapka pata</small><b>{area.trim() && area.trim() + ', '}{address}, {townText(place)}, {place.state} - {pincode}</b></div><button type="button" onClick={() => setKnown(false)}>Pata badlein</button></div>
+          {known ? <div className="d-address"><div><small>Aapka pata</small><b>{area.trim() && area.trim() + ', '}{address}, {townText(place)}, {place.state} - {pincode}</b></div><button type="button" onClick={() => { setKnown(false); setGeo(''); setGeoNote('') }}>Pata badlein</button></div>
             : bookingState === 'loading' ? <p>Aapka pata dekha ja raha hai…</p> : <>
           <PlaceFields value={place} onChange={setPlace} />
           <div className="place-fields"><label>Area / mohalla (zaroori nahi)<input maxLength={100} value={area} onChange={e => setArea(e.target.value)} placeholder="Colony, mohalla ya tola" /></label>
           <label>6-digit PIN code<input required inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={e => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN code" /></label></div>
           <label>Full address<textarea required rows={3} value={address} onChange={e => setAddress(e.target.value)} placeholder="Makaan / flat number, gali, landmark" /></label></>}
+          {(known || bookingState !== 'loading') && <div className="d-geo" aria-live="polite">{geo
+            ? <div className="d-geo-on"><span><MapPin size={20} /><b>Ghar ki location lag gayi</b></span><span><a href={mapLink(geo)} target="_blank" rel="noreferrer">Map par dekhein</a><button type="button" onClick={() => setGeo('')}>Hatayein</button></span></div>
+            : <><button type="button" disabled={finding} onClick={() => void locate()}><LocateFixed size={20} /> {finding ? 'Location dhoondh rahe hain…' : 'Ghar ki location lagayein'}</button>
+              <p>{geoNote || 'Yeh button kaam wale ghar par hokar hi dabayein. Location sirf FixKaro aur aane wale partner ko dikhegi.'}</p></>}</div>}
           <label>Mobile number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="tel" /></label>
           <label>Kya dikkat hai? (zaroori nahi)<textarea rows={3} value={issue} onChange={e => setIssue(e.target.value)} placeholder="Jaise: AC thanda nahi kar raha" /></label>
           <button className="d-primary" disabled={busy || !catalog.live || (!known && bookingState === 'loading')}>{busy ? 'Save ho raha hai…' : 'Confirm booking request'}</button>
